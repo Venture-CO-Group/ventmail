@@ -11,9 +11,9 @@ use App\Modules\StoredTemplates\Services\TemplateRenderer;
  | önállósága miatt él másolat). DB nélkül fut.
  */
 
-const FAMILY_SET_DIRS = ['ventsso' => 'ventsso', 'ventsec' => 'ventsec', 'ventcookie' => 'ventcookie', 'vemoa' => 'vemoa', 'ventpay' => 'ventpay'];
+const FAMILY_SET_DIRS = ['ventsso' => 'ventsso', 'ventsec' => 'ventsec', 'ventcookie' => 'ventcookie', 'vemoa' => 'vemoa', 'ventpay' => 'ventpay', 'venttask' => 'venttask'];
 
-/** @return array<string, array{0: string, 1: string, 2: string, 3: array<string, mixed>}> */
+/** @return array<string, array{0: string, 1: string, 2: string, 3: array<string, mixed>, 4: ?string}> */
 function familyTemplateCases(): array
 {
     $cases = [];
@@ -27,6 +27,14 @@ function familyTemplateCases(): array
 
         $manifest = json_decode((string) file_get_contents($manifestPath), true, flags: JSON_THROW_ON_ERROR);
 
+        // A language-neutral set (`locale_variable`): the app sends the translated text and the
+        // recipient's language as a variable; the one manifest locale is the `lang` fallback.
+        $localeVariable = $manifest['locale_variable'] ?? null;
+
+        if ($localeVariable !== null && count($manifest['locales']) !== 1) {
+            throw new LogicException("{$set}: `locale_variable` needs exactly one manifest locale (the fallback)");
+        }
+
         foreach ($manifest['templates'] as $template) {
             foreach ($manifest['locales'] as $locale) {
                 // Fix wire name (`name`): the app sends exactly this, with no locale suffix —
@@ -36,7 +44,7 @@ function familyTemplateCases(): array
                 }
 
                 $name = $template['name'] ?? "{$manifest['prefix']}-{$template['key']}-{$locale}";
-                $cases["{$set}/{$name}"] = [$dir, $name, $locale, $template];
+                $cases["{$set}/{$name}"] = [$dir, $name, $locale, $template, $localeVariable];
             }
         }
     }
@@ -44,7 +52,7 @@ function familyTemplateCases(): array
     return $cases;
 }
 
-/** @return array<string, array{0: string, 1: string, 2: string, 3: array<string, mixed>}> */
+/** @return array<string, array{0: string, 1: string, 2: string, 3: array<string, mixed>, 4: ?string}> */
 function familyLinkCases(): array
 {
     return array_filter(familyTemplateCases(), static fn (array $case): bool => $case[3]['required_links'] !== []);
@@ -102,8 +110,18 @@ it('uses only manifest variables, with no malformed placeholders', function (str
     }
 })->with(familyTemplateCases());
 
-it('keeps the html and txt twins on the same variables', function (string $dir, string $name): void {
-    $html = familyPlaceholders(familyFile($dir, $name, 'html'));
+it('keeps the html and txt twins on the same variables', function (string $dir, string $name, string $locale, array $template, ?string $localeVariable): void {
+    $html = familyFile($dir, $name, 'html');
+
+    // A language-neutral set has no literal <title> or `lang`: the subject and the language
+    // variable live in <head> and on <html>, which the text part has no counterpart for.
+    // Only these sets compare the <body>; every other set compares the whole document.
+    if ($localeVariable !== null) {
+        expect(preg_match('/<body\b.*<\/body>/s', $html, $body))->toBe(1, "{$name}.html: nincs <body>");
+        $html = $body[0];
+    }
+
+    $html = familyPlaceholders($html);
     $txt = familyPlaceholders(familyFile($dir, $name, 'txt'));
     sort($html);
     sort($txt);
@@ -125,10 +143,14 @@ it('uses the manifest subject as a single line', function (string $dir, string $
     expect(substr_count(rtrim($subject, "\n"), "\n"))->toBe(0);
 })->with(familyTemplateCases());
 
-it('keeps the html email-safe', function (string $dir, string $name, string $locale): void {
+it('keeps the html email-safe', function (string $dir, string $name, string $locale, array $template, ?string $localeVariable): void {
     $html = familyFile($dir, $name, 'html');
 
-    expect($html)->toContain('<html lang="'.$locale.'"');
+    // Literal language, or — only for a set that declares it — the language variable with
+    // the manifest locale as its fallback (never an empty `lang`).
+    expect($html)->toContain($localeVariable === null
+        ? '<html lang="'.$locale.'"'
+        : '<html lang="{{ '.$localeVariable.' || '.$locale.' }}"');
     expect($html)->toContain('max-width:600px');
     expect($html)->toContain('role="presentation"');
     expect(preg_match('/<script|<link\b|<iframe|@import|url\(|<form|javascript:/i', $html))->toBe(0);
@@ -161,4 +183,14 @@ it('renders without leftover placeholders even when optional variables are missi
 
     expect($partial)->not->toContain('{{');
     expect(preg_match('/href=""|background:;|color:;/', $partial))->toBe(0);
+})->with(familyTemplateCases());
+
+it('declares the language variable on every template of a language-neutral set', function (string $dir, string $name, string $locale, array $template, ?string $localeVariable): void {
+    if ($localeVariable === null) {
+        expect(familyFile($dir, $name, 'html'))->not->toContain('<html lang="{{');
+
+        return;
+    }
+
+    expect(array_key_exists($localeVariable, $template['variables']))->toBeTrue("{$name}: a `{$localeVariable}` nincs a manifeszt változói között");
 })->with(familyTemplateCases());

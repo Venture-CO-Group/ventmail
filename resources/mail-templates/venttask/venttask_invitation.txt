@@ -1,0 +1,14 @@
+{{ heading }}
+
+{{ intro }}
+
+{{ note }}
+
+{{ cta_label }}:
+{{ cta_url }}
+
+{{ expires }}
+
+-- 
+{{ footer }}
+Venture co. group · ventTask

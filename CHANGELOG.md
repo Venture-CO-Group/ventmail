@@ -5,6 +5,10 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ## [Unreleased]
 
+### Added
+- **ventTask sablonkészlet** (`resources/mail-templates/venttask/`, manifeszt: `docs/integration/manifests/venttask.json`): `venttask_notification`, `venttask_digest`, `venttask_invitation`, `venttask_import_report` — nyelvfüggetlen elrendezés, a lefordított szöveg a `t:variables`-ben, a nyelv a `locale` változó (`<html lang="{{ locale || en }}">`). Élesben már importálva (`ventmail:templates:import venture venttask`), a fájlok bájtra egyeznek az élő verziókkal.
+- `FamilyTemplateSetsTest`: a manifeszt opcionális `locale_variable` mezője jelöli a nyelvfüggetlen készletet — csak ott fogadja el a `lang="{{ var || <locale> }}"` alakot, és csak ott hasonlítja a html/txt ikreket a `<body>`-ra (a `<title>`/`lang` változóinak nincs szöveges párja). A többi készlet ellenőrzése változatlan, és literál `lang` nélkül sem csúszhat át.
+
 ## [1.6.0] — 2026-11-22 (kimenő csatolmány)
 
 ### Added
