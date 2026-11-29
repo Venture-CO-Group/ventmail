@@ -178,3 +178,23 @@ it('a ventPay üzemeltetői riasztása pontosan azon a néven kerül be, amelyen
         expect($version->body)->toContain('{{ '.$var);
     }
 });
+
+it('a ventTask négy nyelvfüggetlen sablonja pontosan azon a néven kerül be, amelyen a ventTask küldi', function () {
+    // ventTask VentMailMailer: `template` = `venttask_<kind>`, nyelvi utótag nélkül; a szöveg a
+    // `t:variables`-ben érkezik a címzett nyelvén, a nyelv a `locale` változó.
+    expect(Artisan::call('ventmail:templates:import', ['workspace' => 'venture', 'set' => 'venttask']))->toBe(0);
+
+    app(WorkspaceContext::class)->set($this->workspace);
+
+    foreach (['venttask_notification', 'venttask_digest', 'venttask_invitation', 'venttask_import_report'] as $name) {
+        $version = StoredTemplateVersion::query()
+            ->whereHas('template', fn ($q) => $q->where('name', $name))
+            ->where('is_active', true)->first();
+
+        expect($version)->not->toBeNull("hiányzik: {$name}")
+            ->and($version->subject)->toBe('{{ subject }}')
+            ->and($version->body)->toContain('<html lang="{{ locale || en }}"')
+            ->and($version->body)->toContain('href="{{ cta_url }}"')
+            ->and($version->body_text)->toContain('{{ cta_url }}');
+    }
+});

@@ -1,0 +1,104 @@
+{
+  "prefix": "venttask",
+  "locales": ["en"],
+  "locale_variable": "locale",
+  "notes": [
+    "Source: ventTask docs/api/ventmail-templates.md (M2.4, M3.1, M4.2) and its senders: Notifications SendNotificationEmails / SendDigests, Tenancy SendInvitation, Import RunImport; the request is built by Notifications VentMailMailer.",
+    "Language-neutral layout: ventTask translates every text into the recipient's language (its five-language catalogue, en/hu/de/ru/es) and sends it in `t:variables`; the template only arranges it. The recipient's language comes as the `locale` variable (`lang` attribute, fallback en), so the set carries one manifest locale and fixed wire names (`name`).",
+    "Every variable is plain text and HTML-escaped; ventTask never sends HTML. Empty optional variables (excerpt, note, more) render as an empty paragraph: API sends have no conditional blocks.",
+    "ventTask always sends its own subject (the `subject` variable, also as the request subject); the template subject `{{ subject }}` is only the fallback.",
+    "Sent from `noreply@notify.ventureco.app` with ventTask's own API key `venttask` (workspace `venture`, messages:send, transactional).",
+    "Import: `ventmail:templates:import venture venttask`."
+  ],
+  "templates": [
+    {
+      "key": "notification",
+      "name": "venttask_notification",
+      "audience": "user",
+      "channel": "transactional",
+      "purpose": "One notification: assignment, mention, comment bundle (15 minutes per task and recipient), a followed task's change, a due date.",
+      "variables": {
+        "subject": "string — the subject line",
+        "heading": "string — the heading (same as the subject)",
+        "context": "string — the workspace the notification is about",
+        "excerpt": "string — comment excerpt (at most 160 characters) or empty",
+        "cta_label": "string — the button text",
+        "cta_url": "string — link to the task (or the inbox / import-export settings)",
+        "settings_label": "string — the notification-settings link text",
+        "settings_url": "string — link to the notification settings",
+        "footer": "string — why the recipient gets this email",
+        "locale": "string — en|hu|de|ru|es, the recipient's language (lang attribute)"
+      },
+      "required_links": ["cta_url", "settings_url"],
+      "subject": {
+        "en": "{{ subject }}"
+      }
+    },
+    {
+      "key": "digest",
+      "name": "venttask_digest",
+      "audience": "user",
+      "channel": "transactional",
+      "purpose": "Daily summary at the recipient's hour and days, across all their workspaces: due today and overdue.",
+      "variables": {
+        "subject": "string — the subject line",
+        "heading": "string — the heading",
+        "summary": "string — due today: N, overdue: M",
+        "tasks": "string — one task per line (task — workspace), at most 20, newline-separated; rendered with preserved line breaks",
+        "more": "string — and N more tasks, or empty",
+        "cta_label": "string — the button text",
+        "cta_url": "string — link to My day",
+        "settings_label": "string — the notification-settings link text",
+        "settings_url": "string — link to the notification settings",
+        "footer": "string — why the recipient gets this email",
+        "locale": "string — en|hu|de|ru|es, the recipient's language (lang attribute)"
+      },
+      "required_links": ["cta_url", "settings_url"],
+      "subject": {
+        "en": "{{ subject }}"
+      }
+    },
+    {
+      "key": "invitation",
+      "name": "venttask_invitation",
+      "audience": "user",
+      "channel": "transactional",
+      "purpose": "Invitation to a workspace, in the language the inviter chose (default en); the link carries a single-use token and expires in 7 days.",
+      "variables": {
+        "subject": "string — the subject line",
+        "heading": "string — the heading",
+        "intro": "string — who invited, to which workspace, in which role",
+        "note": "string — the inviter's personal note (plain text, at most 500 characters) or empty",
+        "cta_label": "string — the button text",
+        "cta_url": "string — the invitation link (/invite/{token})",
+        "expires": "string — when the invitation expires",
+        "footer": "string — why the recipient gets this email",
+        "locale": "string — en|hu|de|ru|es, the chosen language (lang attribute)"
+      },
+      "required_links": ["cta_url"],
+      "subject": {
+        "en": "{{ subject }}"
+      }
+    },
+    {
+      "key": "import_report",
+      "name": "venttask_import_report",
+      "audience": "user",
+      "channel": "transactional",
+      "purpose": "Asana import report to the person who ran it, when they asked for it.",
+      "variables": {
+        "subject": "string — the subject line",
+        "heading": "string — the heading",
+        "summary": "string — what arrived and how many warnings there are",
+        "cta_label": "string — the button text",
+        "cta_url": "string — link to the import report (/w/{slug}/import/{run})",
+        "footer": "string — why the recipient gets this email",
+        "locale": "string — en|hu|de|ru|es, the runner's language (lang attribute)"
+      },
+      "required_links": ["cta_url"],
+      "subject": {
+        "en": "{{ subject }}"
+      }
+    }
+  ]
+}

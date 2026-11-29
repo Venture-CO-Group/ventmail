@@ -1,0 +1,10 @@
+{{ heading }}
+
+{{ summary }}
+
+{{ cta_label }}:
+{{ cta_url }}
+
+-- 
+{{ footer }}
+Venture co. group · ventTask
