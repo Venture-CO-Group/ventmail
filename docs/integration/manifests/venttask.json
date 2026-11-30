@@ -1,6 +1,8 @@
 {
   "prefix": "venttask",
-  "locales": ["en"],
+  "locales": [
+    "en"
+  ],
   "locale_variable": "locale",
   "notes": [
     "Source: ventTask docs/api/ventmail-templates.md (M2.4, M3.1, M4.2) and its senders: Notifications SendNotificationEmails / SendDigests, Tenancy SendInvitation, Import RunImport; the request is built by Notifications VentMailMailer.",
@@ -8,6 +10,7 @@
     "Every variable is plain text and HTML-escaped; ventTask never sends HTML. Empty optional variables (excerpt, note, more) render as an empty paragraph: API sends have no conditional blocks.",
     "ventTask always sends its own subject (the `subject` variable, also as the request subject); the template subject `{{ subject }}` is only the fallback.",
     "Sent from `noreply@notify.ventureco.app` with ventTask's own API key `venttask` (workspace `venture`, messages:send, transactional).",
+    "Digest v2 (ventTask M6.7 I4, HUMAN-QUEUE H41): `venttask_digest` stays unchanged and still renders every v2 request correctly (`tasks` carries all sections as plain lines). `venttask_digest_weekly` is the sectioned layout (Figma 146:25502) on the same request; ventTask picks it for the weekly summary with `VENTTASK_DIGEST_WEEKLY_TEMPLATE=venttask_digest_weekly`. ventTask also sends `template_version`, `period`, `tasks` and `more`, which this layout ignores. An empty section arrives with a null heading and empty lines and collapses to nothing (empty boxes, collapsing margins — no conditional blocks).",
     "Import: `ventmail:templates:import venture venttask`."
   ],
   "templates": [
@@ -29,7 +32,10 @@
         "footer": "string — why the recipient gets this email",
         "locale": "string — en|hu|de|ru|es, the recipient's language (lang attribute)"
       },
-      "required_links": ["cta_url", "settings_url"],
+      "required_links": [
+        "cta_url",
+        "settings_url"
+      ],
       "subject": {
         "en": "{{ subject }}"
       }
@@ -53,7 +59,46 @@
         "footer": "string — why the recipient gets this email",
         "locale": "string — en|hu|de|ru|es, the recipient's language (lang attribute)"
       },
-      "required_links": ["cta_url", "settings_url"],
+      "required_links": [
+        "cta_url",
+        "settings_url"
+      ],
+      "subject": {
+        "en": "{{ subject }}"
+      }
+    },
+    {
+      "key": "digest_weekly",
+      "name": "venttask_digest_weekly",
+      "audience": "user",
+      "channel": "transactional",
+      "purpose": "Weekly summary (digest v2), sectioned: overdue, due this week, newly assigned, mentions, status updates of followed projects; on the first workday of the week at the recipient's hour.",
+      "variables": {
+        "subject": "string — the subject line (weekly: your week · date range)",
+        "heading": "string — the heading",
+        "summary": "string — the greeting: good morning, {name}! here is what waits for you this week, from N workspaces",
+        "overdue_heading": "string|null — section heading for overdue with its count (null when the section is empty)",
+        "overdue_lines": "string — one line per item, at most 20, newline-separated, or empty; rendered with preserved line breaks",
+        "due_heading": "string|null — section heading for due this week (each line carries the day) with its count (null when the section is empty)",
+        "due_lines": "string — one line per item, at most 20, newline-separated, or empty; rendered with preserved line breaks",
+        "assigned_heading": "string|null — section heading for newly assigned, still open, not listed above with its count (null when the section is empty)",
+        "assigned_lines": "string — one line per item, at most 20, newline-separated, or empty; rendered with preserved line breaks",
+        "mentions_heading": "string|null — section heading for @-mentions of the period that are still visible with its count (null when the section is empty)",
+        "mentions_lines": "string — one line per item, at most 20, newline-separated, or empty; rendered with preserved line breaks",
+        "status_heading": "string|null — section heading for status updates of followed projects with its count (null when the section is empty)",
+        "status_lines": "string — one line per item, at most 20, newline-separated, or empty; rendered with preserved line breaks",
+        "cta_label": "string — the button text",
+        "cta_url": "string — link to My day",
+        "schedule": "string — footer line: weekly · Monday 07:00 · change: Settings → Notifications",
+        "settings_label": "string — the notification-settings link text",
+        "settings_url": "string — link to the notification settings",
+        "footer": "string — why the recipient gets this email",
+        "locale": "string — en|hu|de|ru|es, the recipient's language (lang attribute)"
+      },
+      "required_links": [
+        "cta_url",
+        "settings_url"
+      ],
       "subject": {
         "en": "{{ subject }}"
       }
@@ -75,7 +120,9 @@
         "footer": "string — why the recipient gets this email",
         "locale": "string — en|hu|de|ru|es, the chosen language (lang attribute)"
       },
-      "required_links": ["cta_url"],
+      "required_links": [
+        "cta_url"
+      ],
       "subject": {
         "en": "{{ subject }}"
       }
@@ -95,7 +142,9 @@
         "footer": "string — why the recipient gets this email",
         "locale": "string — en|hu|de|ru|es, the runner's language (lang attribute)"
       },
-      "required_links": ["cta_url"],
+      "required_links": [
+        "cta_url"
+      ],
       "subject": {
         "en": "{{ subject }}"
       }

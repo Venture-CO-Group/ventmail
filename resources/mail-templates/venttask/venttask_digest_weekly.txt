@@ -1,0 +1,27 @@
+{{ heading }}
+
+{{ summary }}
+
+{{ overdue_heading }}
+{{ overdue_lines }}
+
+{{ due_heading }}
+{{ due_lines }}
+
+{{ assigned_heading }}
+{{ assigned_lines }}
+
+{{ mentions_heading }}
+{{ mentions_lines }}
+
+{{ status_heading }}
+{{ status_lines }}
+
+{{ cta_label }}:
+{{ cta_url }}
+
+-- 
+{{ schedule }}
+{{ footer }}
+Venture co. group · ventTask
+{{ settings_label }}: {{ settings_url }}
