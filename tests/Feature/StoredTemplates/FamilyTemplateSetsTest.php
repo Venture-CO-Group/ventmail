@@ -84,8 +84,12 @@ it('never uses ventMail-reserved variable names', function (string $dir, string 
 
     expect(array_intersect($reserved, array_keys($template['variables'])))->toBe([], "{$name}: foglalt változónév a manifesztben");
 
+    // A body may READ `recipient_email`: the renderer sets it from the real To address, after the
+    // caller's variables, so it is trusted (venttask_invitation shows it above the button).
+    $readable = ['recipient_email'];
+
     foreach (['html', 'txt', 'subject'] as $ext) {
-        expect(array_intersect($reserved, familyPlaceholders(familyFile($dir, $name, $ext))))->toBe([], "{$name}.{$ext}: foglalt változónév");
+        expect(array_values(array_diff(array_intersect($reserved, familyPlaceholders(familyFile($dir, $name, $ext))), $readable)))->toBe([], "{$name}.{$ext}: foglalt változónév");
     }
 })->with(familyTemplateCases());
 
@@ -96,7 +100,8 @@ it('ships html, txt and subject for every manifest key and locale', function (st
 })->with(familyTemplateCases());
 
 it('uses only manifest variables, with no malformed placeholders', function (string $dir, string $name, string $locale, array $template): void {
-    $allowed = array_keys($template['variables']);
+    // `recipient_email` is renderer-provided (the To address), never a caller variable.
+    $allowed = [...array_keys($template['variables']), 'recipient_email'];
 
     foreach (['html', 'txt', 'subject'] as $ext) {
         $body = familyFile($dir, $name, $ext);

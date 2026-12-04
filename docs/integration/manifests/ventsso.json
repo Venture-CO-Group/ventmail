@@ -116,10 +116,11 @@
       "channel": "transactional",
       "purpose": "Security notice, branched on `event` inside the template. Always sent with ventSSO's own branding.",
       "variables": {
-        "event": "string — account_locked|social_linked|failed_per_minute|blocked_per_minute",
+        "event": "string — account_locked|social_linked|failed_per_minute|blocked_per_minute|unverified_account_reclaimed",
         "minutes": "int — account_locked only: the lock window in minutes",
         "provider": "string — social_linked only: the linked provider (google|microsoft|apple)",
         "count": "int — failed_per_minute / blocked_per_minute only: events counted in the last minute",
+        "method": "string — unverified_account_reclaimed only: how the owner proved the address (google|microsoft|apple|magic_link|email_otp)",
         "brand_name": "string — display name of the app the user is in (ventSSO's own for security alerts); may be absent",
         "brand_logo_url": "string — https logo URL; absent when none is set",
         "brand_accent_color": "string — #RRGGBB accent colour; absent when none is set",
@@ -159,6 +160,13 @@
             "count"
           ],
           "purpose": "Blocked sign-ins per minute crossed the alert threshold."
+        },
+        "unverified_account_reclaimed": {
+          "audience": "user",
+          "variables": [
+            "method"
+          ],
+          "purpose": "v1.13.1: someone had registered an account with this address before its owner and never confirmed it. The owner just proved the address, so the account is theirs now: the earlier password, second factor, passkeys, linked sign-ins, sessions, profile, legal acceptances and organization memberships were removed. The template says what happened and that if the owner registered the account themselves earlier, nothing is lost but those settings (set a password or passkey again in the account's security page); if not, nothing to do."
         }
       }
     }

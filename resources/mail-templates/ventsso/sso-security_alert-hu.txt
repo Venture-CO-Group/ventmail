@@ -6,10 +6,29 @@ Esemény: {{ event || – }}
 Zárolás időtartama (perc): {{ minutes || – }}
 Összekötött szolgáltató: {{ provider || – }}
 Események száma az elmúlt percben: {{ count || – }}
+Megerősítés módja: {{ method || – }}
 
 Az esemény típusától függően csak a releváns sorok kapnak értéket, a többi „–” jelet mutat.
 
-Ha az esemény nem tőled ered (például zárolás vagy új összekötött fiók), azonnal változtass jelszót, és nézd át a fiókbeállításaidat. Üzemeltetői riasztás esetén a bejelentkezési naplót érdemes átnézni.
+Mit jelent az esemény
+
+account_locked
+Túl sok sikertelen bejelentkezés miatt a fiókot átmenetileg zároltuk (lásd: „Zárolás időtartama”).
+
+social_linked
+Egy bejelentkezési szolgáltatót (lásd: „Összekötött szolgáltató”) kötöttek össze a fiókkal.
+
+failed_per_minute · blocked_per_minute
+Üzemeltetői riasztás: a percenkénti sikertelen vagy blokkolt bejelentkezések száma átlépte a riasztási küszöböt.
+
+unverified_account_reclaimed
+Valaki korábban Venture-fiókot regisztrált ezzel az e-mail-címmel, de soha nem erősítette meg. Most te igazoltad, hogy a cím a tiéd (lásd: „Megerősítés módja”), így a fiók mostantól a tiéd. A korábbi regisztráció minden beállítását töröltük: a jelszót, a második faktort, a jelkulcsokat (passkey), az összekötött bejelentkezéseket, a munkameneteket, a profilt, az elfogadott feltételeket és a szervezeti tagságokat.
+Ha azt a fiókot korábban te magad regisztráltad, más nem veszett el: a fiókod Biztonság oldalán állíts be újra jelszót vagy jelkulcsot. Ha nem te voltál, nincs teendőd.
+
+account_locked vagy social_linked esetén: ha nem te voltál, azonnal változtass jelszót, és nézd át a fiókbeállításaidat. Üzemeltetői riasztás esetén a bejelentkezési naplót érdemes átnézni.
+social_linked esetén, ha nem te voltál, a kapcsolt bejelentkezést is távolítsd el a fiókod Biztonság oldalán.
+
+Soha nem kérjük e-mailben a jelszavadat vagy egy kódot. A Biztonság oldalt magad nyisd meg, ne linkből.
 
 -- 
 Ezt a levelet azért kaptad, mert ehhez az e-mail-címhez tartozik fiók (vagy valaki ezt a címet adta meg) a(z) {{ brand_name || Venture }} szolgáltatásban.

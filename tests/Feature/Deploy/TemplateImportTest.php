@@ -40,8 +40,14 @@ it('mind a hat trigger mindkét nyelven bekerül, a ventSSO által várt néven'
         }
     }
 
+    // The security alert also ships the other five e-mail languages, ready for when ventSSO widens its own.
+    foreach (['de', 'fr', 'it', 'es', 'ru'] as $locale) {
+        expect(activeBody("sso-security_alert-{$locale}"))->toContain('<html lang="'.$locale.'"')->toContain('{{ method || – }}');
+    }
+
     expect(activeBody('sso-password_reset-hu'))->toContain('{{ url }}')
-        ->and(activeBody('sso-email_otp-en'))->toContain('{{ code }}');
+        ->and(activeBody('sso-email_otp-en'))->toContain('{{ code }}')
+        ->and(activeBody('sso-security_alert-en'))->toContain('unverified_account_reclaimed');
 });
 
 it('idempotens: változatlan törzsre nem ír új verziót', function () {
@@ -50,7 +56,7 @@ it('idempotens: változatlan törzsre nem ír új verziót', function () {
 
     app(WorkspaceContext::class)->set($this->workspace);
 
-    expect(StoredTemplate::query()->count())->toBe(12);
+    expect(StoredTemplate::query()->count())->toBe(17); // 6 triggers × hu|en + security_alert × de|fr|it|es|ru
     StoredTemplate::query()->get()->each(fn (StoredTemplate $t) => expect($t->versions()->count())->toBe(1));
 });
 

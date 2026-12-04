@@ -1,0 +1,36 @@
+Avviso di sicurezza
+
+Abbiamo rilevato un evento di sicurezza che riguarda il tuo account Venture o il sistema. Dettagli:
+
+Evento: {{ event || – }}
+Durata del blocco (minuti): {{ minutes || – }}
+Provider collegato: {{ provider || – }}
+Eventi nell’ultimo minuto: {{ count || – }}
+Confermato con: {{ method || – }}
+
+A seconda del tipo di evento solo le righe pertinenti hanno un valore; le altre mostrano «–».
+
+Cosa significa l’evento
+
+account_locked
+L’account è stato bloccato temporaneamente dopo troppi accessi non riusciti (vedi «Durata del blocco»).
+
+social_linked
+Un provider di accesso (vedi «Provider collegato») è stato collegato all’account.
+
+failed_per_minute · blocked_per_minute
+Avviso per gli operatori: gli accessi non riusciti o bloccati al minuto hanno superato la soglia di allerta.
+
+unverified_account_reclaimed
+Qualcuno aveva registrato un account Venture con questo indirizzo e-mail prima di te, senza mai confermarlo. Ora hai dimostrato che l’indirizzo è tuo (vedi «Confermato con»), quindi l’account è tuo. Tutto ciò che la registrazione precedente aveva impostato è stato rimosso: password, secondo fattore, passkey, accessi collegati, sessioni, profilo, condizioni accettate e appartenenze alle organizzazioni.
+Se quell’account lo avevi registrato tu in precedenza, non si perde nient’altro: imposta di nuovo una password o una passkey nella pagina Sicurezza del tuo account. Altrimenti non devi fare nulla.
+
+Per account_locked o social_linked: se non sei stato tu, cambia subito la password e controlla le impostazioni dell’account. Per gli avvisi agli operatori, controlla il registro degli accessi.
+Per social_linked: se non sei stato tu, rimuovi anche l’accesso collegato nella pagina Sicurezza del tuo account.
+
+Non ti chiediamo mai la password o un codice via e-mail. Apri tu stesso la pagina Sicurezza, non da un link.
+
+-- 
+Ricevi questa e-mail perché un account {{ brand_name || Venture }} usa questo indirizzo (o qualcuno lo ha inserito).
+Questo è un messaggio automatico, non rispondere.
+Venture co. group · ventSSO
