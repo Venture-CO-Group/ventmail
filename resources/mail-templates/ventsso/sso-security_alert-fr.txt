@@ -26,6 +26,9 @@ Quelqu’un avait inscrit un compte Venture avec cette adresse e-mail avant vous
 Si vous aviez inscrit ce compte vous-même, rien d’autre n’est perdu : définissez à nouveau un mot de passe ou une clé d’accès sur la page Sécurité de votre compte. Sinon, vous n’avez rien à faire.
 
 Pour account_locked ou social_linked : si ce n’était pas vous, changez immédiatement votre mot de passe et vérifiez les paramètres de votre compte. Pour les alertes opérateur, consultez le journal des connexions.
+Pour social_linked : si ce n’était pas vous, supprimez aussi la connexion liée sur la page Sécurité de votre compte.
+
+Nous ne vous demandons jamais votre mot de passe ni un code par e-mail. Ouvrez vous-même la page Sécurité, pas depuis un lien.
 
 -- 
 Vous recevez cet e-mail parce qu’un compte {{ brand_name || Venture }} utilise cette adresse (ou que quelqu’un l’a saisie).

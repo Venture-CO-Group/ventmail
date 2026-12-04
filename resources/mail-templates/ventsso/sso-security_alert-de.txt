@@ -26,6 +26,9 @@ Jemand hatte vor Ihnen ein Venture-Konto mit dieser E-Mail-Adresse registriert, 
 Wenn Sie dieses Konto früher selbst registriert haben, geht sonst nichts verloren: Legen Sie auf der Sicherheitsseite Ihres Kontos erneut ein Passwort oder einen Passkey fest. Wenn nicht, müssen Sie nichts tun.
 
 Bei account_locked oder social_linked: Wenn das nicht Sie waren, ändern Sie sofort Ihr Passwort und überprüfen Sie Ihre Kontoeinstellungen. Bei Betreiberalarmen prüfen Sie das Anmeldeprotokoll.
+Bei social_linked: Wenn das nicht Sie waren, entfernen Sie außerdem die verknüpfte Anmeldung auf der Sicherheitsseite Ihres Kontos.
+
+Wir fragen Sie niemals per E-Mail nach Ihrem Passwort oder einem Code. Öffnen Sie die Sicherheitsseite selbst, nicht über einen Link.
 
 -- 
 Sie erhalten diese E-Mail, weil ein Konto bei {{ brand_name || Venture }} diese Adresse verwendet (oder jemand sie eingegeben hat).

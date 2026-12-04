@@ -224,7 +224,13 @@ it('a listener EL SEM INDUL, ha a puffer-plafon nem fér a memory_limitbe', func
     // suite is loaded even for one group): then just above its usage, still far below the
     // 512 MB ceiling, so the listener must refuse to start either way.
     $original = ini_get('memory_limit');
-    ini_set('memory_limit', (string) max(128 * 1024 * 1024, memory_get_usage(true) + 32 * 1024 * 1024));
+    $limit = max(128 * 1024 * 1024, memory_get_usage(true) + 32 * 1024 * 1024);
+
+    // Guard the guard: a limit at or above the ceiling would let the listener start, and the
+    // test below would fail for the wrong reason (or, inverted, pass vacuously).
+    expect($limit)->toBeLessThan(512 * 1024 * 1024);
+
+    ini_set('memory_limit', (string) $limit);
 
     $server = new StreamSubmissionServer(
         new FakeSmtpAuthenticator([]),

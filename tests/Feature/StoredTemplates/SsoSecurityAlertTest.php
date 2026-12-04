@@ -111,3 +111,27 @@ it('shows a dash for the method of every other event', function (string $locale)
     expect($html)->toContain('>15</td>')->not->toContain('{{');
     expect(substr_count($html, '>–</td>'))->toBe(3); // provider, count, method
 })->with(ssoSecurityAlertLocales());
+
+/** @return array<string, array{0: string, 1: string, 2: string}> locale => anti-phishing line, social_linked removal advice */
+function ssoSecurityAlertAdvice(): array
+{
+    return [
+        'en' => ['en', 'We never ask for your password or a code by e-mail. Open the Security page yourself, not from a link.', 'For social_linked, if it was not you, also remove the linked sign-in on your account’s Security page.'],
+        'hu' => ['hu', 'Soha nem kérjük e-mailben a jelszavadat vagy egy kódot. A Biztonság oldalt magad nyisd meg, ne linkből.', 'social_linked esetén, ha nem te voltál, a kapcsolt bejelentkezést is távolítsd el a fiókod Biztonság oldalán.'],
+        'de' => ['de', 'Wir fragen Sie niemals per E-Mail nach Ihrem Passwort oder einem Code. Öffnen Sie die Sicherheitsseite selbst, nicht über einen Link.', 'Bei social_linked: Wenn das nicht Sie waren, entfernen Sie außerdem die verknüpfte Anmeldung auf der Sicherheitsseite Ihres Kontos.'],
+        'fr' => ['fr', 'Nous ne vous demandons jamais votre mot de passe ni un code par e-mail. Ouvrez vous-même la page Sécurité, pas depuis un lien.', 'Pour social_linked : si ce n’était pas vous, supprimez aussi la connexion liée sur la page Sécurité de votre compte.'],
+        'it' => ['it', 'Non ti chiediamo mai la password o un codice via e-mail. Apri tu stesso la pagina Sicurezza, non da un link.', 'Per social_linked: se non sei stato tu, rimuovi anche l’accesso collegato nella pagina Sicurezza del tuo account.'],
+        'es' => ['es', 'Nunca te pedimos tu contraseña ni un código por correo electrónico. Abre tú mismo la página Seguridad, no desde un enlace.', 'En social_linked: si no fuiste tú, elimina también el inicio de sesión vinculado en la página Seguridad de tu cuenta.'],
+        'ru' => ['ru', 'Мы никогда не запрашиваем пароль или код по электронной почте. Открывайте страницу «Безопасность» сами, а не по ссылке.', 'Для social_linked: если это были не вы, также удалите привязанный способ входа на странице «Безопасность» вашей учётной записи.'],
+    ];
+}
+
+it('warns against phishing and advises removing an unknown linked sign-in, in html and txt', function (string $locale, string $antiPhishing, string $removeLinked): void {
+    $renderer = new TemplateRenderer;
+
+    foreach (['html' => true, 'txt' => false] as $ext => $escape) {
+        $body = $renderer->render(ssoSecurityAlertFile($locale, $ext), ['event' => 'social_linked', 'provider' => 'google'], $escape);
+
+        expect($body)->toContain($antiPhishing)->toContain($removeLinked);
+    }
+})->with(ssoSecurityAlertAdvice());

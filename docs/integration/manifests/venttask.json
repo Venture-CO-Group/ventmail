@@ -119,7 +119,7 @@
         "expires": "string — when the invitation expires",
         "footer": "string — why the recipient gets this email",
         "locale": "string — en|hu|de|ru|es, the chosen language (lang attribute)",
-        "recipient": "string — the invited address, the one to sign in or create a Venture account with (ventTask M8.0, additive; older senders omit it)"
+        "recipient": "string — the invited address (ventTask M8.0, additive; older senders omit it). Accepted but not shown: the template shows ventMail's own `recipient_email`, the real To address, above the button"
       },
       "required_links": [
         "cta_url"

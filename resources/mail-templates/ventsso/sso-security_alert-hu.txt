@@ -26,6 +26,9 @@ Valaki korábban Venture-fiókot regisztrált ezzel az e-mail-címmel, de soha n
 Ha azt a fiókot korábban te magad regisztráltad, más nem veszett el: a fiókod Biztonság oldalán állíts be újra jelszót vagy jelkulcsot. Ha nem te voltál, nincs teendőd.
 
 account_locked vagy social_linked esetén: ha nem te voltál, azonnal változtass jelszót, és nézd át a fiókbeállításaidat. Üzemeltetői riasztás esetén a bejelentkezési naplót érdemes átnézni.
+social_linked esetén, ha nem te voltál, a kapcsolt bejelentkezést is távolítsd el a fiókod Biztonság oldalán.
+
+Soha nem kérjük e-mailben a jelszavadat vagy egy kódot. A Biztonság oldalt magad nyisd meg, ne linkből.
 
 -- 
 Ezt a levelet azért kaptad, mert ehhez az e-mail-címhez tartozik fiók (vagy valaki ezt a címet adta meg) a(z) {{ brand_name || Venture }} szolgáltatásban.

@@ -4,7 +4,7 @@
 
 {{ note }}
 
-{{ recipient }}
+{{ recipient_email }}
 
 {{ cta_label }}:
 {{ cta_url }}

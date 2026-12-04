@@ -26,6 +26,9 @@ Someone had registered a Venture account with this e-mail address before you and
 If you registered that account yourself earlier, nothing else is lost: set a password or a passkey again on your account’s Security page. If you did not, there is nothing for you to do.
 
 For account_locked or social_linked: if it was not you, change your password right away and review your account settings. For operator alerts, review the sign-in log.
+For social_linked, if it was not you, also remove the linked sign-in on your account’s Security page.
+
+We never ask for your password or a code by e-mail. Open the Security page yourself, not from a link.
 
 -- 
 You received this email because an account in {{ brand_name || Venture }} uses this address (or someone entered it).

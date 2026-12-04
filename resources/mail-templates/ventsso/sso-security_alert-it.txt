@@ -26,6 +26,9 @@ Qualcuno aveva registrato un account Venture con questo indirizzo e-mail prima d
 Se quell’account lo avevi registrato tu in precedenza, non si perde nient’altro: imposta di nuovo una password o una passkey nella pagina Sicurezza del tuo account. Altrimenti non devi fare nulla.
 
 Per account_locked o social_linked: se non sei stato tu, cambia subito la password e controlla le impostazioni dell’account. Per gli avvisi agli operatori, controlla il registro degli accessi.
+Per social_linked: se non sei stato tu, rimuovi anche l’accesso collegato nella pagina Sicurezza del tuo account.
+
+Non ti chiediamo mai la password o un codice via e-mail. Apri tu stesso la pagina Sicurezza, non da un link.
 
 -- 
 Ricevi questa e-mail perché un account {{ brand_name || Venture }} usa questo indirizzo (o qualcuno lo ha inserito).

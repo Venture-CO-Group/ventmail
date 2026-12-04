@@ -26,6 +26,9 @@ Alguien había registrado una cuenta de Venture con esta dirección de correo an
 Si fuiste tú quien registró esa cuenta antes, no se pierde nada más: vuelve a configurar una contraseña o una llave de acceso en la página Seguridad de tu cuenta. Si no, no tienes que hacer nada.
 
 En account_locked o social_linked: si no fuiste tú, cambia tu contraseña de inmediato y revisa la configuración de tu cuenta. En las alertas para operadores, revisa el registro de inicios de sesión.
+En social_linked: si no fuiste tú, elimina también el inicio de sesión vinculado en la página Seguridad de tu cuenta.
+
+Nunca te pedimos tu contraseña ni un código por correo electrónico. Abre tú mismo la página Seguridad, no desde un enlace.
 
 -- 
 Recibes este correo porque una cuenta de {{ brand_name || Venture }} usa esta dirección (o alguien la introdujo).
