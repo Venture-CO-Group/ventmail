@@ -5,12 +5,22 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ## [Unreleased]
 
+## [1.6.1] — 2026-12-04 (ventTask meghívó, ventSSO reclaim-értesítés)
+
 ### Added
 - **ventTask sablonkészlet** (`resources/mail-templates/venttask/`, manifeszt: `docs/integration/manifests/venttask.json`): `venttask_notification`, `venttask_digest`, `venttask_invitation`, `venttask_import_report` — nyelvfüggetlen elrendezés, a lefordított szöveg a `t:variables`-ben, a nyelv a `locale` változó (`<html lang="{{ locale || en }}">`). Élesben már importálva (`ventmail:templates:import venture venttask`), a fájlok bájtra egyeznek az élő verziókkal.
 - **ventTask heti összefoglaló, 2. verzió** (`venttask_digest_weekly`, ventTask H41): szakaszos elrendezés (Lejárt, Esedékes, Kiosztva, Említések, Státuszjelentések + `schedule` lábléc) ugyanarra a kérésre; az üres szakasz (null cím, üres sorok) üres dobozként, összecsukódó margóval tűnik el. A `venttask_digest` változatlan (visszafelé kompatibilis), a ventTask a heti levélhez `VENTTASK_DIGEST_WEEKLY_TEMPLATE=venttask_digest_weekly`-vel választja.
 - **ventTask meghívó: `recipient`** (ventTask M8.0): a meghívott cím külön, félkövér sorban a gomb fölött (html és txt), escape-elve. A sor a renderer saját, megbízható `recipient_email`-jét (a valódi To-cím) mutatja, nem a hívó `recipient`-jét, így sosem üres és nem hamisítható; a `recipient`-et továbbra is némán elfogadjuk. A manifeszt-másolat `recipient`-tel bővült.
 - **ventSSO biztonsági értesítés: `unverified_account_reclaimed`** (ventSSO v1.13.1): új „Megerősítés módja” sor (`{{ method || – }}`) és egy „Mit jelent az esemény” szakasz, amely MINDEN eseményt a kódja alatt magyaráz — a reclaim-nél: mi történt, mi törlődött (jelszó, második faktor, jelkulcsok, összekötött bejelentkezések, munkamenetek, profil, elfogadott feltételek, szervezeti tagságok), és mi a teendő, ha a korábbi fiók a címzetté volt. API-küldésben nincs feltételes blokk, ezért egy törzs magyaráz minden eseményt. A `sso-security_alert` mostantól de, fr, it, es és ru nyelven is megvan (a ventSSO egyelőre csak hu|en nyelven küld). Mind a hét nyelven új adathalászat elleni sor („jelszót vagy kódot soha nem kérünk e-mailben; a Biztonság oldalt magad nyisd meg, ne linkből”), és `social_linked`-nél a tanács: ha nem te voltál, a kapcsolt bejelentkezést is távolítsd el. A ventSSO-manifeszt másolatában a `security_alert` bejegyzés a ventSSO `master`-éhez igazítva (a `client_invitation` még nincs itt).
 - `FamilyTemplateSetsTest`: a manifeszt opcionális `locale_variable` mezője jelöli a nyelvfüggetlen készletet — csak ott fogadja el a `lang="{{ var || <locale> }}"` alakot, és csak ott hasonlítja a html/txt ikreket a `<body>`-ra (a `<title>`/`lang` változóinak nincs szöveges párja). A többi készlet ellenőrzése változatlan, és literál `lang` nélkül sem csúszhat át.
+
+### Security
+- `laravel/framework` 12.75.0 (CVE-2026-142612): a `composer audit` miatt bukott a backend-kapu. Csak a `composer.lock` változott (#73).
+- `ws` 8.23.1 (GHSA-37g9-w4hg-h9qr, high, csak fejlesztői tranzitív függőség): az `npm audit --audit-level=high` miatt bukott a frontend-kapu. Csak a `package-lock.json` változott, a meglévő `^8.21.0` tartományon belül (#73).
+- Symfony `http-kernel` 7.4.25, `mailer` 7.4.24, `routing` 7.4.24 (#70).
+
+### Telepítés
+- Migráció és env-változás nincs. Deploy után: `ops ventmail:templates:import venture venttask` (`venttask_invitation` új verzió) és `ops ventmail:templates:import venture ventsso` (`sso-security_alert` en/hu új verzió, de/fr/it/es/ru új).
 
 ## [1.6.0] — 2026-11-22 (kimenő csatolmány)
 
