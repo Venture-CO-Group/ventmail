@@ -2,11 +2,11 @@ Alerte de sécurité
 
 Nous avons détecté un événement de sécurité concernant votre compte Venture ou le système. Détails :
 
-Événement: {{ event || – }}
-Durée du verrouillage (minutes): {{ minutes || – }}
-Fournisseur lié: {{ provider || – }}
-Événements de la dernière minute: {{ count || – }}
-Confirmé avec: {{ method || – }}
+Événement : {{ event || – }}
+Durée du verrouillage (minutes) : {{ minutes || – }}
+Fournisseur lié : {{ provider || – }}
+Événements de la dernière minute : {{ count || – }}
+Confirmé avec : {{ method || – }}
 
 Selon le type d’événement, seules les lignes concernées ont une valeur ; les autres affichent « – ».
 
@@ -25,7 +25,7 @@ unverified_account_reclaimed
 Quelqu’un avait inscrit un compte Venture avec cette adresse e-mail avant vous, sans jamais la confirmer. Vous venez de prouver que l’adresse vous appartient (voir « Confirmé avec »), le compte est donc désormais le vôtre. Tout ce que l’inscription précédente avait configuré a été supprimé : mot de passe, second facteur, clés d’accès, connexions liées, sessions, profil, conditions acceptées et appartenances aux organisations.
 Si vous aviez inscrit ce compte vous-même, rien d’autre n’est perdu : définissez à nouveau un mot de passe ou une clé d’accès sur la page Sécurité de votre compte. Sinon, vous n’avez rien à faire.
 
-Si l’un de ces événements ne vient pas de vous (par exemple un verrouillage ou un fournisseur nouvellement lié), changez immédiatement votre mot de passe et vérifiez les paramètres de votre compte. Pour les alertes opérateur, consultez le journal des connexions.
+Pour account_locked ou social_linked : si ce n’était pas vous, changez immédiatement votre mot de passe et vérifiez les paramètres de votre compte. Pour les alertes opérateur, consultez le journal des connexions.
 
 -- 
 Vous recevez cet e-mail parce qu’un compte {{ brand_name || Venture }} utilise cette adresse (ou que quelqu’un l’a saisie).

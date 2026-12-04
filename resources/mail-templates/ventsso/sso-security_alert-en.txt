@@ -25,7 +25,7 @@ unverified_account_reclaimed
 Someone had registered a Venture account with this e-mail address before you and never confirmed it. You have now proved that the address is yours (see “Confirmed with”), so the account belongs to you. Everything the earlier registration had set up was removed: its password, second factor, passkeys, linked sign-ins, sessions, profile, accepted terms and organization memberships.
 If you registered that account yourself earlier, nothing else is lost: set a password or a passkey again on your account’s Security page. If you did not, there is nothing for you to do.
 
-If something above was not you (for example an account lock or a newly linked provider), change your password right away and review your account settings. For operator alerts, review the sign-in log.
+For account_locked or social_linked: if it was not you, change your password right away and review your account settings. For operator alerts, review the sign-in log.
 
 -- 
 You received this email because an account in {{ brand_name || Venture }} uses this address (or someone entered it).

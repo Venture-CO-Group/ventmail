@@ -25,7 +25,7 @@ unverified_account_reclaimed
 Valaki korábban Venture-fiókot regisztrált ezzel az e-mail-címmel, de soha nem erősítette meg. Most te igazoltad, hogy a cím a tiéd (lásd: „Megerősítés módja”), így a fiók mostantól a tiéd. A korábbi regisztráció minden beállítását töröltük: a jelszót, a második faktort, a jelkulcsokat (passkey), az összekötött bejelentkezéseket, a munkameneteket, a profilt, az elfogadott feltételeket és a szervezeti tagságokat.
 Ha azt a fiókot korábban te magad regisztráltad, más nem veszett el: a fiókod Biztonság oldalán állíts be újra jelszót vagy jelkulcsot. Ha nem te voltál, nincs teendőd.
 
-Ha a fenti esemény nem tőled ered (például zárolás vagy új összekötött fiók), azonnal változtass jelszót, és nézd át a fiókbeállításaidat. Üzemeltetői riasztás esetén a bejelentkezési naplót érdemes átnézni.
+account_locked vagy social_linked esetén: ha nem te voltál, azonnal változtass jelszót, és nézd át a fiókbeállításaidat. Üzemeltetői riasztás esetén a bejelentkezési naplót érdemes átnézni.
 
 -- 
 Ezt a levelet azért kaptad, mert ehhez az e-mail-címhez tartozik fiók (vagy valaki ezt a címet adta meg) a(z) {{ brand_name || Venture }} szolgáltatásban.
