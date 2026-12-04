@@ -1,0 +1,33 @@
+Sicherheitshinweis
+
+Wir haben ein Sicherheitsereignis festgestellt, das Ihr Venture-Konto oder das System betrifft. Details:
+
+Ereignis: {{ event || – }}
+Sperrdauer (Minuten): {{ minutes || – }}
+Verknüpfter Anbieter: {{ provider || – }}
+Ereignisse in der letzten Minute: {{ count || – }}
+Bestätigt mit: {{ method || – }}
+
+Je nach Ereignistyp enthalten nur die zugehörigen Zeilen einen Wert; die übrigen zeigen „–“.
+
+Was das Ereignis bedeutet
+
+account_locked
+Das Konto wurde nach zu vielen fehlgeschlagenen Anmeldungen vorübergehend gesperrt (siehe „Sperrdauer“).
+
+social_linked
+Ein Anmeldeanbieter (siehe „Verknüpfter Anbieter“) wurde mit dem Konto verknüpft.
+
+failed_per_minute · blocked_per_minute
+Betreiberalarm: Fehlgeschlagene oder blockierte Anmeldungen pro Minute haben den Schwellenwert überschritten.
+
+unverified_account_reclaimed
+Jemand hatte vor Ihnen ein Venture-Konto mit dieser E-Mail-Adresse registriert, es aber nie bestätigt. Sie haben jetzt nachgewiesen, dass die Adresse Ihnen gehört (siehe „Bestätigt mit“), daher gehört das Konto nun Ihnen. Alles, was bei der früheren Registrierung eingerichtet wurde, ist entfernt: Passwort, zweiter Faktor, Passkeys, verknüpfte Anmeldungen, Sitzungen, Profil, akzeptierte Bedingungen und Organisationsmitgliedschaften.
+Wenn Sie dieses Konto früher selbst registriert haben, geht sonst nichts verloren: Legen Sie auf der Sicherheitsseite Ihres Kontos erneut ein Passwort oder einen Passkey fest. Wenn nicht, müssen Sie nichts tun.
+
+Wenn etwas davon nicht von Ihnen stammt (etwa eine Kontosperre oder ein neu verknüpfter Anbieter), ändern Sie sofort Ihr Passwort und überprüfen Sie Ihre Kontoeinstellungen. Bei Betreiberalarmen prüfen Sie das Anmeldeprotokoll.
+
+-- 
+Sie erhalten diese E-Mail, weil ein Konto bei {{ brand_name || Venture }} diese Adresse verwendet (oder jemand sie eingegeben hat).
+Dies ist eine automatische Nachricht, bitte antworten Sie nicht darauf.
+Venture co. group · ventSSO

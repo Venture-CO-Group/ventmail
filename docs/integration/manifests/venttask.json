@@ -108,7 +108,7 @@
       "name": "venttask_invitation",
       "audience": "user",
       "channel": "transactional",
-      "purpose": "Invitation to a workspace, in the language the inviter chose (default en); the link carries a single-use token and expires in 7 days.",
+      "purpose": "Invitation to a workspace, in the language the inviter chose (else the inviter's own, else en); the link carries a single-use token and expires in 7 days.",
       "variables": {
         "subject": "string — the subject line",
         "heading": "string — the heading",
@@ -118,7 +118,8 @@
         "cta_url": "string — the invitation link (/invite/{token})",
         "expires": "string — when the invitation expires",
         "footer": "string — why the recipient gets this email",
-        "locale": "string — en|hu|de|ru|es, the chosen language (lang attribute)"
+        "locale": "string — en|hu|de|ru|es, the chosen language (lang attribute)",
+        "recipient": "string — the invited address, the one to sign in or create a Venture account with (ventTask M8.0, additive; older senders omit it)"
       },
       "required_links": [
         "cta_url"

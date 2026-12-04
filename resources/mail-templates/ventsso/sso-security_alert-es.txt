@@ -1,0 +1,33 @@
+Alerta de seguridad
+
+Hemos detectado un evento de seguridad relacionado con tu cuenta de Venture o con el sistema. Detalles:
+
+Evento: {{ event || – }}
+Duración del bloqueo (minutos): {{ minutes || – }}
+Proveedor vinculado: {{ provider || – }}
+Eventos en el último minuto: {{ count || – }}
+Confirmado con: {{ method || – }}
+
+Según el tipo de evento, solo las filas correspondientes tienen un valor; las demás muestran «–».
+
+Qué significa el evento
+
+account_locked
+La cuenta se bloqueó temporalmente tras demasiados inicios de sesión fallidos (consulta «Duración del bloqueo»).
+
+social_linked
+Se vinculó a la cuenta un proveedor de inicio de sesión (consulta «Proveedor vinculado»).
+
+failed_per_minute · blocked_per_minute
+Alerta para operadores: los inicios de sesión fallidos o bloqueados por minuto superaron el umbral de alerta.
+
+unverified_account_reclaimed
+Alguien había registrado una cuenta de Venture con esta dirección de correo antes que tú y nunca la confirmó. Acabas de demostrar que la dirección es tuya (consulta «Confirmado con»), así que la cuenta ahora es tuya. Se eliminó todo lo que había configurado el registro anterior: contraseña, segundo factor, llaves de acceso, inicios de sesión vinculados, sesiones, perfil, condiciones aceptadas y membresías de organizaciones.
+Si fuiste tú quien registró esa cuenta antes, no se pierde nada más: vuelve a configurar una contraseña o una llave de acceso en la página Seguridad de tu cuenta. Si no, no tienes que hacer nada.
+
+Si algo de esto no lo hiciste tú (por ejemplo, un bloqueo de la cuenta o un proveedor recién vinculado), cambia tu contraseña de inmediato y revisa la configuración de tu cuenta. En las alertas para operadores, revisa el registro de inicios de sesión.
+
+-- 
+Recibes este correo porque una cuenta de {{ brand_name || Venture }} usa esta dirección (o alguien la introdujo).
+Este es un mensaje automático; no respondas a él.
+Venture co. group · ventSSO

@@ -4,6 +4,8 @@
 
 {{ note }}
 
+{{ recipient }}
+
 {{ cta_label }}:
 {{ cta_url }}
 

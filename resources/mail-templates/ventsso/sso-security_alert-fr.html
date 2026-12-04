@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Alerte de sécurité</title>
+<style>
+@media (prefers-color-scheme: dark) {
+  .vm-bg { background:#080B16 !important; }
+  .vm-card { background:#161A28 !important; }
+  .vm-text { color:#ECEFF6 !important; }
+  .vm-muted { color:#B4BCCF !important; }
+  .vm-link { color:#7389FF !important; }
+  .vm-box { background:#0E1322 !important; border-color:#3A4055 !important; }
+}
+@media only screen and (max-width:620px) { .vm-pad { padding-left:20px !important; padding-right:20px !important; } }
+</style>
+</head>
+<body class="vm-bg" style="margin:0;padding:0;background:#F6F7FB;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">Un événement de sécurité s’est produit – merci de le vérifier.&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
+<table role="presentation" class="vm-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F6F7FB;">
+<tr><td align="center" style="padding:24px 12px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;">
+<tr><td bgcolor="#080B16" class="vm-pad" style="background:#080B16;border-radius:16px 16px 0 0;padding:20px 32px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:28px;font-weight:700;color:#FFFFFF;">{{ brand_name || Venture }}</td></tr>
+<tr><td bgcolor="#5B7CFF" height="4" style="background:#5B7CFF;height:4px;font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr><td class="vm-card vm-pad" bgcolor="#FFFFFF" style="background:#FFFFFF;padding:32px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<h1 class="vm-text" style="margin:0 0 16px;font-size:24px;line-height:32px;font-weight:700;color:#0E1322;">Alerte de sécurité</h1>
+<p class="vm-text" style="margin:0 0 16px;font-size:16px;line-height:24px;color:#0E1322;">Nous avons détecté un événement de sécurité concernant votre compte Venture ou le système. Détails :</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="vm-box" style="margin:0 0 20px;background:#ECEFF6;border:1px solid #D7DCE8;border-radius:12px;"><tr><td class="vm-muted" valign="top" width="40%" style="padding:12px 8px 6px 16px;font-size:13px;line-height:20px;color:#5A6076;">Événement</td><td class="vm-text" valign="top" style="padding:12px 16px 6px 0;font-size:14px;line-height:20px;color:#0E1322;word-break:break-word;">{{ event || – }}</td></tr><tr><td class="vm-muted" valign="top" width="40%" style="padding:6px 8px 6px 16px;font-size:13px;line-height:20px;color:#5A6076;">Durée du verrouillage (minutes)</td><td class="vm-text" valign="top" style="padding:6px 16px 6px 0;font-size:14px;line-height:20px;color:#0E1322;word-break:break-word;">{{ minutes || – }}</td></tr><tr><td class="vm-muted" valign="top" width="40%" style="padding:6px 8px 6px 16px;font-size:13px;line-height:20px;color:#5A6076;">Fournisseur lié</td><td class="vm-text" valign="top" style="padding:6px 16px 6px 0;font-size:14px;line-height:20px;color:#0E1322;word-break:break-word;">{{ provider || – }}</td></tr><tr><td class="vm-muted" valign="top" width="40%" style="padding:6px 8px 6px 16px;font-size:13px;line-height:20px;color:#5A6076;">Événements de la dernière minute</td><td class="vm-text" valign="top" style="padding:6px 16px 6px 0;font-size:14px;line-height:20px;color:#0E1322;word-break:break-word;">{{ count || – }}</td></tr><tr><td class="vm-muted" valign="top" width="40%" style="padding:6px 8px 12px 16px;font-size:13px;line-height:20px;color:#5A6076;">Confirmé avec</td><td class="vm-text" valign="top" style="padding:6px 16px 12px 0;font-size:14px;line-height:20px;color:#0E1322;word-break:break-word;">{{ method || – }}</td></tr></table>
+<p class="vm-muted" style="margin:0 0 20px;font-size:13px;line-height:20px;color:#5A6076;">Selon le type d’événement, seules les lignes concernées ont une valeur ; les autres affichent « – ».</p>
+<h2 class="vm-text" style="margin:0 0 12px;font-size:18px;line-height:26px;font-weight:700;color:#0E1322;">Ce que signifie l’événement</h2>
+<p class="vm-text" style="margin:0 0 4px;font-family:Menlo,Consolas,'Courier New',monospace;font-size:13px;line-height:20px;font-weight:600;color:#0E1322;word-break:break-word;">account_locked</p>
+<p class="vm-text" style="margin:0 0 16px;font-size:14px;line-height:22px;color:#0E1322;">Le compte a été verrouillé temporairement après trop d’échecs de connexion (voir « Durée du verrouillage »).</p>
+<p class="vm-text" style="margin:0 0 4px;font-family:Menlo,Consolas,'Courier New',monospace;font-size:13px;line-height:20px;font-weight:600;color:#0E1322;word-break:break-word;">social_linked</p>
+<p class="vm-text" style="margin:0 0 16px;font-size:14px;line-height:22px;color:#0E1322;">Un fournisseur de connexion (voir « Fournisseur lié ») a été lié au compte.</p>
+<p class="vm-text" style="margin:0 0 4px;font-family:Menlo,Consolas,'Courier New',monospace;font-size:13px;line-height:20px;font-weight:600;color:#0E1322;word-break:break-word;">failed_per_minute · blocked_per_minute</p>
+<p class="vm-text" style="margin:0 0 16px;font-size:14px;line-height:22px;color:#0E1322;">Alerte opérateur : le nombre de connexions échouées ou bloquées par minute a dépassé le seuil d’alerte.</p>
+<p class="vm-text" style="margin:0 0 4px;font-family:Menlo,Consolas,'Courier New',monospace;font-size:13px;line-height:20px;font-weight:600;color:#0E1322;word-break:break-word;">unverified_account_reclaimed</p>
+<p class="vm-text" style="margin:0 0 8px;font-size:14px;line-height:22px;color:#0E1322;">Quelqu’un avait inscrit un compte Venture avec cette adresse e-mail avant vous, sans jamais la confirmer. Vous venez de prouver que l’adresse vous appartient (voir « Confirmé avec »), le compte est donc désormais le vôtre. Tout ce que l’inscription précédente avait configuré a été supprimé : mot de passe, second facteur, clés d’accès, connexions liées, sessions, profil, conditions acceptées et appartenances aux organisations.</p>
+<p class="vm-text" style="margin:0 0 16px;font-size:14px;line-height:22px;color:#0E1322;">Si vous aviez inscrit ce compte vous-même, rien d’autre n’est perdu : définissez à nouveau un mot de passe ou une clé d’accès sur la page Sécurité de votre compte. Sinon, vous n’avez rien à faire.</p>
+<p class="vm-text" style="margin:4px 0 0;font-size:16px;line-height:24px;color:#0E1322;">Si l’un de ces événements ne vient pas de vous (par exemple un verrouillage ou un fournisseur nouvellement lié), changez immédiatement votre mot de passe et vérifiez les paramètres de votre compte. Pour les alertes opérateur, consultez le journal des connexions.</p>
+</td></tr>
+<tr><td class="vm-card vm-pad" bgcolor="#FFFFFF" style="background:#FFFFFF;border-top:1px solid #D7DCE8;border-radius:0 0 16px 16px;padding:20px 32px 24px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<p class="vm-muted" style="margin:0 0 8px;font-size:12px;line-height:18px;color:#5A6076;">Vous recevez cet e-mail parce qu’un compte {{ brand_name || Venture }} utilise cette adresse (ou que quelqu’un l’a saisie).</p>
+<p class="vm-muted" style="margin:0 0 8px;font-size:12px;line-height:18px;color:#5A6076;">Ceci est un message automatique, merci de ne pas y répondre.</p>
+<p class="vm-muted" style="margin:0;font-size:12px;line-height:18px;font-weight:600;color:#5A6076;">Venture co. group · ventSSO</p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
