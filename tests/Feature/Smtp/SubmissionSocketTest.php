@@ -220,8 +220,11 @@ it('a listener EL SEM INDUL, ha a puffer-plafon nem fér a memory_limitbe', func
     // A limitet a teszt ÁLLÍTJA BE: a CI-ban a CLI `memory_limit`-je jellemzően korlátlan,
     // tehát a környezet alapértékére építve a teszt vagy vakon zöld lenne, vagy csak
     // néhány gépen futna le.
+    // 128 MB, the production default — unless the test process already uses more (the whole
+    // suite is loaded even for one group): then just above its usage, still far below the
+    // 512 MB ceiling, so the listener must refuse to start either way.
     $original = ini_get('memory_limit');
-    ini_set('memory_limit', '128M');
+    ini_set('memory_limit', (string) max(128 * 1024 * 1024, memory_get_usage(true) + 32 * 1024 * 1024));
 
     $server = new StreamSubmissionServer(
         new FakeSmtpAuthenticator([]),
