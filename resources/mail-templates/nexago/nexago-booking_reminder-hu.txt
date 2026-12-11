@@ -1,0 +1,19 @@
+Holnap érkezünk
+
+Kedves {{ name }}!
+
+Emlékeztetjük, hogy holnap érkezünk autókozmetikára.
+
+Foglalás: {{ code }}
+Időpont: {{ when }}
+Helyszín: {{ place }}
+Rendszám: {{ plate }}
+
+Foglalás megtekintése:
+{{ manage_url }}
+
+Ha közbejött valami, a fenti linken vagy telefonon jelezze: {{ phone }}.
+
+-- 
+Automatikus értesítés a Nexago rendszeréből; kérjük, ne erre a címre válaszoljon.
+Nexago mobil autókozmetika

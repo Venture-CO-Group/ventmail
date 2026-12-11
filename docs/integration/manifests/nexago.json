@@ -1,0 +1,209 @@
+{
+  "prefix": "nexago",
+  "locales": [
+    "hu"
+  ],
+  "notes": [
+    "Forrás: a Nexago repó (docs/integration/ventmail-templates.json); a ventMail repóban másolat él a FamilyTemplateSetsTest miatt.",
+    "A Nexago a sablont `nexago-<kulcs>-hu` néven küldi, saját API-kulccsal (workspace: venture), a változókat `t:variables`-ben (nem visszhangzik eseményben), és mindig saját tárgyat is küld; a sablon tárgya csak tartalék.",
+    "A fájlokat a Nexago `php tools/mail_templates.php <könyvtár>` parancsa állítja elő a manifesztből és a levelek szövegéből.",
+    "Import: `ventmail:templates:import venture nexago`."
+  ],
+  "templates": [
+    {
+      "key": "booking_confirmed",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "Visszaigazolás: helyszíni fizetésnél azonnal, online fizetésnél a sikeres fizetés után. Tartalmazza a fogyasztói tájékoztatáshoz kötelező linkeket (ÁSZF, elállási minta, adatkezelés).",
+      "variables": {
+        "name": "string — az ügyfél neve",
+        "code": "string — foglalási kód, pl. NX-F3YQ4T",
+        "when": "string — időpont, pl. 2026. 12. 14. 10:00",
+        "place": "string — cím vagy parkolóházi hely",
+        "plate": "string — rendszám",
+        "items_text": "string — tételek soronként: név – ár",
+        "total": "string — végösszeg, pl. 21 990 Ft",
+        "pay_method": "string — Online, bankkártyával | A helyszínen",
+        "manage_url": "string — aláírt link a foglaláshoz (megtekintés, lemondás), 60 napig érvényes",
+        "free_cancel_h": "string — díjmentes online lemondás határa órában, pl. 24",
+        "phone": "string — ügyfélszolgálati telefonszám",
+        "seller": "string — a szolgáltató adatai egy sorban (cégnév, székhely, adószám)",
+        "aszf_url": "string — ÁSZF",
+        "withdrawal_url": "string — elállási nyilatkozat mintája",
+        "privacy_url": "string — adatkezelési tájékoztató"
+      },
+      "required_links": [
+        "manage_url"
+      ],
+      "subject": {
+        "hu": "Visszaigazolt foglalás — {{ code }}"
+      }
+    },
+    {
+      "key": "booking_reminder",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "Emlékeztető az időpont előtti napon (cron).",
+      "variables": {
+        "name": "string — az ügyfél neve",
+        "code": "string — foglalási kód",
+        "when": "string — időpont",
+        "place": "string — helyszín",
+        "plate": "string — rendszám",
+        "manage_url": "string — aláírt link a foglaláshoz",
+        "phone": "string — ügyfélszolgálati telefonszám"
+      },
+      "required_links": [
+        "manage_url"
+      ],
+      "subject": {
+        "hu": "Holnap érkezünk — {{ code }}"
+      }
+    },
+    {
+      "key": "booking_cancelled",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "A foglalás törlése (ügyfél lemondta, az admin törölte, vagy a mosó nem találta az autót).",
+      "variables": {
+        "name": "string — az ügyfél neve",
+        "code": "string — foglalási kód",
+        "when": "string — az eredeti időpont",
+        "reason": "string — a törlés oka egy mondatban",
+        "pay_status": "string — fizetés állapota, pl. Visszatérítve",
+        "phone": "string — ügyfélszolgálati telefonszám"
+      },
+      "required_links": [],
+      "subject": {
+        "hu": "Foglalás törölve — {{ code }}"
+      }
+    },
+    {
+      "key": "booking_done",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "A munka kész; a számlát a Számlázz.hu külön küldi, ebben csak a száma van.",
+      "variables": {
+        "name": "string — az ügyfél neve",
+        "code": "string — foglalási kód",
+        "plate": "string — rendszám",
+        "invoice_number": "string — számlaszám; üres, ha még nincs",
+        "account_url": "string — ügyfélfiók (fotók, számla)"
+      },
+      "required_links": [
+        "account_url"
+      ],
+      "subject": {
+        "hu": "Elkészült az autója — {{ code }}"
+      }
+    },
+    {
+      "key": "payment_link",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "Különbözet (helyszínen kiderült felár) fizetési linkje.",
+      "variables": {
+        "name": "string — az ügyfél neve",
+        "code": "string — foglalási kód",
+        "amount": "string — fizetendő összeg, pl. 3 000 Ft",
+        "url": "string — Stripe Checkout link"
+      },
+      "required_links": [
+        "url"
+      ],
+      "subject": {
+        "hu": "Fizetési link — {{ code }}"
+      }
+    },
+    {
+      "key": "staff_new_booking",
+      "audience": "staff",
+      "channel": "transactional",
+      "purpose": "Új foglalás a csapatnak (booking.notify_to).",
+      "variables": {
+        "when": "string — időpont",
+        "plate": "string — rendszám",
+        "customer": "string — ügyfél neve · telefonszáma",
+        "place": "string — helyszín",
+        "items_text": "string — tételek soronként",
+        "total": "string — végösszeg",
+        "pay_method": "string — fizetési mód",
+        "note": "string — az ügyfél megjegyzése; lehet üres",
+        "admin_url": "string — a foglalás az adminban"
+      },
+      "required_links": [
+        "admin_url"
+      ],
+      "subject": {
+        "hu": "[Nexago] Új foglalás: {{ when }} · {{ plate }}"
+      }
+    },
+    {
+      "key": "staff_alert",
+      "audience": "staff",
+      "channel": "transactional",
+      "purpose": "Belső riasztás (sikertelen számla, mentés, levélkézbesítés stb.). Személyes adatot nem tartalmaz.",
+      "variables": {
+        "subject": "string — a riasztás tárgya",
+        "body": "string — a riasztás szövege, több sor is lehet"
+      },
+      "required_links": [],
+      "subject": {
+        "hu": "[Nexago] {{ subject }}"
+      }
+    },
+    {
+      "key": "login_link",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "Ügyfél belépőlinkje (jelszó nélküli belépés), egyszer használható.",
+      "variables": {
+        "name": "string — az ügyfél neve",
+        "url": "string — belépőlink, egyszer használható",
+        "valid_min": "string — érvényesség percben, pl. 20"
+      },
+      "required_links": [
+        "url"
+      ],
+      "subject": {
+        "hu": "Belépés a Nexago fiókjába"
+      }
+    },
+    {
+      "key": "staff_invite",
+      "audience": "staff",
+      "channel": "transactional",
+      "purpose": "Meghívó új munkatársnak: jelszó beállítása.",
+      "variables": {
+        "name": "string — a meghívott neve",
+        "role": "string — szerepkör magyarul, pl. Mosó",
+        "url": "string — jelszóbeállító link, egyszer használható",
+        "valid_h": "string — érvényesség órában, pl. 72",
+        "inviter": "string — a meghívó neve; lehet üres"
+      },
+      "required_links": [
+        "url"
+      ],
+      "subject": {
+        "hu": "Meghívó a Nexago adminba"
+      }
+    },
+    {
+      "key": "password_reset",
+      "audience": "staff",
+      "channel": "transactional",
+      "purpose": "Munkatárs elfelejtett jelszava.",
+      "variables": {
+        "name": "string — a munkatárs neve",
+        "url": "string — jelszóbeállító link, egyszer használható",
+        "valid_min": "string — érvényesség percben, pl. 60"
+      },
+      "required_links": [
+        "url"
+      ],
+      "subject": {
+        "hu": "Új jelszó beállítása — Nexago"
+      }
+    }
+  ]
+}

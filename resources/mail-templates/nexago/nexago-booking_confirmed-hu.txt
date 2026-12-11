@@ -1,0 +1,26 @@
+Visszaigazoltuk a foglalását
+
+Kedves {{ name }}!
+
+Köszönjük a foglalást. A megadott időpontban érkezünk a helyszínre; víz és áram nem kell.
+
+Foglalás: {{ code }}
+Időpont: {{ when }}
+Helyszín: {{ place }}
+Rendszám: {{ plate }}
+Szolgáltatás: {{ items_text }}
+Összesen: {{ total }}
+Fizetés: {{ pay_method }}
+
+Foglalás megtekintése, lemondás:
+{{ manage_url }}
+
+Az időpont előtt {{ free_cancel_h }} órával díjmentesen lemondhatja a fenti linken; azon belül telefonon, szintén díjmentesen: {{ phone }}.
+Szolgáltató: {{ seller }}
+Általános szerződési feltételek: {{ aszf_url }}
+Elállási nyilatkozat mintája: {{ withdrawal_url }}
+Adatkezelési tájékoztató: {{ privacy_url }}
+
+-- 
+Automatikus értesítés a Nexago rendszeréből; kérjük, ne erre a címre válaszoljon.
+Nexago mobil autókozmetika

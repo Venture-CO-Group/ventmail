@@ -11,7 +11,7 @@ use App\Modules\StoredTemplates\Services\TemplateRenderer;
  | önállósága miatt él másolat). DB nélkül fut.
  */
 
-const FAMILY_SET_DIRS = ['ventsso' => 'ventsso', 'ventsec' => 'ventsec', 'ventcookie' => 'ventcookie', 'vemoa' => 'vemoa', 'ventpay' => 'ventpay', 'venttask' => 'venttask'];
+const FAMILY_SET_DIRS = ['ventsso' => 'ventsso', 'ventsec' => 'ventsec', 'ventcookie' => 'ventcookie', 'vemoa' => 'vemoa', 'ventpay' => 'ventpay', 'venttask' => 'venttask', 'nexago' => 'nexago'];
 
 /** @return array<string, array{0: string, 1: string, 2: string, 3: array<string, mixed>, 4: ?string}> */
 function familyTemplateCases(): array

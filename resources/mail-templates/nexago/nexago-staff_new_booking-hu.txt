@@ -1,0 +1,20 @@
+Új foglalás
+
+Új foglalás érkezett.
+
+Időpont: {{ when }}
+Rendszám: {{ plate }}
+Ügyfél: {{ customer }}
+Helyszín: {{ place }}
+Szolgáltatás: {{ items_text }}
+Összesen: {{ total }}
+Fizetés: {{ pay_method }}
+Megjegyzés: {{ note }}
+
+Megnyitás az adminban:
+{{ admin_url }}
+
+
+-- 
+Automatikus értesítés a Nexago rendszeréből; kérjük, ne erre a címre válaszoljon.
+Nexago mobil autókozmetika
