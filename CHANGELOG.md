@@ -5,6 +5,8 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ## [Unreleased]
 
+## [1.6.2] — 2026-12-11 (tranzakciós prioritás, halasztás-lezárás, IP-visszafogás)
+
 ### Fixed
 - **A tranzakciós IP keretét nem viheti el más forgalom** (2026-12-11 incidens: egy ügyfél riasztás-áradata elfogyasztotta az egyetlen tx IP 50/napos keretét, a ventSSO/ventTask levelei `NO_SENDING_IP`-vel álltak). Minden IP napi keretének `SENDING_PRIORITY_RESERVE_PERCENT` százaléka (alap 30, lefelé kerekítve) csak a `SENDING_PRIORITY_WORKSPACES` (slug-lista, alap `venture`) tenantjainak TRANZAKCIÓS levelére jár; a többi forgalom a maradékig mehet. A csatorna itt nem választ el (minden app `o:channel=transactional`-lal küld), ezért a tenant dönt. A `select()` és az atomi `claim()` ugyanazt a képletet használja.
 - **Halasztott levél nem ragad örökre `deferred`-ben.** A `NO_SENDING_IP` és a `DOMAIN_THROTTLED` halasztás mostantól betartja a `RetryPolicy` plafonját (8 próba): utána `failed` (az ok megmarad), és `failed` esemény/webhook megy a még ki nem ment címzettekre — ahogy a driver-hibánál eddig is. A KIMERÜLT napi keret miatti halasztás a következő UTC nap elejére (+0–10 perc szórás) ütemez, nem 15 percre; a halasztás teljes felső határa 72 óra (spec 7.).
@@ -13,6 +15,9 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 ### Added
 - `messages:finalize-stuck-deferred {--older-than=24} {--apply}`: a javítás előtt beragadt `deferred` sorok (plafon fölött vagy `next_attempt_at` nélkül, N óránál régebbiek) lezárása `failed`-re, `failed` eseménnyel. Alapból dry-run (tenantonkénti, okonkénti számok); idempotens; SOHA nem küld újra. Az esemény a dispatcherrel közös íróval (`MessageEventRecorder`), azonos payload-alakkal készül.
 - A `sends_counter` üzenetenként egyszer mér: a `deferred` újrapróbák nem mérnek újra.
+
+### Security
+- `composer audit`: guzzlehttp/guzzle 7.18.0, laravel/framework 12.77.0, league/commonmark 2.10.12, nesbot/carbon 3.15.2 (+ szükséges tranzitív patch/minor). `npm audit` (high): vue-i18n 11.4.28 (@intlify). Nyitva (moderate, major kellene): echarts < 6.1.0, minimatch (vue-tsc 2) (#77).
 
 ### Telepítés
 - Migráció: `ip_addresses.base_daily_limit` (nullable, expand-only). Új, opcionális env: `SENDING_PRIORITY_WORKSPACES`, `SENDING_PRIORITY_RESERVE_PERCENT`.
