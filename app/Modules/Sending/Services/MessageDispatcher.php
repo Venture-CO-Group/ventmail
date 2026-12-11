@@ -203,13 +203,7 @@ final class MessageDispatcher
 
         foreach ($domains as $domain) {
             if (! $this->throttle->allow($domain)) {
-                $message->forceFill([
-                    'status' => 'deferred',
-                    'reason' => 'DOMAIN_THROTTLED',
-                    'next_attempt_at' => now()->addSeconds($this->retry->delaySeconds((int) $message->attempts + 1)),
-                ])->save();
-
-                $this->events($message, 'deferred', [], ['reason' => 'DOMAIN_THROTTLED']);
+                $this->deferOrGiveUp($message, 'DOMAIN_THROTTLED', now()->addSeconds($this->retry->delaySeconds((int) $message->attempts + 1)));
 
                 return false;
             }
@@ -236,13 +230,7 @@ final class MessageDispatcher
         $address = $this->pools->claim($message);
 
         if ($address === null) {
-            $message->forceFill([
-                'status' => 'deferred',
-                'reason' => 'NO_SENDING_IP',
-                'next_attempt_at' => now()->addMinutes(15),
-            ])->save();
-
-            $this->events($message, 'deferred', [], ['reason' => 'NO_SENDING_IP']);
+            $this->deferOrGiveUp($message, 'NO_SENDING_IP', now()->addMinutes(15));
 
             return false;
         }
@@ -253,6 +241,45 @@ final class MessageDispatcher
         ])->save();
 
         return true;
+    }
+
+    /**
+     * Halasztás — vagy, ha a `RetryPolicy` plafonja elfogyott, VÉGLEGES `failed` (B2).
+     *
+     * A küldés ELŐTTI halasztások (`NO_SENDING_IP`, `DOMAIN_THROTTLED`) korábban nem nézték
+     * a plafont: a `claim()` minden próbánál növelte az `attempts`-et, a nyolcadik után az
+     * ütemező már nem vette elő a sort, és végleges állapot sem született. Élesben 200+
+     * levél állt így `deferred`-ben, a küldő app pedig egyetlen `failed` eseményt sem kapott
+     * (2026-12-11). Most a feladás ugyanaz, mint a driver-hibánál: `failed` + az ok megmarad
+     * + `failed` esemény a még ki nem ment címzettekre (webhook a küldőnek).
+     */
+    private function deferOrGiveUp(Message $message, string $reason, \DateTimeInterface $nextAttemptAt): void
+    {
+        if ($this->retry->shouldGiveUp((int) $message->attempts)) {
+            $message->forceFill([
+                'status' => 'failed',
+                'reason' => $reason,
+                'next_attempt_at' => null,
+                // A titkos render-változók csak addig élnek, amíg újrapróbálás jöhet.
+                'render_variables' => null,
+            ])->save();
+
+            $pending = array_values(array_diff($message->recipients, (array) ($message->options['delivered_recipients'] ?? [])));
+
+            if ($pending !== []) {
+                $this->events($message, 'failed', [], ['reason' => $reason, 'attempt' => $message->attempts], $pending);
+            }
+
+            return;
+        }
+
+        $message->forceFill([
+            'status' => 'deferred',
+            'reason' => $reason,
+            'next_attempt_at' => $nextAttemptAt,
+        ])->save();
+
+        $this->events($message, 'deferred', [], ['reason' => $reason]);
     }
 
     private function claim(Message $message): bool
