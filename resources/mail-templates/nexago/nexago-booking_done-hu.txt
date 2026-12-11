@@ -1,0 +1,17 @@
+Elkészült az autója
+
+Kedves {{ name }}!
+
+Végeztünk: a(z) {{ plate }} rendszámú autó tisztítása elkészült. Köszönjük, hogy minket választott!
+
+Foglalás: {{ code }}
+Számla: {{ invoice_number }}
+
+Fotók és számla a fiókjában:
+{{ account_url }}
+
+A számlát a Számlázz.hu külön e-mailben is elküldi.
+
+-- 
+Automatikus értesítés a Nexago rendszeréből; kérjük, ne erre a címre válaszoljon.
+Nexago mobil autókozmetika

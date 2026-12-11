@@ -1,0 +1,19 @@
+Új időpont
+
+Kedves {{ name }}!
+
+A(z) {{ code }} foglalását új időpontra tettük át. A korábbi időpont ({{ old_when }}) már nem érvényes.
+
+Új időpont: {{ when }}
+Helyszín: {{ place }}
+Rendszám: {{ plate }}
+Foglalás: {{ code }}
+
+Foglalás megtekintése, lemondás:
+{{ manage_url }}
+
+Az időpont előtt {{ free_cancel_h }} órával díjmentesen lemondhatja a fenti linken; azon belül telefonon: {{ phone }}.
+
+-- 
+Automatikus értesítés a Nexago rendszeréből; kérjük, ne erre a címre válaszoljon.
+Nexago mobil autókozmetika

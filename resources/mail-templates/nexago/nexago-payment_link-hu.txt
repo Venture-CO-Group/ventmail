@@ -1,0 +1,14 @@
+Fizetési link
+
+Kedves {{ name }}!
+
+A(z) {{ code }} foglaláshoz {{ amount }} különbözet tartozik. Az alábbi gombbal bankkártyával kifizetheti.
+
+Fizetés: {{ amount }}:
+{{ url }}
+
+A fizetés a Stripe biztonságos oldalán történik.
+
+-- 
+Automatikus értesítés a Nexago rendszeréből; kérjük, ne erre a címre válaszoljon.
+Nexago mobil autókozmetika

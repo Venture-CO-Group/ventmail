@@ -1,0 +1,15 @@
+A foglalást töröltük
+
+Kedves {{ name }}!
+
+A(z) {{ code }} foglalását ({{ when }}) töröltük.
+
+Ok: {{ reason }}
+Fizetés állapota: {{ pay_status }}
+
+Ha online fizetett, a visszatérítés a kártyájára érkezik; a banktól függően néhány nap, mire megjelenik.
+Kérdése van? Hívjon minket: {{ phone }}.
+
+-- 
+Automatikus értesítés a Nexago rendszeréből; kérjük, ne erre a címre válaszoljon.
+Nexago mobil autókozmetika

@@ -1,0 +1,14 @@
+Belépés a fiókjába
+
+Kedves {{ name }}!
+
+Az alábbi gombbal beléphet a Nexago-fiókjába. A link {{ valid_min }} percig érvényes, és egyszer használható.
+
+Belépés:
+{{ url }}
+
+Ha nem Ön kérte, hagyja figyelmen kívül ezt a levelet.
+
+-- 
+Automatikus értesítés a Nexago rendszeréből; kérjük, ne erre a címre válaszoljon.
+Nexago mobil autókozmetika

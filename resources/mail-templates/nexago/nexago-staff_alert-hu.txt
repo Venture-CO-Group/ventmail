@@ -1,0 +1,8 @@
+{{ subject }}
+
+{{ body }}
+
+
+-- 
+Automatikus értesítés a Nexago rendszeréből; kérjük, ne erre a címre válaszoljon.
+Nexago mobil autókozmetika
