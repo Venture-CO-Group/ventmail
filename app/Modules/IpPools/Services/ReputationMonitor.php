@@ -30,9 +30,16 @@ final class ReputationMonitor
 
     private const THROTTLE_COMPLAINT_RATE = 0.003;
 
+    /** A visszafogott keret alsó határa — de soha nem a plafon fölött. */
+    private const THROTTLE_FLOOR = 50;
+
     public function __construct(private readonly AuditLogger $audit) {}
 
-    public function apply(IpAddress $address, float $bounceRate, float $complaintRate): void
+    /**
+     * @param  int|null  $ceiling  a MAI plafon (warmup alatt a görbe és az alap közül a
+     *                             kisebb); `null` = az IP operátori alap-kerete.
+     */
+    public function apply(IpAddress $address, float $bounceRate, float $complaintRate, ?int $ceiling = null): void
     {
         $score = $this->score($bounceRate, $complaintRate);
 
@@ -55,14 +62,25 @@ final class ReputationMonitor
             return;
         }
 
-        $limit = (int) $address->daily_limit;
+        /*
+         | A keret MINDIG a plafonból számol, nem az előző futás eredményéből.
+         |
+         | Korábban `daily_limit / 2` volt — óránként, a már felezett értékből. Élesben az
+         | 500-as tranzakciós IP így négy óra alatt a 50-es padlóra ért, és ott is maradt:
+         | a reputáció helyreállása után sem volt, ami visszaemelje (2026-12-11). Most a
+         | visszafogás addig tart, amíg az ablak arányai rosszak, utána a keret visszaáll.
+         |
+         | A padló (50) sosem NYIT: a 0-s, szándékosan zárt IP 0 marad.
+         */
+        $ceiling ??= $address->baseLimit();
+        $limit = $ceiling;
 
         if ($bounceRate >= self::THROTTLE_BOUNCE_RATE || $complaintRate >= self::THROTTLE_COMPLAINT_RATE) {
-            // Visszafogás: felezés, de nem a napi minimum alá.
-            $limit = max(50, (int) floor($limit / 2));
+            $limit = min($ceiling, max(self::THROTTLE_FLOOR, intdiv($ceiling, 2)));
         }
 
         $address->forceFill(['reputation_score' => $score, 'daily_limit' => $limit])->save();
+
     }
 
     /** 100-ból indul; a panasz sokkal többet számít, mint a bounce. */

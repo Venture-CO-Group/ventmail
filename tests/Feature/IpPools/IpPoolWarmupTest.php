@@ -222,3 +222,79 @@ it('a bounce-arányból automatikus visszafogás lesz', function () {
     expect($fresh->status)->toBe('quarantined');
     expect($fresh->isAvailable())->toBeFalse();
 });
+
+/*
+ | D · a visszafogás NEM RACSNI (2026-12-11 incidens).
+ |
+ | A tranzakciós IP 500/nap kerettel indult; a `ip:reputation` ÓRÁNKÉNT felezte a MÁR
+ | felezett limitet (500 → 250 → 125 → 62 → 50, a padló), és mivel `warmup_started_at`
+ | nélkül a görbe sosem emelt vissza, az IP végleg 50/napon ragadt — a reputáció
+ | helyreállása után is. A visszafogás az ALAP-keretből (`base_daily_limit`, illetve a
+ | warmup-görbe aznapi értéke) számol, és tiszta arányoknál visszaáll rá.
+ */
+
+it('a visszafogás az alap-keretből számol: ismételt futás sem viszi lejjebb', function () {
+    $pool = ipPool([], ['daily_limit' => 500, 'base_daily_limit' => 500]);
+    $ip = $pool->addresses()->firstOrFail();
+
+    foreach (range(1, 5) as $hour) {
+        app(ReputationMonitor::class)->apply($ip->fresh(), bounceRate: 0.06, complaintRate: 0.0);
+    }
+
+    expect($ip->fresh()->daily_limit)->toBe(250);
+});
+
+it('tiszta arányoknál a keret VISSZAÁLL az alapra', function () {
+    $pool = ipPool([], ['daily_limit' => 50, 'base_daily_limit' => 500]);
+    $ip = $pool->addresses()->firstOrFail();
+
+    app(ReputationMonitor::class)->apply($ip, bounceRate: 0.0, complaintRate: 0.0);
+
+    expect($ip->fresh()->daily_limit)->toBe(500);
+});
+
+it('a 0-s keretű (le nem indított) IP-t a visszafogás nem NYITJA ki 50-re', function () {
+    $pool = ipPool(['channel' => 'marketing'], ['daily_limit' => 0, 'base_daily_limit' => 0]);
+    $ip = $pool->addresses()->firstOrFail();
+
+    app(ReputationMonitor::class)->apply($ip, bounceRate: 0.06, complaintRate: 0.0);
+
+    expect($ip->fresh()->daily_limit)->toBe(0);
+});
+
+it('alap nélküli régi sor: az első futás a mostani keretet ALAPNAK veszi, és onnan nem racsniz', function () {
+    $pool = ipPool([], ['daily_limit' => 400, 'base_daily_limit' => null]);
+    $ip = $pool->addresses()->firstOrFail();
+
+    app(ReputationMonitor::class)->apply($ip->fresh(), bounceRate: 0.06, complaintRate: 0.0);
+    app(ReputationMonitor::class)->apply($ip->fresh(), bounceRate: 0.06, complaintRate: 0.0);
+
+    expect($ip->fresh()->base_daily_limit)->toBe(400);
+    expect($ip->fresh()->daily_limit)->toBe(200);
+});
+
+it('warmup alatt a görbe és az operátori alap közül a KISEBB érvényes', function () {
+    $pool = ipPool([], ['warmup_started_at' => now()->subDays(4), 'daily_limit' => 50, 'base_daily_limit' => 2000, 'warmup_state' => 'warming']);
+    $address = $pool->addresses()->firstOrFail();
+
+    test()->artisan('ip:reputation')->assertSuccessful();
+
+    // 5. nap: a görbe 5000, az operátor 2000-et engedett.
+    expect($address->fresh()->daily_limit)->toBe(2000);
+});
+
+it('az ip-pools:sync az alap-keretet is beállítja (a visszafogás ehhez tér vissza)', function () {
+    test()->artisan('ventmail:ip-pools:sync', [
+        '--transactional' => '198.51.100.10',
+        '--transactional-daily-limit' => 500,
+        '--marketing' => '198.51.100.11',
+    ])->assertSuccessful();
+
+    $tx = IpAddress::query()->where('address', '198.51.100.10')->firstOrFail();
+    $mk = IpAddress::query()->where('address', '198.51.100.11')->firstOrFail();
+
+    expect($tx->base_daily_limit)->toBe(500);
+    expect($tx->daily_limit)->toBe(500);
+    expect($mk->base_daily_limit)->toBe(0);
+    expect($mk->daily_limit)->toBe(0);
+});
