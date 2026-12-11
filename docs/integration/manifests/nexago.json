@@ -61,6 +61,29 @@
       }
     },
     {
+      "key": "booking_rescheduled",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "A foglalás új időpontra került (az ügyfél telefonos kérésére vagy egyeztetés után).",
+      "variables": {
+        "name": "string — az ügyfél neve",
+        "code": "string — foglalási kód",
+        "old_when": "string — a korábbi időpont",
+        "when": "string — az új időpont",
+        "place": "string — helyszín",
+        "plate": "string — rendszám",
+        "manage_url": "string — aláírt link a foglaláshoz (megtekintés, lemondás)",
+        "free_cancel_h": "string — díjmentes online lemondás határa órában",
+        "phone": "string — ügyfélszolgálati telefonszám"
+      },
+      "required_links": [
+        "manage_url"
+      ],
+      "subject": {
+        "hu": "Új időpont — {{ code }}"
+      }
+    },
+    {
       "key": "booking_cancelled",
       "audience": "customer",
       "channel": "transactional",
