@@ -200,7 +200,7 @@ it('karanténos (nem keret-kimerült) IP-nél marad a rövid várakozás', funct
  | a küldő app webhook-feldolgozója nem kaphat két különböző `failed` formát.
  */
 
-function flatKeys(array $data, string $prefix = ''): array
+function deadLetterPayloadKeys(array $data, string $prefix = ''): array
 {
     $keys = [];
 
@@ -208,7 +208,7 @@ function flatKeys(array $data, string $prefix = ''): array
         $keys[] = $prefix.$key;
 
         if (is_array($value) && ! array_is_list($value)) {
-            $keys = [...$keys, ...flatKeys($value, $prefix.$key.'.')];
+            $keys = [...$keys, ...deadLetterPayloadKeys($value, $prefix.$key.'.')];
         }
     }
 
@@ -228,10 +228,10 @@ it('a lezáró parancs failed eseménye és webhook-payloadja a dispatcherével 
     $a = MessageEvent::query()->where('message_uuid', $viaDispatcher->uuid)->where('type', 'failed')->firstOrFail();
     $b = MessageEvent::query()->where('message_uuid', $viaCommand->uuid)->where('type', 'failed')->firstOrFail();
 
-    expect(flatKeys((array) $b->payload))->toBe(flatKeys((array) $a->payload));
+    expect(deadLetterPayloadKeys((array) $b->payload))->toBe(deadLetterPayloadKeys((array) $a->payload));
     expect($b->payload)->toHaveKey('body_sha256');
     expect($b->payload['body_sha256'])->toBeNull();
-    expect(flatKeys(WebhookDispatcher::payload($b)))->toBe(flatKeys(WebhookDispatcher::payload($a)));
+    expect(deadLetterPayloadKeys(WebhookDispatcher::payload($b)))->toBe(deadLetterPayloadKeys(WebhookDispatcher::payload($a)));
     expect($b->reason)->toBe($a->reason);
 });
 
