@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Messages\Console;
 
-use App\Modules\Events\Models\MessageEvent;
 use App\Modules\Sending\Models\Message;
+use App\Modules\Sending\Services\MessageEventRecorder;
 use App\Modules\Sending\Services\RetryPolicy;
 use App\Modules\Tenancy\Models\Workspace;
 use App\Modules\Tenancy\Services\WorkspaceContext;
@@ -40,7 +40,7 @@ final class FinalizeStuckDeferredCommand extends Command
 
     protected $description = 'Az elakadt deferred üzenetek lezárása failed-re, failed eseménnyel (újraküldés nélkül).';
 
-    public function handle(WorkspaceContext $context, RetryPolicy $retry): int
+    public function handle(WorkspaceContext $context, RetryPolicy $retry, MessageEventRecorder $recorder): int
     {
         $apply = (bool) $this->option('apply');
         $hours = max(1, (int) $this->option('older-than'));
@@ -58,7 +58,7 @@ final class FinalizeStuckDeferredCommand extends Command
         $total = 0;
 
         try {
-            Workspace::query()->orderBy('id')->chunkById(100, function ($workspaces) use ($context, $retry, $cutoff, $apply, &$rows, &$total): void {
+            Workspace::query()->orderBy('id')->chunkById(100, function ($workspaces) use ($context, $retry, $recorder, $cutoff, $apply, &$rows, &$total): void {
                 foreach ($workspaces as $workspace) {
                     $context->set($workspace);
 
@@ -71,7 +71,7 @@ final class FinalizeStuckDeferredCommand extends Command
                         continue;
                     }
 
-                    $finalized = $apply ? $this->finalize($retry, $cutoff) : 0;
+                    $finalized = $apply ? $this->finalize($retry, $recorder, $cutoff) : 0;
 
                     foreach ($byReason as $reason => $count) {
                         $rows[] = [$workspace->getKey(), $workspace->slug, $reason, (int) $count];
@@ -105,13 +105,13 @@ final class FinalizeStuckDeferredCommand extends Command
                 ->orWhereNull('next_attempt_at'));
     }
 
-    private function finalize(RetryPolicy $retry, \DateTimeInterface $cutoff): int
+    private function finalize(RetryPolicy $retry, MessageEventRecorder $recorder, \DateTimeInterface $cutoff): int
     {
         $finalized = 0;
 
-        $this->stuck($retry, $cutoff)->orderBy('id')->chunkById(200, function ($messages) use (&$finalized): void {
+        $this->stuck($retry, $cutoff)->orderBy('id')->chunkById(200, function ($messages) use ($recorder, &$finalized): void {
             foreach ($messages as $candidate) {
-                $finalized += DB::transaction(function () use ($candidate): int {
+                $finalized += DB::transaction(function () use ($candidate, $recorder): int {
                     // ZÁROLVA és ÚJRA ellenőrizve: a futás közben az ütemező vagy egy másik
                     // példány már lezárhatta — akkor nem írunk, és eseményt sem duplikálunk.
                     $message = Message::query()->whereKey($candidate->getKey())->where('status', 'deferred')->lockForUpdate()->first();
@@ -127,23 +127,12 @@ final class FinalizeStuckDeferredCommand extends Command
                         'render_variables' => null,
                     ])->save();
 
-                    $delivered = (array) ($message->options['delivered_recipients'] ?? []);
+                    $pending = array_values(array_diff((array) $message->recipients, (array) ($message->options['delivered_recipients'] ?? [])));
 
-                    foreach (array_diff((array) $message->recipients, $delivered) as $recipient) {
-                        MessageEvent::create([
-                            'message_uuid' => $message->uuid,
-                            'type' => 'failed',
-                            'recipient' => $recipient,
-                            'channel' => $message->channel,
-                            'reason' => $message->reason,
-                            'tags' => $message->tags,
-                            'variables' => $message->echoedVariables(),
-                            'payload' => [
-                                'reason' => $message->reason,
-                                'attempt' => (int) $message->attempts,
-                                'finalized' => 'stuck_deferred',
-                            ],
-                        ]);
+                    // A KÖZÖS íróval, a dispatcher feladás-ágának payloadjával: a küldő app
+                    // ugyanazt a `failed` alakot kapja, bármelyik út zárta le a levelet.
+                    if ($pending !== []) {
+                        $recorder->record($message, 'failed', [], ['reason' => $message->reason, 'attempt' => $message->attempts], $pending);
                     }
 
                     return 1;

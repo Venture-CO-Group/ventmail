@@ -91,6 +91,24 @@ final class IpPoolSelector
     }
 
     /**
+     * A NAPI KERET fogyott-e el (és nem karantén / hiányzó IP miatt nincs cím)?
+     *
+     * Igaz, ha van a levél csatornáját kiszolgáló AKTÍV cím, de mind elérte a mai plafonját
+     * (a fenntartott szelettel együtt). Ilyenkor a keret csak a következő UTC napon nyílik
+     * újra — a dispatcher addig nem próbálkozik (és nem éget el próbát).
+     */
+    public function quotaExhausted(Message $message, ?IpPool $pool = null): bool
+    {
+        $pools = $pool !== null ? [$pool] : $this->candidates($message);
+
+        $active = collect($pools)
+            ->filter(fn (IpPool $candidate) => $candidate->servesChannel((string) $message->channel))
+            ->flatMap(fn (IpPool $candidate) => $candidate->addresses->where('status', 'active'));
+
+        return $active->isNotEmpty() && $this->availableAddresses($message, $pool) === [];
+    }
+
+    /**
      * A szóba jöhető címek — pool-prioritás szerint.
      *
      * @return list<IpAddress>

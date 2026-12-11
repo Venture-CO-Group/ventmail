@@ -79,8 +79,8 @@ final class ReputationMonitor
             $limit = min($ceiling, max(self::THROTTLE_FLOOR, intdiv($ceiling, 2)));
         }
 
+        // A változást az `Auditable` hook auditálja.
         $address->forceFill(['reputation_score' => $score, 'daily_limit' => $limit])->save();
-
     }
 
     /** 100-ból indul; a panasz sokkal többet számít, mint a bounce. */

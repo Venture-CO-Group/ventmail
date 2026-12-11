@@ -717,7 +717,9 @@ it('a HALASZTOTT levél újrapróbái NEM mérnek újra — üzenetenként egy f
         ->and(app(Metering::class)->current(UsageDimension::Sends))->toBe(1);
 
     foreach (range(1, 3) as $retry) {
-        $this->travel(20)->minutes();
+        // A kimerült keret a következő UTC napra halaszt: egy nap múlva jön a próba, és a
+        // keret addigra megint elfogy.
+        $this->travel(1)->day();
         IpAddress::query()->update(['sent_today' => 1, 'sent_on' => now()->toDateString()]);
         $this->artisan('messages:dispatch-scheduled')->assertSuccessful();
     }
@@ -750,7 +752,9 @@ it('az ÜTEMEZETT, majd halasztott levél is csak EGYSZER mér', function () {
     ]);
 
     foreach (range(1, 3) as $retry) {
-        $this->travel(20)->minutes();
+        // A kimerült keret a következő UTC napra halaszt: egy nap múlva jön a próba, és a
+        // keret addigra megint elfogy.
+        $this->travel(1)->day();
         IpAddress::query()->update(['sent_today' => 1, 'sent_on' => now()->toDateString()]);
         $this->artisan('messages:dispatch-scheduled')->assertSuccessful();
     }

@@ -10,6 +10,7 @@ use App\Modules\Sending\Models\Message;
 use App\Modules\Sending\Services\RetryPolicy;
 use App\Modules\Tenancy\Models\Workspace;
 use App\Modules\Tenancy\Services\WorkspaceContext;
+use App\Modules\Webhooks\Services\WebhookDispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -158,4 +159,90 @@ it('a lezáró parancs SOHA nem küld újra', function () {
 
     expect($ip->fresh()->sent_today)->toBe(1);
     expect(MessageEvent::query()->where('message_uuid', $stuck->uuid)->whereIn('type', ['accepted', 'delivered'])->exists())->toBeFalse();
+});
+
+/*
+ | Review (#76): a kimerült napi keret miatti halasztás a KERET ÚJRAINDULÁSÁIG vár.
+ |
+ | 15 perces ütemmel a nyolc próba két óra alatt elfogyott, és a levél `failed` lett órákkal
+ | azelőtt, hogy éjfélkor (UTC) a keret újraindult volna.
+ */
+
+it('kimerült napi keretnél a következő próba a következő UTC nap elején (kis szórással) jön', function () {
+    $this->travelTo(now()->utc()->setTime(14, 30));
+    $message = deferredMessage(1);
+
+    test()->artisan('messages:dispatch-scheduled')->assertSuccessful();
+
+    $fresh = $message->fresh();
+    $midnight = now()->utc()->addDay()->startOfDay();
+
+    expect($fresh->status)->toBe('deferred');
+    expect($fresh->reason)->toBe('NO_SENDING_IP');
+    expect($fresh->next_attempt_at->gte($midnight))->toBeTrue();
+    expect($fresh->next_attempt_at->lte($midnight->copy()->addMinutes(10)))->toBeTrue();
+});
+
+it('karanténos (nem keret-kimerült) IP-nél marad a rövid várakozás', function () {
+    IpAddress::query()->update(['status' => 'quarantined', 'sent_today' => 0]);
+    $message = deferredMessage(1);
+
+    test()->artisan('messages:dispatch-scheduled')->assertSuccessful();
+
+    $fresh = $message->fresh();
+
+    expect($fresh->status)->toBe('deferred');
+    expect($fresh->next_attempt_at->lte(now()->addMinutes(16)))->toBeTrue();
+});
+
+/*
+ | Review (#76): a lezáró parancs `failed` eseménye UGYANAZ az alak, mint a dispatcheré —
+ | a küldő app webhook-feldolgozója nem kaphat két különböző `failed` formát.
+ */
+
+function flatKeys(array $data, string $prefix = ''): array
+{
+    $keys = [];
+
+    foreach ($data as $key => $value) {
+        $keys[] = $prefix.$key;
+
+        if (is_array($value) && ! array_is_list($value)) {
+            $keys = [...$keys, ...flatKeys($value, $prefix.$key.'.')];
+        }
+    }
+
+    sort($keys);
+
+    return $keys;
+}
+
+it('a lezáró parancs failed eseménye és webhook-payloadja a dispatcherével azonos kulcsokat hordoz', function () {
+    $viaDispatcher = deferredMessage(app(RetryPolicy::class)->maxAttempts());
+    test()->artisan('messages:dispatch-scheduled')->assertSuccessful();
+
+    $viaCommand = deferredMessage(9);
+    $viaCommand->forceFill(['created_at' => now()->subDays(3)])->save();
+    test()->artisan('messages:finalize-stuck-deferred', ['--apply' => true])->assertSuccessful();
+
+    $a = MessageEvent::query()->where('message_uuid', $viaDispatcher->uuid)->where('type', 'failed')->firstOrFail();
+    $b = MessageEvent::query()->where('message_uuid', $viaCommand->uuid)->where('type', 'failed')->firstOrFail();
+
+    expect(flatKeys((array) $b->payload))->toBe(flatKeys((array) $a->payload));
+    expect($b->payload)->toHaveKey('body_sha256');
+    expect($b->payload['body_sha256'])->toBeNull();
+    expect(flatKeys(WebhookDispatcher::payload($b)))->toBe(flatKeys(WebhookDispatcher::payload($a)));
+    expect($b->reason)->toBe($a->reason);
+});
+
+it('a napi halasztás sem húzza a levelet a spec 72 órás plafonja fölé', function () {
+    // A következő-napos ütem mellett a 8 próba 8 nap lenne; a spec 7. a halasztást 72 órában
+    // maximálja. Ennél régebbi levél a következő sikertelen próbánál `failed`.
+    $message = deferredMessage(3);
+    $message->forceFill(['created_at' => now()->subHours(73)])->save();
+
+    test()->artisan('messages:dispatch-scheduled')->assertSuccessful();
+
+    expect($message->fresh()->status)->toBe('failed');
+    expect(MessageEvent::query()->where('message_uuid', $message->uuid)->where('type', 'failed')->count())->toBe(2);
 });

@@ -19,6 +19,9 @@ final class RetryPolicy
 
     private const MAX_ATTEMPTS = 8;
 
+    /** A halasztás teljes felső határa (spec 7.: „max 72ó"). */
+    private const MAX_AGE_HOURS = 72;
+
     public function delaySeconds(int $attempt): int
     {
         $delay = self::BASE_SECONDS * (2 ** max(0, $attempt - 1));
@@ -39,5 +42,14 @@ final class RetryPolicy
     public function shouldGiveUp(int $attempt): bool
     {
         return $attempt > self::MAX_ATTEMPTS;
+    }
+
+    /**
+     * Túllépte-e a levél a halasztás teljes időkeretét? A kimerült napi keret miatti
+     * következő-napos ütemnél a próbaszám-plafon önmagában napokig engedné a várakozást.
+     */
+    public function tooOld(?\DateTimeInterface $createdAt): bool
+    {
+        return $createdAt !== null && $createdAt <= now()->subHours(self::MAX_AGE_HOURS);
     }
 }

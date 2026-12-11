@@ -244,6 +244,17 @@
 8. **STOP (S1/2):** a ventMail-DKIM TXT (egy rekord) — utána `domains:verify` → verified
 9. Éles ellenőrzés (10 pont), takarítás, riport
 
+### Minden deploy után — KÖTELEZŐ (2026-12-11 óta)
+
+```bash
+ops ventmail:ip-pools:sync --transactional=141.95.64.117 --transactional-hostname=mta-tx1.ventmail.app \
+  --transactional-daily-limit=500 --marketing=51.38.111.172 --marketing-hostname=mta-mk1.ventmail.app \
+  --marketing-daily-limit=0
+```
+Ez írja az IP-k alap-keretét (`base_daily_limit`): a reputáció-visszafogás ehhez viszonyít, és
+erre áll vissza. Kihagyva a régi sor a pillanatnyi (esetleg visszafogott) keretet veszi alapnak.
+A keret emelése csak a WARMUP-PLAN szerint (a `<N>`/`<M>` értékeket a RUNBOOK-mail §11 írja).
+
 ## Napló
 - 2026-10-12 00:3x — felmérés, F3 (L2 a mk IP-n) → tulajdonos: marad.
 - 2026-10-12 00:48 — hardening kész, sshd lockout-védelemmel (második session, `ubuntu` letiltva).

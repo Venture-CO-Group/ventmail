@@ -23,9 +23,6 @@ use App\Modules\Tenancy\Models\Workspace;
  */
 final class SendPriority
 {
-    /** @var array<int, string|null> workspace_id → slug, futáson belüli gyorsítótár */
-    private array $slugs = [];
-
     public function isPriority(Message $message): bool
     {
         if (Channel::tryFrom((string) $message->channel) !== Channel::Transactional) {
@@ -64,12 +61,13 @@ final class SendPriority
         return intdiv(max(0, $dailyLimit) * max(0, min(100, $percent)), 100);
     }
 
+    /**
+     * Hívásonként olvasva, gyorsítótár NÉLKÜL: a hosszan futó worker különben egy átnevezett
+     * (vagy a listáról lekerült) tenant régi slugjával döntene. Egy elsődleges kulcsos
+     * lekérdezés küldésenként.
+     */
     private function slugOf(int $workspaceId): ?string
     {
-        if (! array_key_exists($workspaceId, $this->slugs)) {
-            $this->slugs[$workspaceId] = Workspace::query()->whereKey($workspaceId)->value('slug');
-        }
-
-        return $this->slugs[$workspaceId];
+        return Workspace::query()->whereKey($workspaceId)->value('slug');
     }
 }
