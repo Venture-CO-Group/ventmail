@@ -96,3 +96,11 @@ gyors csere esetére (feketelista, Vade-tiltás).
 A tranzakciós IP-t a valódi, alacsony volumenű auth-forgalom melegíti: napi keret 500-zal
 indul (`ventmail:ip-pools:sync --transactional-daily-limit`), hetente duplázva, amíg a
 Postmaster-reputáció „High”. Az átkapcsolás sorrendje: RUNBOOK-mail §13.
+
+**Fenntartott szelet és visszafogás (2026-12-11):** minden IP napi keretének 30%-a
+(`SENDING_PRIORITY_RESERVE_PERCENT`) a `SENDING_PRIORITY_WORKSPACES` tenantjainak (alap: `venture`
+= ventSSO + ventTask) tranzakciós levelére van fenntartva — egy ügyfél riasztás-áradata így nem
+viheti el a belépő-levelek elől a keretet. A reputáció-visszafogás (5% bounce / 0,3% panasz a 24
+órás ablakban) az ALAP-keret felére fog vissza (`base_daily_limit`, a `ventmail:ip-pools:sync`
+írja), és tiszta ablaknál visszaáll rá. A heti duplázás nincs automatizálva: az alap-keretet az
+operátor emeli a sync paranccsal; a `WarmupSchedule`-görbe csak `warmup_started_at`-tal indul.

@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sending\Services;
 
-use App\Modules\Audit\Services\KeyedHash;
 use App\Modules\Domains\Models\Domain;
-use App\Modules\Events\Models\MessageEvent;
 use App\Modules\Events\Services\TrackingBaseUrl;
 use App\Modules\Events\Services\TrackingRewriter;
 use App\Modules\Events\Services\TrackingTokens;
@@ -62,6 +60,7 @@ final class MessageDispatcher
         private readonly TrackingRewriter $tracking = new TrackingRewriter(new TrackingTokens),
         private readonly TrackingBaseUrl $trackingBase = new TrackingBaseUrl,
         private readonly SendingMode $mode = new SendingMode,
+        private readonly MessageEventRecorder $recorder = new MessageEventRecorder,
     ) {}
 
     /**
@@ -203,13 +202,7 @@ final class MessageDispatcher
 
         foreach ($domains as $domain) {
             if (! $this->throttle->allow($domain)) {
-                $message->forceFill([
-                    'status' => 'deferred',
-                    'reason' => 'DOMAIN_THROTTLED',
-                    'next_attempt_at' => now()->addSeconds($this->retry->delaySeconds((int) $message->attempts + 1)),
-                ])->save();
-
-                $this->events($message, 'deferred', [], ['reason' => 'DOMAIN_THROTTLED']);
+                $this->deferOrGiveUp($message, 'DOMAIN_THROTTLED', now()->addSeconds($this->retry->delaySeconds((int) $message->attempts + 1)));
 
                 return false;
             }
@@ -236,13 +229,16 @@ final class MessageDispatcher
         $address = $this->pools->claim($message);
 
         if ($address === null) {
-            $message->forceFill([
-                'status' => 'deferred',
-                'reason' => 'NO_SENDING_IP',
-                'next_attempt_at' => now()->addMinutes(15),
-            ])->save();
+            // KIMERÜLT NAPI KERET: a következő UTC nap elejéig semmi nem szabadul fel, tehát
+            // addig nem égetünk próbát (15 perces ütemmel a nyolc próba két óra alatt
+            // elfogyott, és a levél `failed` lett órákkal a keret újraindulása előtt). A
+            // szórás azért kell, hogy éjfélkor ne egyszerre rontson neki a teljes sor.
+            // Karanténnál / hiányzó IP-nél marad a rövid várakozás.
+            $next = $this->pools->quotaExhausted($message)
+                ? now()->utc()->addDay()->startOfDay()->addSeconds(random_int(0, 600))
+                : now()->addMinutes(15);
 
-            $this->events($message, 'deferred', [], ['reason' => 'NO_SENDING_IP']);
+            $this->deferOrGiveUp($message, 'NO_SENDING_IP', $next);
 
             return false;
         }
@@ -253,6 +249,45 @@ final class MessageDispatcher
         ])->save();
 
         return true;
+    }
+
+    /**
+     * Halasztás — vagy, ha a `RetryPolicy` plafonja elfogyott, VÉGLEGES `failed` (B2).
+     *
+     * A küldés ELŐTTI halasztások (`NO_SENDING_IP`, `DOMAIN_THROTTLED`) korábban nem nézték
+     * a plafont: a `claim()` minden próbánál növelte az `attempts`-et, a nyolcadik után az
+     * ütemező már nem vette elő a sort, és végleges állapot sem született. Élesben 200+
+     * levél állt így `deferred`-ben, a küldő app pedig egyetlen `failed` eseményt sem kapott
+     * (2026-12-11). Most a feladás ugyanaz, mint a driver-hibánál: `failed` + az ok megmarad
+     * + `failed` esemény a még ki nem ment címzettekre (webhook a küldőnek).
+     */
+    private function deferOrGiveUp(Message $message, string $reason, \DateTimeInterface $nextAttemptAt): void
+    {
+        if ($this->retry->shouldGiveUp((int) $message->attempts) || $this->retry->tooOld($message->created_at)) {
+            $message->forceFill([
+                'status' => 'failed',
+                'reason' => $reason,
+                'next_attempt_at' => null,
+                // A titkos render-változók csak addig élnek, amíg újrapróbálás jöhet.
+                'render_variables' => null,
+            ])->save();
+
+            $pending = array_values(array_diff($message->recipients, (array) ($message->options['delivered_recipients'] ?? [])));
+
+            if ($pending !== []) {
+                $this->events($message, 'failed', [], ['reason' => $reason, 'attempt' => $message->attempts], $pending);
+            }
+
+            return;
+        }
+
+        $message->forceFill([
+            'status' => 'deferred',
+            'reason' => $reason,
+            'next_attempt_at' => $nextAttemptAt,
+        ])->save();
+
+        $this->events($message, 'deferred', [], ['reason' => $reason]);
     }
 
     private function claim(Message $message): bool
@@ -418,12 +453,8 @@ final class MessageDispatcher
     }
 
     /**
-     * A címzettenkénti esemény-írás.
-     *
-     * A naplóba SOHA nem kerül kirenderelt levéltörzs — csak a LENYOMATA. Egy 90 napig élő
-     * eseménytáblában a törzs jelszó-visszaállító linket és magic-link tokent hordozna, és
-     * ugyanezt a payloadot küldi ki az A3 webhook harmadik félnek is. A reprodukcióhoz a
-     * lenyomat + a kanonikus törzs (a `messages` soron) elég.
+     * A címzettenkénti esemény-írás — a közös `MessageEventRecorder`-en át (a lezáró
+     * parancs is azt használja, így a `failed` esemény alakja egy helyen dől el).
      *
      * @param  array<string, array{html: ?string, text: ?string}>  $rendered
      * @param  array<string, mixed>  $payload
@@ -431,32 +462,7 @@ final class MessageDispatcher
      */
     private function events(Message $message, string $type, array $rendered, array $payload = [], ?array $recipients = null): void
     {
-        $shared = $message->echoedVariables();
-
-        // MINDEN címzett kap eseményt: egyetlen sor batch esetén 999 címzettről nem tudna
-        // semmit az A3 trace és a kézbesítési statisztika.
-        foreach ($recipients ?? $message->recipients as $recipient) {
-            $body = $rendered[(string) $recipient]['html'] ?? null;
-
-            MessageEvent::create([
-                'message_uuid' => $message->uuid,
-                'type' => $type,
-                'recipient' => $recipient,
-                'channel' => $message->channel,
-                'reason' => $message->reason,
-                'tags' => $message->tags,
-                // A `v:*` változók VISSZAJÖNNEK az eseményben és a webhookban (Mailgun-paritás):
-                // az integrációk ebből azonosítják a saját rekordjaikat.
-                'variables' => $shared,
-                'payload' => [
-                    ...$payload,
-                    // Tartalom helyett LENYOMAT: bizonyítja, hogy melyik törzs ment ki,
-                    // de nem őrzi meg a titkokat.
-                    // Kulcsolt: a renderelt törzsben `t:variables` (rövid kód) is lehet.
-                    'body_sha256' => $body === null ? null : KeyedHash::of('body', $body),
-                ],
-            ]);
-        }
+        $this->recorder->record($message, $type, $rendered, $payload, $recipients);
     }
 
     /**

@@ -5,6 +5,19 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ## [Unreleased]
 
+### Fixed
+- **A tranzakciós IP keretét nem viheti el más forgalom** (2026-12-11 incidens: egy ügyfél riasztás-áradata elfogyasztotta az egyetlen tx IP 50/napos keretét, a ventSSO/ventTask levelei `NO_SENDING_IP`-vel álltak). Minden IP napi keretének `SENDING_PRIORITY_RESERVE_PERCENT` százaléka (alap 30, lefelé kerekítve) csak a `SENDING_PRIORITY_WORKSPACES` (slug-lista, alap `venture`) tenantjainak TRANZAKCIÓS levelére jár; a többi forgalom a maradékig mehet. A csatorna itt nem választ el (minden app `o:channel=transactional`-lal küld), ezért a tenant dönt. A `select()` és az atomi `claim()` ugyanazt a képletet használja.
+- **Halasztott levél nem ragad örökre `deferred`-ben.** A `NO_SENDING_IP` és a `DOMAIN_THROTTLED` halasztás mostantól betartja a `RetryPolicy` plafonját (8 próba): utána `failed` (az ok megmarad), és `failed` esemény/webhook megy a még ki nem ment címzettekre — ahogy a driver-hibánál eddig is. A KIMERÜLT napi keret miatti halasztás a következő UTC nap elejére (+0–10 perc szórás) ütemez, nem 15 percre; a halasztás teljes felső határa 72 óra (spec 7.).
+- **A reputáció-visszafogás nem racsni.** Az óránkénti `ip:reputation` a már felezett keretet felezte újra (500 → … → 50-es padló), és warmup nélkül semmi nem emelte vissza. Mostantól a visszafogás az alap-keretből (`ip_addresses.base_daily_limit`, warmup alatt a görbe és az alap közül a kisebb) számol, tiszta arányoknál visszaáll rá, és a 0-s (zárt) IP-t nem nyitja 50-re.
+
+### Added
+- `messages:finalize-stuck-deferred {--older-than=24} {--apply}`: a javítás előtt beragadt `deferred` sorok (plafon fölött vagy `next_attempt_at` nélkül, N óránál régebbiek) lezárása `failed`-re, `failed` eseménnyel. Alapból dry-run (tenantonkénti, okonkénti számok); idempotens; SOHA nem küld újra. Az esemény a dispatcherrel közös íróval (`MessageEventRecorder`), azonos payload-alakkal készül.
+- A `sends_counter` üzenetenként egyszer mér: a `deferred` újrapróbák nem mérnek újra.
+
+### Telepítés
+- Migráció: `ip_addresses.base_daily_limit` (nullable, expand-only). Új, opcionális env: `SENDING_PRIORITY_WORKSPACES`, `SENDING_PRIORITY_RESERVE_PERCENT`.
+- Deploy után **kötelező** (most és minden további deploynál, `docs/plans/deploy-ovh.md`): `ops ventmail:ip-pools:sync … --transactional-daily-limit=500 --marketing-daily-limit=0` (ez írja be az alap-keretet és állítja vissza a tx IP-t 500-ra), majd `ops messages:finalize-stuck-deferred` (dry-run) → ellenőrzés → `--apply`.
+
 ## [1.6.1] — 2026-12-04 (ventTask meghívó, ventSSO reclaim-értesítés)
 
 ### Added

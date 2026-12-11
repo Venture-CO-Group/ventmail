@@ -22,7 +22,7 @@ final class IpAddress extends Model
 
     protected $fillable = [
         'ip_pool_id', 'address', 'hostname', 'warmup_state', 'warmup_started_at',
-        'daily_limit', 'sent_today', 'sent_on', 'reputation_score', 'status',
+        'daily_limit', 'base_daily_limit', 'sent_today', 'sent_on', 'reputation_score', 'status',
         'quarantined_at', 'quarantine_reason',
     ];
 
@@ -33,6 +33,8 @@ final class IpAddress extends Model
             'quarantined_at' => 'datetime',
             'sent_on' => 'date',
             'reputation_score' => 'float',
+            'daily_limit' => 'integer',
+            'base_daily_limit' => 'integer',
         ];
     }
 
@@ -48,6 +50,21 @@ final class IpAddress extends Model
      * küldtünk erről az IP-ről — nincs szükség éjféli reset-jobra, aminek az elmaradása
      * csendben megállítaná a küldést.
      */
+    /**
+     * Az operátori alap-keret — ehhez viszonyít a visszafogás, és erre áll vissza.
+     *
+     * Régi sornál (NULL) a mostani keretet vesszük át és MEGJEGYEZZÜK: enélkül minden futás
+     * a már visszafogott értéket tekintené alapnak, és a keret racsniként csak csökkenne.
+     */
+    public function baseLimit(): int
+    {
+        if ($this->base_daily_limit === null) {
+            $this->forceFill(['base_daily_limit' => (int) $this->daily_limit])->save();
+        }
+
+        return (int) $this->base_daily_limit;
+    }
+
     public function isAvailable(): bool
     {
         if ($this->status !== 'active') {

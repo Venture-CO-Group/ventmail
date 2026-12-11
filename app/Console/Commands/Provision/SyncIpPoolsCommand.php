@@ -71,9 +71,10 @@ final class SyncIpPoolsCommand extends Command
             throw new \RuntimeException("{$ip} már egy másik poolban van.");
         }
 
+        // Az ALAP-keret is beíródik: a reputáció-visszafogás ehhez viszonyít, és erre áll vissza.
         IpAddress::query()->updateOrCreate(
             ['ip_pool_id' => $pool->id, 'address' => $ip],
-            ['hostname' => $hostname, 'daily_limit' => max(0, $limit), 'status' => 'active', 'warmup_state' => 'warming']
+            ['hostname' => $hostname, 'daily_limit' => max(0, $limit), 'base_daily_limit' => max(0, $limit), 'status' => 'active', 'warmup_state' => 'warming']
         );
     }
 }

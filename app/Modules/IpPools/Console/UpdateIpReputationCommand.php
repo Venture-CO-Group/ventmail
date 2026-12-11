@@ -36,11 +36,11 @@ final class UpdateIpReputationCommand extends Command
 
         IpAddress::query()->orderBy('id')->chunkById(100, function ($addresses) use ($monitor, $schedule, $since, &$updated): void {
             foreach ($addresses as $address) {
-                $this->advanceWarmup($address, $schedule);
+                $ceiling = $this->ceilingFor($address, $schedule);
 
                 [$bounceRate, $complaintRate] = $this->ratesFor($address, $since);
 
-                $monitor->apply($address->fresh(), $bounceRate, $complaintRate);
+                $monitor->apply($address->fresh(), $bounceRate, $complaintRate, $ceiling);
                 $updated++;
             }
         });
@@ -51,29 +51,42 @@ final class UpdateIpReputationCommand extends Command
     }
 
     /**
-     * A warmup napi kerete a GÖRBÉBŐL jön, nem kézi beállításból.
+     * A MAI PLAFON: warmup alatt a görbe aznapi értéke és az operátori alap közül a KISEBB
+     * (docs/WARMUP-PLAN.md §3), egyébként az operátori alap.
      *
-     * A monitor visszafogása ERŐSEBB: ha az IP-t a reputációja miatt lassítottuk, a görbe
-     * nem húzhatja vissza felfelé — ezért csak `active` állapotban léptetünk.
+     * A plafont a `ReputationMonitor` kapja meg: rossz arányoknál abból fog vissza, tiszta
+     * arányoknál arra áll vissza. Korábban a görbe közvetlenül írta a `daily_limit`-et, a
+     * monitor pedig utána a MÁR visszafogott értéket felezte — warmup nélküli IP-n így a
+     * keret óránként csak csökkenhetett.
+     *
+     * A warmup csak `warmup_started_at`-tal indul; a nélküle futó IP keretét kizárólag az
+     * operátor (`ventmail:ip-pools:sync`) emeli.
      */
-    private function advanceWarmup(IpAddress $address, WarmupSchedule $schedule): void
+    private function ceilingFor(IpAddress $address, WarmupSchedule $schedule): int
     {
-        if ($address->warmup_started_at === null || $address->status !== 'active') {
-            return;
+        $base = $address->base_daily_limit;
+
+        if ($address->warmup_started_at === null) {
+            return $address->baseLimit();
         }
 
         $day = (int) $address->warmup_started_at->startOfDay()->diffInDays(now()->startOfDay()) + 1;
 
         if ($schedule->isComplete($day)) {
-            $address->forceFill(['warmup_state' => 'warm'])->save();
+            if ($address->warmup_state !== 'warm') {
+                $address->forceFill(['warmup_state' => 'warm'])->save();
+            }
 
-            return;
+            return $address->baseLimit();
         }
 
-        $address->forceFill([
-            'warmup_state' => 'warming',
-            'daily_limit' => $schedule->limitForDay($day),
-        ])->save();
+        if ($address->warmup_state !== 'warming') {
+            $address->forceFill(['warmup_state' => 'warming'])->save();
+        }
+
+        $curve = $schedule->limitForDay($day);
+
+        return $base === null ? $curve : min($curve, (int) $base);
     }
 
     /** @return array{0: float, 1: float} */
