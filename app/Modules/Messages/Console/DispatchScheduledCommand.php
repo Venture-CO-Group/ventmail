@@ -124,6 +124,10 @@ final class DispatchScheduledCommand extends Command
         int &$sent,
         int &$rejected,
     ): void {
+        // Csak az ÜTEMEZETT levél első kiküldése mér: a `deferred` sor már mért — vagy az
+        // azonnali úton (`SendMessage`), vagy egy korábbi futásban, mint ütemezett.
+        $firstDispatch = $message->status === 'scheduled';
+
         $decision = $gate->evaluate($message);
 
         if (! $decision->allowed) {
@@ -169,7 +173,15 @@ final class DispatchScheduledCommand extends Command
             return;
         }
 
-        $dispatcher->dispatch($message->fresh());
+        try {
+            $dispatcher->dispatch($message->fresh());
+        } finally {
+            // A driver-hibára futó ELSŐ kiküldés is mér (ahogy az azonnali úton): a sor
+            // `deferred`-ként tér vissza, és onnan már nem mér újra.
+            if ($firstDispatch) {
+                app(SendMessage::class)->meter($message);
+            }
+        }
 
         /*
          | A FOGYÁS MÉRÉSE ITT, a TÉNYLEGES kiküldésnél (C1 · 75. kritérium).
@@ -182,9 +194,10 @@ final class DispatchScheduledCommand extends Command
          | hard bounce, kvóta-kimerülés, deverifikáció.
          |
          | Így a „kapu által elutasított küldés nem számlázódik" garancia ezen az úton is áll.
+         |
+         | ÜZENETENKÉNT EGYSZER (2026-12-11): korábban minden `deferred` újrapróba is mért —
+         | egy `NO_SENDING_IP`-vel visszatérő levél akár kilencszer került a számlába.
          */
-        app(SendMessage::class)->meter($message);
-
         $sent++;
     }
 }

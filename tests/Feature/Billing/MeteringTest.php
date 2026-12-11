@@ -687,6 +687,77 @@ it('az ÜTEMEZETT küldés a SIKERES kiküldéskor MÉR', function () {
     expect(app(Metering::class)->current(UsageDimension::Sends))->toBe(1);
 });
 
+it('a HALASZTOTT levél újrapróbái NEM mérnek újra — üzenetenként egy fogyás', function () {
+    /*
+     | A MÉRT HIBA (2026-12-11): a `messages:dispatch-scheduled` MINDEN újrapróbánál
+     | `meter()`-t hívott. Egy `NO_SENDING_IP`-vel 15 percenként visszatérő levél így
+     | akár kilencszer került a `sends_counter`-be — hamis számla, és a felfújt fogyás a
+     | kvóta-kaput is korábban zárhatta.
+     */
+    $pool = IpPool::create(['name' => 'kimerult', 'type' => 'shared']);
+    IpAddress::create([
+        'ip_pool_id' => $pool->getKey(),
+        'address' => '203.0.113.95',
+        'daily_limit' => 1,
+        'sent_today' => 1,
+        'sent_on' => now()->toDateString(),
+        'status' => 'active',
+    ]);
+
+    $result = app(SendMessage::class)([
+        'channel' => 'transactional',
+        'from_email' => 'no-reply@pelda.hu',
+        'to' => ['anna@pelda.hu'],
+        'subject' => 'Szia',
+        'html' => '<p>Szia</p>',
+        'idempotency_key' => 'halasztott-1',
+    ]);
+
+    expect($result->message->fresh()->status)->toBe('deferred')
+        ->and(app(Metering::class)->current(UsageDimension::Sends))->toBe(1);
+
+    foreach (range(1, 3) as $retry) {
+        $this->travel(20)->minutes();
+        IpAddress::query()->update(['sent_today' => 1, 'sent_on' => now()->toDateString()]);
+        $this->artisan('messages:dispatch-scheduled')->assertSuccessful();
+    }
+
+    expect($result->message->fresh()->attempts)->toBeGreaterThan(1)
+        ->and(app(Metering::class)->current(UsageDimension::Sends))->toBe(1);
+});
+
+it('az ÜTEMEZETT, majd halasztott levél is csak EGYSZER mér', function () {
+    confirmed();
+
+    $pool = IpPool::create(['name' => 'kimerult-2', 'type' => 'shared']);
+    IpAddress::create([
+        'ip_pool_id' => $pool->getKey(),
+        'address' => '203.0.113.96',
+        'daily_limit' => 1,
+        'sent_today' => 1,
+        'sent_on' => now()->toDateString(),
+        'status' => 'active',
+    ]);
+
+    app(SendMessage::class)([
+        'channel' => 'transactional',
+        'from_email' => 'no-reply@pelda.hu',
+        'to' => ['anna@pelda.hu'],
+        'subject' => 'Szia',
+        'html' => '<p>Szia</p>',
+        'deliverytime' => now()->addMinutes(5)->toIso8601String(),
+        'idempotency_key' => 'utemezett-halasztott',
+    ]);
+
+    foreach (range(1, 3) as $retry) {
+        $this->travel(20)->minutes();
+        IpAddress::query()->update(['sent_today' => 1, 'sent_on' => now()->toDateString()]);
+        $this->artisan('messages:dispatch-scheduled')->assertSuccessful();
+    }
+
+    expect(app(Metering::class)->current(UsageDimension::Sends))->toBe(1);
+});
+
 it('a BEÉRKEZŐ LEVÉL a valódi fogadási úton mér', function () {
     /*
      | A 75. kritérium kifejezetten HTTP/parancs-szintű bizonyítást kér. Az `inbound_counter`
