@@ -96,6 +96,23 @@ return [
     // A `sending` állapot lízingje: ennyi idő után egy félbemaradt küldés újraigényelhető.
     'lease_seconds' => (int) env('SENDING_LEASE_SECONDS', 300),
 
+    /*
+     | PRIORITÁSOS TRANZAKCIÓS FORGALOM (B1, 2026-12-11 incidens).
+     |
+     | Az IP napi keretének `reserve_percent` százaléka (lefelé kerekítve) CSAK a
+     | `workspaces` listán (slug) lévő tenantok TRANZAKCIÓS levelének jár. A többi forgalom a
+     | maradékig mehet. Miért workspace és nem csatorna: a családi appok (ventSSO, ventTask)
+     | és egy ügyfél riasztás-áradata egyaránt `o:channel=transactional`-lal küld — a
+     | csatorna itt nem választ el, a tenant igen. Az alap a `venture` (ventSSO + ventTask).
+     */
+    'priority' => [
+        'workspaces' => array_values(array_filter(array_map(
+            static fn (string $slug) => strtolower(trim($slug)),
+            explode(',', (string) env('SENDING_PRIORITY_WORKSPACES', 'venture'))
+        ))),
+        'reserve_percent' => max(0, min(100, (int) env('SENDING_PRIORITY_RESERVE_PERCENT', 30))),
+    ],
+
     // A fake külső gazdák (consent, kockázat, kvóta) csak nem-éles környezetben köthetők be:
     // élesben némán kinyitnák a 3., 4. és 6. kaput.
     'allow_fake_dependencies' => (bool) env('SENDING_ALLOW_FAKE_DEPENDENCIES', true),

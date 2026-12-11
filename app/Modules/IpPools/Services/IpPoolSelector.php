@@ -7,6 +7,7 @@ namespace App\Modules\IpPools\Services;
 use App\Modules\IpPools\Models\IpAddress;
 use App\Modules\IpPools\Models\IpPool;
 use App\Modules\Sending\Models\Message;
+use App\Modules\Sending\Services\SendPriority;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -20,10 +21,17 @@ use RuntimeException;
  *
  * A választás sorrendje determinisztikus (nem „valamelyik"): a domainhez rendelt pool
  * erősebb az általánosnál, a saját (dedikált) erősebb a megosztottnál.
+ *
+ * FENNTARTOTT SZELET (B1): a napi keret `sending.priority.reserve_percent`-e csak a
+ * prioritásos tranzakciós levélé (`SendPriority`). A többi forgalom a maradékig mehet —
+ * így egy riasztás-áradat nem viheti el a belépő-levelek elől az egész napi keretet.
  */
 final class IpPoolSelector
 {
-    public function __construct(private readonly WarmupSchedule $schedule) {}
+    public function __construct(
+        private readonly WarmupSchedule $schedule,
+        private readonly SendPriority $priority = new SendPriority,
+    ) {}
 
     /** Kiválasztja az IP-t — de NEM foglalja le. A lefoglalás a `claim()`. */
     public function select(Message $message, ?IpPool $pool = null): ?IpAddress
@@ -52,6 +60,9 @@ final class IpPoolSelector
             throw new RuntimeException('Váratlan dátumformátum az IP-foglalásban: '.$today);
         }
 
+        $priority = $this->priority->isPriority($message);
+        $percent = $priority ? 0 : (int) config('sending.priority.reserve_percent', 0);
+
         foreach ($this->availableAddresses($message, $pool) as $address) {
             $claimed = IpAddress::query()
                 ->whereKey($address->getKey())
@@ -59,7 +70,9 @@ final class IpPoolSelector
                 ->where(fn ($query) => $query
                     ->whereNull('sent_on')
                     ->orWhere('sent_on', '!=', $today)
-                    ->orWhereColumn('sent_today', '<', 'daily_limit'))
+                    // A nem prioritásos forgalom plafonja a keret mínusz a fenntartott szelet
+                    // (lefelé kerekítve) — UGYANAZ a képlet, mint a `SendPriority::capFor()`.
+                    ->orWhereRaw('sent_today < daily_limit - (daily_limit * cast(? as integer)) / 100', [max(0, min(100, $percent))]))
                 ->update([
                     // A számláló DÁTUMHOZ kötött: nap közben nő, új napon magától újraindul.
                     // Kötéssel, nem interpolációval — a nyers SQL a statikus elemzést is
@@ -85,6 +98,7 @@ final class IpPoolSelector
     private function availableAddresses(Message $message, ?IpPool $pool = null): array
     {
         $pools = $pool !== null ? [$pool] : $this->candidates($message);
+        $priority = $this->priority->isPriority($message);
         $addresses = [];
 
         foreach ($pools as $candidate) {
@@ -92,7 +106,7 @@ final class IpPoolSelector
                 continue;
             }
 
-            foreach ($this->usableIn($candidate) as $address) {
+            foreach ($this->usableIn($candidate, $priority) as $address) {
                 $addresses[] = $address;
             }
         }
@@ -121,12 +135,12 @@ final class IpPoolSelector
     }
 
     /** @return list<IpAddress> */
-    private function usableIn(IpPool $pool): array
+    private function usableIn(IpPool $pool, bool $priority): array
     {
         $today = now()->toDateString();
 
         return $pool->addresses
-            ->filter(function (IpAddress $address) use ($today): bool {
+            ->filter(function (IpAddress $address) use ($today, $priority): bool {
                 if ($address->status !== 'active') {
                     // A karanténba tett IP akkor sem kap forgalmat, ha ő az EGYETLEN a
                     // poolban: a „legalább küldjünk valamivel" viselkedés pont a beteg
@@ -136,7 +150,7 @@ final class IpPoolSelector
 
                 $used = (string) $address->sent_on?->toDateString() === $today ? (int) $address->sent_today : 0;
 
-                return $used < (int) $address->daily_limit;
+                return $used < $this->priority->capFor((int) $address->daily_limit, $priority);
             })
             ->values()
             ->all();
