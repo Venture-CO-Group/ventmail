@@ -185,6 +185,32 @@ it('a ventPay üzemeltetői riasztása pontosan azon a néven kerül be, amelyen
     }
 });
 
+it('a ventPay ügyfél-értesítése (dunning) pontosan azon a néven kerül be, amelyen a ventPay küldi', function () {
+    // Ezen a néven KÜLDI majd a ventPay DunningCustomerNotice-a: a `TEMPLATE` konstans átnevezését
+    // (`dunning.customer_action_required` → `ventpay.dunning.customer_action_required`) hozó ventPay-
+    // kiadástól kezdve; addig a ventPay levélküldése ki van kapcsolva. Nyelvi utótag nélkül, a
+    // tranzakciós csatornán; `v:billing_document_id`, `v:failure_code` (null lehet).
+    expect(Artisan::call('ventmail:templates:import', ['workspace' => 'venture', 'set' => 'ventpay']))->toBe(0);
+
+    app(WorkspaceContext::class)->set($this->workspace);
+
+    $version = StoredTemplateVersion::query()
+        ->whereHas('template', fn ($q) => $q->where('name', 'ventpay.dunning.customer_action_required'))
+        ->where('is_active', true)->first();
+
+    expect($version)->not->toBeNull()
+        ->and($version->subject)->toBe('Teendő a fizetéseddel / Action needed on your payment')
+        ->and($version->body)->toContain('lang="hu"')
+        ->and($version->body)->toContain('lang="en"')
+        ->and($version->body)->toContain('{{ billing_document_id }}')
+        ->and($version->body)->toContain('{{ failure_code ||')
+        ->and($version->body_text)->toContain('{{ billing_document_id }}')
+        ->and($version->body_text)->toContain('{{ failure_code ||');
+
+    // A két ventPay-sablon egymás mellett él; az operátori riasztás nem tűnik el.
+    expect(activeBody('ventpay.operator_alert'))->not->toBeNull();
+});
+
 it('a ventTask öt nyelvfüggetlen sablonja pontosan azon a néven kerül be, amelyen a ventTask küldi', function () {
     // ventTask VentMailMailer: `template` = `venttask_<kind>`, nyelvi utótag nélkül; a szöveg a
     // `t:variables`-ben érkezik a címzett nyelvén, a nyelv a `locale` változó.

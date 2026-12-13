@@ -1,0 +1,28 @@
+Teendő a fizetéseddel
+
+Egy fizetésed nem sikerült, vagy a jóváhagyásodra vár. Hogy a szolgáltatásod zavartalan maradjon, kérjük, lépj be annak az alkalmazásnak a fiókjába, amelyben fizetsz, és ellenőrizd vagy frissítsd a fizetési módodat.
+
+Hivatkozás: {{ billing_document_id }}
+Kód: {{ failure_code || nincs megadva }}
+
+Ha az ügyfélszolgálatnak írsz, add meg a fenti hivatkozást. Kártyaadatot soha nem kérünk e-mailben: a fiókodat magad nyisd meg, ne levélben kapott linkről.
+
+Ha időközben már rendezted, ezt a levelet nyugodtan hagyd figyelmen kívül. Köszönjük!
+
+---
+
+Action needed on your payment
+
+One of your payments did not go through, or it needs your action. To keep your service running, please sign in to the account of the app you pay through, and check or update your payment method.
+
+Reference: {{ billing_document_id }}
+Code: {{ failure_code || not given }}
+
+If you contact support, please quote the reference above. We never ask for card details by e-mail: open your account yourself, not from a link in a message.
+
+If you have already sorted this out, you can safely ignore this message. Thank you!
+
+-- 
+Azért kaptad ezt a levelet, mert ez a cím van megadva számlázási címként egy olyan szolgáltatásnál, amely a ventPay-en keresztül számláz. Automatikus értesítés, kérjük, ne válaszolj rá.
+You are receiving this because this address is the billing contact of a service that bills through ventPay. Automatic notice, please do not reply.
+Venture co. group · ventPay
