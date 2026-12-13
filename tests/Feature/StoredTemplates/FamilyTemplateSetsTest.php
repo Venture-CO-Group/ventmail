@@ -190,6 +190,50 @@ it('renders without leftover placeholders even when optional variables are missi
     expect(preg_match('/href=""|background:;|color:;/', $partial))->toBe(0);
 })->with(familyTemplateCases());
 
+it('ships the ventPay dunning customer notice under its fixed name, bilingual, on the transactional channel', function (): void {
+    $cases = familyTemplateCases();
+
+    expect($cases)->toHaveKey('ventpay/ventpay.dunning.customer_action_required');
+
+    [, , , $template] = $cases['ventpay/ventpay.dunning.customer_action_required'];
+
+    expect($template['channel'])->toBe('transactional')
+        ->and($template['audience'])->toBe('customer')
+        ->and(array_keys($template['variables']))->toBe(['billing_document_id', 'failure_code']);
+
+    $html = familyFile('ventpay', 'ventpay.dunning.customer_action_required', 'html');
+
+    // Hungarian first, then English.
+    expect(strpos($html, 'lang="hu"'))->toBeLessThan(strpos($html, 'lang="en"'));
+});
+
+it('keeps the ventPay customer notice free of card data and PSP names', function (): void {
+    foreach (['html', 'txt', 'subject'] as $ext) {
+        $body = familyFile('ventpay', 'ventpay.dunning.customer_action_required', $ext);
+
+        // No PSP is named to the customer (ventPay golden rule 7), and the mail never asks for
+        // or shows card data (golden rule 2) — no card number, CVC/CVV or expiry placeholder.
+        expect(preg_match('/stripe|paypal|barion|simplepay|adyen|braintree|mollie|klarna/i', $body))->toBe(0, "PSP-név: {$ext}")
+            ->and(preg_match('/\b(?:cvc|cvv|pan|card_number|last4|exp_month|exp_year)\b/i', $body))->toBe(0, "kártyaadat: {$ext}")
+            ->and(preg_match('/(?:src|href)="/i', $body))->toBe(0, "link vagy kép: {$ext}");
+    }
+});
+
+it('shows the dunning failure code neutrally, with a fallback when ventPay sends none', function (): void {
+    $renderer = new TemplateRenderer;
+
+    foreach (['html' => true, 'txt' => false] as $ext => $escape) {
+        $template = familyFile('ventpay', 'ventpay.dunning.customer_action_required', $ext);
+
+        $with = $renderer->render($template, ['billing_document_id' => 'doc-1', 'failure_code' => 'card_declined'], $escape);
+        expect($with)->toContain('doc-1')->toContain('card_declined')->not->toContain('{{');
+
+        // `failure_code` is nullable in ventPay's contract: the line must still read as a sentence.
+        $without = $renderer->render($template, ['billing_document_id' => 'doc-1', 'failure_code' => null], $escape);
+        expect($without)->toContain('doc-1')->toContain('nincs megadva')->toContain('not given')->not->toContain('{{');
+    }
+});
+
 it('declares the language variable on every template of a language-neutral set', function (string $dir, string $name, string $locale, array $template, ?string $localeVariable): void {
     if ($localeVariable === null) {
         expect(familyFile($dir, $name, 'html'))->not->toContain('<html lang="{{');
