@@ -8,6 +8,9 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 ### Added
 - **ventPay ügyfél-értesítés (dunning):** `ventpay.dunning.customer_action_required` a ventPay-készletben (`resources/mail-templates/ventpay/`, manifeszt: `docs/integration/manifests/ventpay.json`), tranzakciós csatorna, `venture` munkaterület. Változók: `billing_document_id` (a hivatkozás), `failure_code` (a semleges hibakód, kódként mutatva; üresen „nincs megadva” / „not given”). Fix név, nyelvi utótag nélkül, ezért egy kétnyelvű törzs: magyar elöl, alatta angol; a tárgy „Teendő a fizetéseddel / Action needed on your payment” (a ventPay saját tárgya felülírja). Link nincs (a ventPay nem küld): a fizetési módot az ügyfél az alkalmazásbeli fiókjában frissíti. PSP-név és kártyaadat nincs benne — a `FamilyTemplateSetsTest` ezt, a `TemplateImportTest` a pontos nevet őrzi.
 
+### Security
+- `laravel/pint` 1.32.3 (GHSA-x3fj-vxgr-g763, medium, csak fejlesztői függőség): a `composer audit` miatt bukott a backend-kapu. Csak a `composer.lock` változott, a meglévő `^1.24` tartományon belül.
+
 ### Telepítés
 - Migráció és env-változás nincs. A kiadás deployja után: `ops ventmail:templates:import venture ventpay` (a `ventpay.operator_alert` változatlan, nem kap új verziót).
 
