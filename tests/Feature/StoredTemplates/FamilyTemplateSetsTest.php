@@ -234,6 +234,26 @@ it('shows the dunning failure code neutrally, with a fallback when ventPay sends
     }
 });
 
+it('marks the language of every bilingual ventPay preheader and footer sentence', function (): void {
+    foreach (['ventpay.operator_alert', 'ventpay.dunning.customer_action_required'] as $name) {
+        $html = familyFile('ventpay', $name, 'html');
+
+        // A HU · EN line (outside the lang="hu" / lang="en" cells) carries its language per sentence,
+        // so a screen reader or translator does not read the English half as Hungarian.
+        preg_match_all('/<(?:p|div)\b[^>]*>([^<]*(?:<(?!\/?(?:p|div)\b)[^<]*)*) · ([^<]*(?:<(?!\/?(?:p|div)\b)[^<]*)*)<\/(?:p|div)>/u', $html, $lines);
+
+        foreach ($lines[0] as $line) {
+            if (str_contains($line, 'Venture co. group · ventPay') || str_contains($line, '{{ alert_kind }} · {{ occurred_at }}')) {
+                continue;
+            }
+
+            expect($line)->toContain('<span lang="hu">')->toContain('<span lang="en">');
+        }
+
+        expect(count($lines[0]))->toBeGreaterThan(1, "{$name}: nincs kétnyelvű sor");
+    }
+});
+
 it('declares the language variable on every template of a language-neutral set', function (string $dir, string $name, string $locale, array $template, ?string $localeVariable): void {
     if ($localeVariable === null) {
         expect(familyFile($dir, $name, 'html'))->not->toContain('<html lang="{{');

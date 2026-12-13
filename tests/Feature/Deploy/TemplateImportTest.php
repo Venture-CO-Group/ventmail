@@ -186,8 +186,10 @@ it('a ventPay üzemeltetői riasztása pontosan azon a néven kerül be, amelyen
 });
 
 it('a ventPay ügyfél-értesítése (dunning) pontosan azon a néven kerül be, amelyen a ventPay küldi', function () {
-    // ventPay DunningCustomerNotice: `template` = `ventpay.dunning.customer_action_required`, nyelvi
-    // utótag nélkül, a tranzakciós csatornán; `v:billing_document_id`, `v:failure_code` (null lehet).
+    // Ezen a néven KÜLDI majd a ventPay DunningCustomerNotice-a: a `TEMPLATE` konstans átnevezését
+    // (`dunning.customer_action_required` → `ventpay.dunning.customer_action_required`) hozó ventPay-
+    // kiadástól kezdve; addig a ventPay levélküldése ki van kapcsolva. Nyelvi utótag nélkül, a
+    // tranzakciós csatornán; `v:billing_document_id`, `v:failure_code` (null lehet).
     expect(Artisan::call('ventmail:templates:import', ['workspace' => 'venture', 'set' => 'ventpay']))->toBe(0);
 
     app(WorkspaceContext::class)->set($this->workspace);
