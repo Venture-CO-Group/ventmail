@@ -163,3 +163,71 @@ it('a soft bounce-ok csak az ablakon belül számítanak a tiltáshoz', function
         ->and($row->detail)->toBe('soft')
         ->and($row->expires_at)->not->toBeNull();
 });
+
+/*
+ | Review #82 (BLOKKOLÓ): egy LEJÁRT sor már nem tilt — a rá érkező új tiltás friss sorként írja
+ | felül (ok, hatókör, detail, lejárat), nem örökli a lejárt sor `all` hatókörét és okát.
+ */
+it('a lejárt soft sorra érkező leiratkozás csak a marketinget tiltja, a tranzakciós levél megy', function () {
+    app(SuppressionStore::class)->recordBounce('soft@example.test', false);
+    $this->travel(8)->days();
+
+    $row = app(SuppressionStore::class)->recordUnsubscribe('soft@example.test');
+
+    expect($row->reason)->toBe('unsubscribe')
+        ->and($row->applies_to)->toBe('marketing')
+        ->and($row->detail)->toBeNull()
+        ->and($row->expires_at)->toBeNull()
+        ->and(softSend('soft@example.test')->decision->reason)->not->toBe(GateReason::Suppressed->value);
+});
+
+it('a lejárt soft sorra érkező rövid kézi marketing-tiltás a saját okát, hatókörét és lejáratát kapja', function () {
+    ['model' => $key] = ApiKey::issue('CI', ['suppressions:read', 'suppressions:write']);
+    app(SuppressionStore::class)->recordBounce('soft@example.test', false);
+    $this->travel(8)->days();
+    $this->freezeSecond();
+
+    $row = app(SuppressionStore::class)->add($key, 'soft@example.test', 'manual', 'marketing', now()->addDay());
+
+    expect($row->reason)->toBe('manual')->and($row->applies_to)->toBe('marketing')
+        ->and($row->detail)->toBeNull()->and($row->expires_at?->equalTo(now()->addDay()))->toBeTrue();
+});
+
+it('az élő soft sorra érkező leiratkozás lejárat nélküli', function () {
+    app(SuppressionStore::class)->recordBounce('soft@example.test', false);
+
+    $row = app(SuppressionStore::class)->recordUnsubscribe('soft@example.test');
+
+    expect($row->reason)->toBe('unsubscribe')->and($row->expires_at)->toBeNull()->and($row->isActive())->toBeTrue();
+});
+
+it('az élő soft sorra érkező lejárat nélküli kézi tiltás lejárat nélküli', function () {
+    ['model' => $key] = ApiKey::issue('CI', ['suppressions:read', 'suppressions:write']);
+    app(SuppressionStore::class)->recordBounce('soft@example.test', false);
+
+    $row = app(SuppressionStore::class)->add($key, 'soft@example.test', 'manual');
+
+    expect($row->expires_at)->toBeNull();
+});
+
+it('az élő soft tiltást egy rövidebb lejáratú kézi tiltás nem rövidíti', function () {
+    ['model' => $key] = ApiKey::issue('CI', ['suppressions:read', 'suppressions:write']);
+    $this->freezeSecond();
+    app(SuppressionStore::class)->recordBounce('soft@example.test', false);
+
+    $row = app(SuppressionStore::class)->add($key, 'soft@example.test', 'manual', 'all', now()->addDay());
+
+    expect($row->expires_at?->equalTo(now()->addDays(7)))->toBeTrue();
+});
+
+it('a soft bounce limit a konfigurációból jön', function () {
+    config(['sending.soft_bounce.limit' => 2]);
+    $outcome = app(RecordDeliveryOutcome::class);
+    $message = softMessage('lassu@example.test');
+
+    $outcome($message, 'lassu@example.test', 451, '4.7.1 Too many messages, try again later', '4.7.1');
+    expect(Suppression::query()->where('email', 'lassu@example.test')->exists())->toBeFalse();
+
+    $outcome($message, 'lassu@example.test', 451, '4.7.1 Too many messages, try again later', '4.7.1');
+    expect(Suppression::query()->where('email', 'lassu@example.test')->exists())->toBeTrue();
+});

@@ -137,6 +137,21 @@ final class SuppressionStore
                 $existing = $this->lockedOwnRow($email) ?? throw new \RuntimeException('A tiltás-sor eltűnt az ütközés után.');
             }
 
+            // Review #82: a LEJÁRT sor már nem tilt — az új tiltás friss sorként írja felül (ok, hatókör,
+            // detail, lejárat), nem örökli a lejárt sor `all` hatókörét és okát. Visszavonhatatlan vagy
+            // permanens ok sosem jár le (lejárata `null`), így ez az ág csak ideiglenes sort ír felül.
+            if ($existing->expires_at !== null && Carbon::instance($existing->expires_at)->isPast()) {
+                $existing->update([
+                    'reason' => $reasonEnum->value,
+                    'applies_to' => $scopeEnum->value,
+                    'expires_at' => $reasonEnum->isPermanent() ? null : $expiresAt,
+                    'source' => $source,
+                    'detail' => $detail,
+                ]);
+
+                return $existing->fresh();
+            }
+
             $existingReason = SuppressionReason::fromStored((string) $existing->reason);
             $existingScope = SuppressionScope::tryFrom((string) $existing->applies_to) ?? SuppressionScope::All;
             $merged = SuppressionReason::merged($existingReason, $reasonEnum);
@@ -169,19 +184,9 @@ final class SuppressionStore
         });
     }
 
-    /**
-     * A két lejárat közül a SZIGORÚBB: a `null` (soha nem jár le) nyer, egyébként a későbbi.
-     *
-     * A már LEJÁRT sor lejárata nem számít: az a tiltás nem él, a beérkező az új tiltás. Enélkül egy
-     * lejárt soft tiltásra érkező újabb soft bounce a múltbeli lejáratot örökölné, és a cím
-     * tiltatlan maradna.
-     */
+    /** A két (élő) lejárat közül a SZIGORÚBB: a `null` (soha nem jár le) nyer, egyébként a későbbi. */
     private static function laterExpiry(?\DateTimeInterface $existing, ?\DateTimeInterface $incoming): ?Carbon
     {
-        if ($existing !== null && Carbon::instance($existing)->isPast()) {
-            return $incoming === null ? null : Carbon::instance($incoming);
-        }
-
         if ($existing === null || $incoming === null) {
             return null;
         }
