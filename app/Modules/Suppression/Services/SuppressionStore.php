@@ -124,7 +124,7 @@ final class SuppressionStore
                     'email' => $email,
                     'reason' => $reasonEnum->value,
                     'applies_to' => $scopeEnum->value,
-                    'expires_at' => $reasonEnum->isPermanent() ? null : $expiresAt,
+                    'expires_at' => $reasonEnum->isPermanent() || $reasonEnum->isIrrevocableByTenant() ? null : $expiresAt,
                     'source' => $source,
                     'detail' => $detail,
                 ]);
@@ -140,11 +140,13 @@ final class SuppressionStore
             // Review #82: a LEJÁRT sor már nem tilt — az új tiltás friss sorként írja felül (ok, hatókör,
             // detail, lejárat), nem örökli a lejárt sor `all` hatókörét és okát. Visszavonhatatlan vagy
             // permanens ok sosem jár le (lejárata `null`), így ez az ág csak ideiglenes sort ír felül.
-            if ($existing->expires_at !== null && Carbon::instance($existing->expires_at)->isPast()) {
+            $storedReason = SuppressionReason::fromStored((string) $existing->reason);
+            if ($existing->expires_at !== null && Carbon::instance($existing->expires_at)->isPast()
+                && ! ($storedReason?->isPermanent() || $storedReason?->isIrrevocableByTenant())) {
                 $existing->update([
                     'reason' => $reasonEnum->value,
                     'applies_to' => $scopeEnum->value,
-                    'expires_at' => $reasonEnum->isPermanent() ? null : $expiresAt,
+                    'expires_at' => $reasonEnum->isPermanent() || $reasonEnum->isIrrevocableByTenant() ? null : $expiresAt,
                     'source' => $source,
                     'detail' => $detail,
                 ]);
@@ -175,7 +177,8 @@ final class SuppressionStore
                     ? $scopeEnum->value
                     : $existingScope->value,
                 // A lejárat csak SZIGORODHAT: permanens ok törli, egyébként a későbbi nyer.
-                'expires_at' => $reasonEnum->isPermanent() || $merged->isPermanent()
+                // Mélységi védelem (security review #82): visszavonhatatlan ok (panasz, leiratkozás) sem jár le.
+                'expires_at' => $reasonEnum->isPermanent() || $merged->isPermanent() || $merged->isIrrevocableByTenant()
                     ? null
                     : self::laterExpiry($existing->expires_at, $expiresAt),
             ]);

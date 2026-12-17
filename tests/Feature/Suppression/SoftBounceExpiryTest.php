@@ -231,3 +231,12 @@ it('a soft bounce limit a konfigurációból jön', function () {
     $outcome($message, 'lassu@example.test', 451, '4.7.1 Too many messages, try again later', '4.7.1');
     expect(Suppression::query()->where('email', 'lassu@example.test')->exists())->toBeTrue();
 });
+
+it('egy (hibásan) lejárattal tárolt leiratkozást az új tiltás nem ír felül törölhető okra (mélységi védelem)', function () {
+    Suppression::query()->create(['email' => 'leiratkozott@example.test', 'reason' => 'unsubscribe', 'applies_to' => 'marketing',
+        'expires_at' => now()->subDay(), 'source' => 'one_click']);
+
+    $row = app(SuppressionStore::class)->recordBounce('leiratkozott@example.test', false);
+
+    expect($row->reason)->toBe('unsubscribe')->and($row->expires_at)->toBeNull();
+});
