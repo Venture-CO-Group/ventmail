@@ -39,6 +39,20 @@ return [
     'max_mime_bytes' => (int) env('SENDING_MAX_MIME_BYTES', 26_214_400),
 
     /*
+     | SOFT BOUNCE (RecordDeliveryOutcome, SuppressionStore::recordBounce).
+     |
+     | - `limit`: ennyi soft bounce (soft, mailbox_full) az ablakon belül tiltja a címet.
+     | - `suppression_days`: a soft bounce-ból lett tiltás ennyi nap múlva LEJÁR, és a soft
+     |   bounce-ok is csak ennyi napig számítanak a limitbe. A soft bounce ideiglenes (fogadói
+     |   rate-limit, telített postafiók): lejárat nélkül egy 451-es hullám a címet véglegesen
+     |   elnémította. A hard bounce, a panasz, a policy és a blocked tiltás lejárat nélküli.
+     */
+    'soft_bounce' => [
+        'limit' => max(1, (int) env('SENDING_SOFT_BOUNCE_LIMIT', 5)),
+        'suppression_days' => max(1, (int) env('SENDING_SOFT_BOUNCE_SUPPRESSION_DAYS', 7)),
+    ],
+
+    /*
      | KIMENŐ CSATOLMÁNY a `POST /v1/messages`-en (JSON, base64; H123).
      |
      | - Allowlist: képek (JPEG, PNG, GIF, WebP); a PDF a katalógusban van, de alapból KI

@@ -124,7 +124,7 @@ final class SuppressionStore
                     'email' => $email,
                     'reason' => $reasonEnum->value,
                     'applies_to' => $scopeEnum->value,
-                    'expires_at' => $reasonEnum->isPermanent() ? null : $expiresAt,
+                    'expires_at' => $reasonEnum->isPermanent() || $reasonEnum->isIrrevocableByTenant() ? null : $expiresAt,
                     'source' => $source,
                     'detail' => $detail,
                 ]);
@@ -135,6 +135,23 @@ final class SuppressionStore
 
                 // Egy párhuzamos kérés közben beszúrta: az ő sorára fésülünk.
                 $existing = $this->lockedOwnRow($email) ?? throw new \RuntimeException('A tiltás-sor eltűnt az ütközés után.');
+            }
+
+            // Review #82: a LEJÁRT sor már nem tilt — az új tiltás friss sorként írja felül (ok, hatókör,
+            // detail, lejárat), nem örökli a lejárt sor `all` hatókörét és okát. Visszavonhatatlan vagy
+            // permanens ok sosem jár le (lejárata `null`), így ez az ág csak ideiglenes sort ír felül.
+            $storedReason = SuppressionReason::fromStored((string) $existing->reason);
+            if ($existing->expires_at !== null && Carbon::instance($existing->expires_at)->isPast()
+                && ! ($storedReason?->isPermanent() || $storedReason?->isIrrevocableByTenant())) {
+                $existing->update([
+                    'reason' => $reasonEnum->value,
+                    'applies_to' => $scopeEnum->value,
+                    'expires_at' => $reasonEnum->isPermanent() || $reasonEnum->isIrrevocableByTenant() ? null : $expiresAt,
+                    'source' => $source,
+                    'detail' => $detail,
+                ]);
+
+                return $existing->fresh();
             }
 
             $existingReason = SuppressionReason::fromStored((string) $existing->reason);
@@ -159,12 +176,25 @@ final class SuppressionStore
                 'applies_to' => $scopeEnum->isStricterThan($existingScope)
                     ? $scopeEnum->value
                     : $existingScope->value,
-                // A lejárat csak SZIGORODHAT: permanens ok törli, egyébként a korábbi marad.
-                'expires_at' => $reasonEnum->isPermanent() || $merged->isPermanent() ? null : $existing->expires_at,
+                // A lejárat csak SZIGORODHAT: permanens ok törli, egyébként a későbbi nyer.
+                // Mélységi védelem (security review #82): visszavonhatatlan ok (panasz, leiratkozás) sem jár le.
+                'expires_at' => $reasonEnum->isPermanent() || $merged->isPermanent() || $merged->isIrrevocableByTenant()
+                    ? null
+                    : self::laterExpiry($existing->expires_at, $expiresAt),
             ]);
 
             return $existing->fresh();
         });
+    }
+
+    /** A két (élő) lejárat közül a SZIGORÚBB: a `null` (soha nem jár le) nyer, egyébként a későbbi. */
+    private static function laterExpiry(?\DateTimeInterface $existing, ?\DateTimeInterface $incoming): ?Carbon
+    {
+        if ($existing === null || $incoming === null) {
+            return null;
+        }
+
+        return Carbon::instance(max($existing, $incoming));
     }
 
     /** A workspace SAJÁT sora a címre, `FOR UPDATE` zárral (a hívó tranzakciójában). */
@@ -224,12 +254,16 @@ final class SuppressionStore
      * (enumon kívül: egyik listán sem látszott, és a `merged()` sem ismerte). Mostantól a
      * közös írási ponton megy, `bounce` okkal, a hard/soft jelleg a `detail`-ben — így a
      * monotonitás és a ragadós okok (D186) erre az útra is érvényesek.
+     *
+     * A soft bounce-tiltás LEJÁR (`sending.soft_bounce.suppression_days`): a soft bounce ideiglenes
+     * hiba. A hard bounce lejárat nélküli, és egy élő vagy lejárt soft sort is véglegessé tesz.
      */
     public function recordBounce(string $email, bool $hard): Suppression
     {
         $email = DomainNormalizer::listKey(trim($email));
+        $expiresAt = $hard ? null : now()->addDays((int) config('sending.soft_bounce.suppression_days'));
 
-        return $this->upsert($email, SuppressionReason::Bounce, SuppressionScope::All, null, 'bounce', $hard ? 'hard' : 'soft');
+        return $this->upsert($email, SuppressionReason::Bounce, SuppressionScope::All, $expiresAt, 'bounce', $hard ? 'hard' : 'soft');
     }
 
     /** @return CursorPaginator<Suppression> */

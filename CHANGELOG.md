@@ -5,6 +5,18 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ## [Unreleased]
 
+## [1.6.4] — 2026-12-17 (a soft bounce-tiltás lejár)
+
+### Fixed
+- **A soft bounce-ból lett tiltás lejár.** A `recordBounce` soft ágon is `expires_at = null`-t írt, így egy fogadói rate-limit (451) öt próbálkozás után a címet VÉGLEGESEN letiltotta, és minden további tranzakciós levél `SUPPRESSED`-del bukott (2026-12-10/16: a tulajdonos címe a Jersey Magic és a Venture munkaterületen). Mostantól a soft tiltás `SENDING_SOFT_BOUNCE_SUPPRESSION_DAYS` (alap 7) nap múlva lejár; a hard bounce, a panasz, a policy és a blocked tiltás továbbra is lejárat nélküli.
+- **A soft bounce-ok csak az ablakon belül számítanak.** A limit (`SENDING_SOFT_BOUNCE_LIMIT`, alap 5, eddig konstans) a `SENDING_SOFT_BOUNCE_SUPPRESSION_DAYS` napon belüli soft/mailbox_full próbákat számolja; korábban az összeset, így egy lejárt tiltás után az első új soft bounce azonnal újra tiltott volna.
+- **Lejárt sor felülírása, élő sor fésülése:** egy LEJÁRT sorra érkező tiltás friss sorként írja felül (ok, hatókör, detail, lejárat) — egy lejárt soft sorra jött leiratkozás így `unsubscribe`/`marketing` lesz, nem örökli az `all` hatókört (review #82). Élő soron a lejárat csak szigorodhat: a lejárat nélküli (`null`) nyer, egyébként a későbbi. A hard bounce élő soft sort is véglegessé tesz; lejárat nélküli kézi/API-felvétel és leiratkozás nem örökli a soft sor lejáratát.
+- **Ismert korlát:** egy ÉLŐ soft sorra érkező leiratkozás a hatókört `all`-on hagyja (a hatókör nem szűkülhet), lejárat nélkül — ez a javítás előtt is így volt; döntés kell róla (külön sor vagy szűkítés).
+
+### Telepítés
+- Migráció nincs. Új, opcionális env: `SENDING_SOFT_BOUNCE_SUPPRESSION_DAYS` (alap 7), `SENDING_SOFT_BOUNCE_LIMIT` (alap 5).
+- A javítás előtt írt soft sorok (`reason = bounce`, `detail = soft`, `expires_at IS NULL`) lejárat nélküliek maradnak: adatot a kiadás nem ír át (expand-only); ezeket az üzemeltető egyenként oldja fel (felület: Tiltólisták › Bounce-ok, indoklással).
+
 ## [1.6.3] — 2026-12-13 (ventPay dunning-sablon, Nexago sablonkészlet)
 
 ### Added
