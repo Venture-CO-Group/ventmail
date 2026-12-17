@@ -159,12 +159,34 @@ final class SuppressionStore
                 'applies_to' => $scopeEnum->isStricterThan($existingScope)
                     ? $scopeEnum->value
                     : $existingScope->value,
-                // A lejárat csak SZIGORODHAT: permanens ok törli, egyébként a korábbi marad.
-                'expires_at' => $reasonEnum->isPermanent() || $merged->isPermanent() ? null : $existing->expires_at,
+                // A lejárat csak SZIGORODHAT: permanens ok törli, egyébként a későbbi nyer.
+                'expires_at' => $reasonEnum->isPermanent() || $merged->isPermanent()
+                    ? null
+                    : self::laterExpiry($existing->expires_at, $expiresAt),
             ]);
 
             return $existing->fresh();
         });
+    }
+
+    /**
+     * A két lejárat közül a SZIGORÚBB: a `null` (soha nem jár le) nyer, egyébként a későbbi.
+     *
+     * A már LEJÁRT sor lejárata nem számít: az a tiltás nem él, a beérkező az új tiltás. Enélkül egy
+     * lejárt soft tiltásra érkező újabb soft bounce a múltbeli lejáratot örökölné, és a cím
+     * tiltatlan maradna.
+     */
+    private static function laterExpiry(?\DateTimeInterface $existing, ?\DateTimeInterface $incoming): ?Carbon
+    {
+        if ($existing !== null && Carbon::instance($existing)->isPast()) {
+            return $incoming === null ? null : Carbon::instance($incoming);
+        }
+
+        if ($existing === null || $incoming === null) {
+            return null;
+        }
+
+        return Carbon::instance(max($existing, $incoming));
     }
 
     /** A workspace SAJÁT sora a címre, `FOR UPDATE` zárral (a hívó tranzakciójában). */
@@ -224,12 +246,16 @@ final class SuppressionStore
      * (enumon kívül: egyik listán sem látszott, és a `merged()` sem ismerte). Mostantól a
      * közös írási ponton megy, `bounce` okkal, a hard/soft jelleg a `detail`-ben — így a
      * monotonitás és a ragadós okok (D186) erre az útra is érvényesek.
+     *
+     * A soft bounce-tiltás LEJÁR (`sending.soft_bounce.suppression_days`): a soft bounce ideiglenes
+     * hiba. A hard bounce lejárat nélküli, és egy élő vagy lejárt soft sort is véglegessé tesz.
      */
     public function recordBounce(string $email, bool $hard): Suppression
     {
         $email = DomainNormalizer::listKey(trim($email));
+        $expiresAt = $hard ? null : now()->addDays((int) config('sending.soft_bounce.suppression_days'));
 
-        return $this->upsert($email, SuppressionReason::Bounce, SuppressionScope::All, null, 'bounce', $hard ? 'hard' : 'soft');
+        return $this->upsert($email, SuppressionReason::Bounce, SuppressionScope::All, $expiresAt, 'bounce', $hard ? 'hard' : 'soft');
     }
 
     /** @return CursorPaginator<Suppression> */

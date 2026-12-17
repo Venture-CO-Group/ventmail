@@ -25,9 +25,6 @@ use App\Modules\Suppression\Services\SuppressionStore;
  */
 final class RecordDeliveryOutcome
 {
-    /** Hány soft bounce után kerül a cím suppression-listára. */
-    private const SOFT_BOUNCE_LIMIT = 5;
-
     public function __construct(
         private readonly BounceClassifier $classifier,
         private readonly SmtpTranscriptRedactor $redactor,
@@ -94,13 +91,16 @@ final class RecordDeliveryOutcome
         }
 
         // Soft: N sikertelen próba után már nem a fogadó ideiglenes baja, hanem a cím
-        // halott. A számlálás a kísérletekből jön, nem a memóriából.
+        // halott. A számlálás a kísérletekből jön, nem a memóriából — és csak az ablakon belül
+        // (`sending.soft_bounce.suppression_days`): a lejárt soft tiltás után a régi próbák nem
+        // tiltják újra a címet az első új soft bounce-ra.
         $softAttempts = DeliveryAttempt::query()
             ->where('recipient', $recipient)
             ->whereIn('classification', [BounceClass::Soft->value, BounceClass::MailboxFull->value])
+            ->where('created_at', '>', now()->subDays((int) config('sending.soft_bounce.suppression_days')))
             ->count();
 
-        if ($softAttempts >= self::SOFT_BOUNCE_LIMIT) {
+        if ($softAttempts >= (int) config('sending.soft_bounce.limit')) {
             $this->suppress($recipient, $class);
         }
 
