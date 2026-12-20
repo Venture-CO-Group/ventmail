@@ -31,9 +31,10 @@ final class DkimSigner
      *
      * FIGYELEM (security review N1, mérve): a Symfony aláírója ezt az opciót NEM használja —
      * a levél MINDEN felső szintű fejlécét aláírja (a `headers_to_ignore` kivételével), tehát
-     * a `Reply-To`, a `MIME-Version` és — a symfony/mime 7.4.27 óta — a `Content-Type` is a
-     * `h=`-ben van (korábban a törzs-rész fejléceként kimaradt; a teszt őrzi). A túlaláíráshoz
-     * (`from`/`subject` kétszer) saját aláíró kellene — külön döntés, nem itt.
+     * a `Reply-To`, a `MIME-Version` és — a symfony/mime 7.4.27 óta — a `Content-Type` és a
+     * `Content-Transfer-Encoding` is a `h=`-ben van, ez a kettő túlaláírva (korábban a törzs-rész
+     * fejléceként kimaradtak; a teszt őrzi). A `from`/`subject` túlaláírásához saját aláíró
+     * kellene — külön döntés, nem itt.
      */
     private const SIGNED_HEADERS = ['from', 'to', 'subject', 'date', 'message-id'];
 
