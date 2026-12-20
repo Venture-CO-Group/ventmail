@@ -5,6 +5,18 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ## [Unreleased]
 
+## [1.6.5] — 2026-12-20 (biztonsági függőségfrissítés)
+
+### Security
+- **PHP:** `guzzlehttp/guzzle` 7.19.1, `guzzlehttp/psr7` 2.13.8, `symfony/*` 7.4.27 (http-foundation, http-kernel, routing, mailer, mime, error-handler és társaik), `laravel/reverb` 1.15.0 — a `composer audit` újra tiszta. A `-W` miatt patch/minor szinten jött még: `nesbot/carbon` 3.16.0, `monolog/monolog` 3.14.0, `league/commonmark` 2.10.15.
+- **npm:** `vite` 7.3.8 (kritikus: a fejlesztői szerver RCE, GHSA-p4f5-76q4-ffq7). Maradt 5 közepes (echarts, minimatch, vue-tsc lánc): csak törő verzióugrással javíthatók, a CI kapuja (`--audit-level=high`) nem áll meg rajtuk.
+
+### Changed
+- **DKIM:** a symfony/mime 7.4.27 a `Content-Type`-ot is aláírja (`h=`); eddig ez ismert korlát volt. A `DkimSigningTest` N1 most ezt őrzi, az aláírás érvényes.
+
+### Telepítés
+- Migráció és env-változás nincs.
+
 ## [1.6.4] — 2026-12-17 (a soft bounce-tiltás lejár)
 
 ### Fixed
