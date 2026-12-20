@@ -148,9 +148,11 @@ it('N1: a Reply-To és a MIME-Version is aláírva utazik, és az aláírás ér
         ->and($signed)->toContain('subject')
         ->and($signed)->toContain('reply-to')
         ->and($signed)->toContain('mime-version')
-        // Ismert korlát (a Symfony a Content-Type-ot a törzs-rész fejléceként kezeli): ha ez
-        // egyszer megváltozik, a teszt jelez, és a DkimSigner megjegyzése frissítendő.
-        ->and($signed)->not->toContain('content-type')
+        // A symfony/mime 7.4.27 óta a Content-Type és a Content-Transfer-Encoding is aláírva
+        // utazik, túlaláírva (a név kétszer a h=-ben: egy beszúrt második példány is megtöri az
+        // aláírást); korábban a törzs-rész fejléceként kimaradtak. Ha ez visszafordulna, a teszt jelez.
+        ->and(array_count_values($signed)['content-type'] ?? 0)->toBe(2)
+        ->and($signed)->toContain('content-transfer-encoding')
         ->and(DkimVerifier::verify($mime, file_get_contents(base_path('tests/Fixtures/dkim-test-key.pub.pem'))))
         ->toBeTrue();
 });
