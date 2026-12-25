@@ -229,4 +229,12 @@ return [
          */
         'unsettled' => [],
     ],
+
+    /*
+     | TITKOS sablonváltozók (security review, ventMail #84). Hitelesítő értékek — tokenes,
+     | egyszer használható linkek —, amelyeknek a helye a `t:variables` (titkosítva vár, a küldés
+     | után törlődik, sosem visszhangzik). Ha mégis `v:`-ként érkeznek, a fogadás (`SendMessage`)
+     | áthelyezi őket a `t:`-be, és az `echoedVariables()` a korábban tárolt sorból sem adja ki.
+     */
+    'secret_variables' => ['card_update_url'],
 ];

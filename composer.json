@@ -92,6 +92,11 @@
         "platform": {
             "php": "8.3.0"
         },
+        "audit": {
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": "openspout XLSX/ODS DoS: the fix (>=5.16.1) needs PHP 8.4, the platform is 8.3. Mitigated by D220: the XLSX reader runs in an isolated child (memory_limit 256M, ulimit -v/-t, wall-clock kill), ODS is refused, import needs audience.manage. Remove with the PHP 8.4 move (HUMAN-QUEUE P2)."
+            }
+        },
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "process-timeout": 900,

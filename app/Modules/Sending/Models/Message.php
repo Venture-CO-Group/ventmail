@@ -280,7 +280,15 @@ final class Message extends Model
      */
     public function echoedVariables(): array
     {
-        return collect((array) $this->variables)->except('recipient-variables')->all();
+        // A TITKOS változó (`sending.secret_variables`) egy korábban `v:`-ként tárolt sorból sem
+        // megy ki — az új kérésnél a `SendMessage` már a `t:`-be helyezi.
+        return collect((array) $this->variables)->except(['recipient-variables', ...self::secretVariables()])->all();
+    }
+
+    /** @return list<string> a sosem visszhangzó, hitelesítő sablonváltozók nevei */
+    public static function secretVariables(): array
+    {
+        return array_values(array_filter((array) config('sending.secret_variables', []), 'is_string'));
     }
 
     /**

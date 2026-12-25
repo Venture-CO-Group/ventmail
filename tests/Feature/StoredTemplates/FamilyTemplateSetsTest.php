@@ -173,7 +173,8 @@ it('renders without leftover placeholders even when optional variables are missi
     }
 
     foreach (['html' => true, 'txt' => false] as $ext => $escape) {
-        $rendered = $renderer->render(familyFile($dir, $name, $ext), $required, $escape);
+        // Tárolt sablonként megy ki: a változó-feltételek (`kind: variable`) kiértékelődnek.
+        $rendered = $renderer->render(familyFile($dir, $name, $ext), $required, $escape, variableConditions: true);
 
         expect($rendered)->not->toContain('{{');
 
@@ -184,7 +185,7 @@ it('renders without leftover placeholders even when optional variables are missi
 
     // Hiányzó (nem kötelező) változókkal sem maradhat nyers helyőrző vagy üres link.
     $minimal = array_intersect_key($required, array_flip($template['required_links']));
-    $partial = $renderer->render(familyFile($dir, $name, 'html'), $minimal);
+    $partial = $renderer->render(familyFile($dir, $name, 'html'), $minimal, variableConditions: true);
 
     expect($partial)->not->toContain('{{');
     expect(preg_match('/href=""|background:;|color:;/', $partial))->toBe(0);
@@ -199,7 +200,10 @@ it('ships the ventPay dunning customer notice under its fixed name, bilingual, o
 
     expect($template['channel'])->toBe('transactional')
         ->and($template['audience'])->toBe('customer')
-        ->and(array_keys($template['variables']))->toBe(['billing_document_id', 'failure_code']);
+        ->and(array_keys($template['variables']))->toBe(['billing_document_id', 'failure_code', 'card_update_url'])
+        ->and($template['required_links'])->toBe([])
+        // A hitelesítő link `t:variables`-ben utazik (titkosítva, sosem visszhangzik).
+        ->and($template['variables']['card_update_url'])->toContain('t:variables');
 
     $html = familyFile('ventpay', 'ventpay.dunning.customer_action_required', 'html');
 
@@ -215,8 +219,85 @@ it('keeps the ventPay customer notice free of card data and PSP names', function
         // or shows card data (golden rule 2) — no card number, CVC/CVV or expiry placeholder.
         expect(preg_match('/stripe|paypal|barion|simplepay|adyen|braintree|mollie|klarna/i', $body))->toBe(0, "PSP-név: {$ext}")
             ->and(preg_match('/\b(?:cvc|cvv|pan|card_number|last4|exp_month|exp_year)\b/i', $body))->toBe(0, "kártyaadat: {$ext}")
-            ->and(preg_match('/(?:src|href)="/i', $body))->toBe(0, "link vagy kép: {$ext}");
+            ->and(preg_match('/src="/i', $body))->toBe(0, "kép: {$ext}");
+
+        // The only link is ventPay's own card update link: no other href, no image.
+        preg_match_all('/href="([^"]*)"/i', $body, $hrefs);
+        expect(array_unique($hrefs[1]))->toBe($ext === 'html' ? ['{{ card_update_url }}'] : [], "link: {$ext}");
     }
+});
+
+/** @return array{0: string, 1: string} the dunning notice rendered as it is sent: [html, txt] */
+function dunningRendered(array $variables): array
+{
+    $renderer = new TemplateRenderer;
+
+    return [
+        $renderer->render(familyFile('ventpay', 'ventpay.dunning.customer_action_required', 'html'), $variables, variableConditions: true),
+        $renderer->render(familyFile('ventpay', 'ventpay.dunning.customer_action_required', 'txt'), $variables, escape: false, variableConditions: true),
+    ];
+}
+
+it('shows the card update call to action, bilingual, when ventPay sends an https card_update_url', function (): void {
+    $url = 'https://pay.example.test/p/card/tok_placeholder_0001';
+    [$html, $txt] = dunningRendered(['billing_document_id' => 'doc-1', 'failure_code' => null, 'card_update_url' => $url]);
+
+    // A button per language, the exact link, untracked (the token is a credential).
+    expect(substr_count($html, '<a href="'.$url.'" data-vm-notrack'))->toBe(2)
+        ->and($html)->toContain('>Kártya frissítése</a>')->toContain('>Update your card</a>')
+        // Validity is worded generically (ventPay owns the duration); the card itself is entered
+        // on the provider's hosted page, so the mail says the update STARTS on ventPay's page.
+        ->and($html)->toContain('korlátozott ideig érvényes')->toContain('egyszer használható')
+        ->and($html)->toContain('valid for a limited time')->toContain('used once')
+        ->and($html)->toContain('a ventPay oldalán indul')->toContain("starts on ventPay's page")
+        ->and($html)->not->toContain('72')->not->toContain('pay.ventureco.app')
+        // The account-only wording (and its "never from a link" warning) does not contradict the button.
+        ->and($html)->not->toContain('ne levélben kapott linkről')->not->toContain('not from a link in a message')
+        ->and($html)->not->toContain('<!--vm:');
+
+    expect($txt)->toContain('Kártya frissítése: '.$url)->toContain('Update your card: '.$url)
+        ->and($txt)->toContain('korlátozott ideig érvényes')->toContain('valid for a limited time')
+        ->and($txt)->not->toContain('72')->not->toContain('pay.ventureco.app')
+        ->and($txt)->not->toContain('ne levélben kapott linkről')
+        ->and($txt)->not->toContain('<!--vm:')->not->toContain("\n\n\n");
+
+    // No tracking parameter is added to the link.
+    expect(preg_match('/utm_|[?&]vm_/i', $html.$txt))->toBe(0);
+});
+
+it('keeps the account wording, with no link, when ventPay sends no card_update_url', function (?string $value): void {
+    $variables = ['billing_document_id' => 'doc-1', 'failure_code' => 'card_declined'];
+
+    if ($value !== null) {
+        $variables['card_update_url'] = $value;
+    }
+
+    [$html, $txt] = dunningRendered($variables);
+
+    foreach ([$html, $txt] as $body) {
+        expect($body)->toContain('lépj be annak az alkalmazásnak a fiókjába')
+            ->toContain('sign in to the account of the app you pay through')
+            ->toContain('ne levélben kapott linkről')
+            ->not->toContain('Kártya frissítése')->not->toContain('Update your card')
+            ->not->toContain('korlátozott ideig')->not->toContain('<!--vm:')->not->toContain("\n\n\n");
+    }
+
+    expect($html)->not->toContain('href=');
+})->with([
+    'not sent' => [null],
+    // https-only: anything else is not shown as a button, nor as text.
+    'http' => ['http://pay.ventureco.app/p/card/tok_placeholder'],
+    'javascript' => ['javascript:alert(1)'],
+]);
+
+it('escapes the card update link in the html and never puts it in the subject', function (): void {
+    [$html] = dunningRendered(['billing_document_id' => 'doc-1', 'card_update_url' => 'https://pay.example.test/p/card/a?x=1&y="><b>']);
+
+    expect($html)->toContain('href="https://pay.example.test/p/card/a?x=1&amp;y=&quot;&gt;&lt;b&gt;"')
+        ->and($html)->not->toContain('"><b>');
+
+    expect(familyFile('ventpay', 'ventpay.dunning.customer_action_required', 'subject'))->not->toContain('card_update_url');
+    expect(preg_match('/<title>[^<]*\{\{/', familyFile('ventpay', 'ventpay.dunning.customer_action_required', 'html')))->toBe(0);
 });
 
 it('shows the dunning failure code neutrally, with a fallback when ventPay sends none', function (): void {
@@ -225,11 +306,11 @@ it('shows the dunning failure code neutrally, with a fallback when ventPay sends
     foreach (['html' => true, 'txt' => false] as $ext => $escape) {
         $template = familyFile('ventpay', 'ventpay.dunning.customer_action_required', $ext);
 
-        $with = $renderer->render($template, ['billing_document_id' => 'doc-1', 'failure_code' => 'card_declined'], $escape);
+        $with = $renderer->render($template, ['billing_document_id' => 'doc-1', 'failure_code' => 'card_declined'], $escape, variableConditions: true);
         expect($with)->toContain('doc-1')->toContain('card_declined')->not->toContain('{{');
 
         // `failure_code` is nullable in ventPay's contract: the line must still read as a sentence.
-        $without = $renderer->render($template, ['billing_document_id' => 'doc-1', 'failure_code' => null], $escape);
+        $without = $renderer->render($template, ['billing_document_id' => 'doc-1', 'failure_code' => null], $escape, variableConditions: true);
         expect($without)->toContain('doc-1')->toContain('nincs megadva')->toContain('not given')->not->toContain('{{');
     }
 });

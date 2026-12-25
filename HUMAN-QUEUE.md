@@ -187,6 +187,16 @@
 - [ ] **Suppression-lista export** (M7-ből kimaradt), a webhook-napló késleltetés-jelzése régi sorokon.
 
 ## P2 — üzemeltetés / CI / tesztinfra
+- [ ] **PHP 8.4 + `openspout/openspout` ≥ 5.16.1 (PKSA-fzw3-cjhk-3239, XLSX/ODS DoS, magas):** a javított openspout
+      PHP 8.4-et kér, a platform (`config.platform.php`, Dockerfile `PHP_IMAGE`, CI, éles) 8.3. Addig a
+      `composer.json` `config.audit.ignore` CSAK ezt az azonosítót engedi el (v1.7.0, security review ventMail #84),
+      D220 indoklással: izolált gyerekfolyamat (memory_limit 256M, `ulimit -v`/`-t`, falióra-kill), ODS elutasítva,
+      `audience.manage` jog kell. A `ulimit -v` az Alpine prod-image-ben ÉRVÉNYESÜL (2026-12-25 mérve a
+      `php:8.3.36-fpm-alpine3.24`-ön: 200 MB foglalás 128 MB címtérben `mmap() failed: Out of memory`; a Dockerfile
+      ugyanezt build-kapuként ellenőrzi). Az átállás után az ignore-bejegyzés törlendő.
+- [ ] **Postal-retenció a GDPR-megőrzési jegyzetben:** a ventMail a kirenderelt törzset nem tárolja (a `t:variables`
+      a küldés után törlődik), de a Postal (tx pool) a kiküldött levelet — a ventPay kártyafrissítő tokenjével együtt —
+      a saját megőrzési idejéig tartja. A Postal retenciós beállítását a megőrzési jegyzetben rögzíteni kell.
 - [ ] **`--parallel` a commit-kapu hookban (D99):** a soros suite 330–350 s; ma `composer.json`
       `process-timeout: 900` a kerülő. Hosszabb távon `php artisan test --parallel` a hookban.
 - [ ] **Teszt-DB elkülönítése párhuzamos agentek között (D17):** a `ventmail_test` közös (phpunit.xml-ben

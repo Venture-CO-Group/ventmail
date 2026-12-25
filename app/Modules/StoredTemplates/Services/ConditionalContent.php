@@ -45,6 +45,12 @@ final class ConditionalContent
 
     public const SEGMENT_OPERATORS = ['in', 'not_in'];
 
+    /**
+     * A tárolt sablon VÁLTOZÓ-FELTÉTELE (`kind: variable`) — csak a `template=` úton
+     * (`applyVariables()`), a Studio nem ismeri (`violation()` elutasítja).
+     */
+    public const VARIABLE_OPERATORS = ['is_set', 'is_not_set', 'is_https_url', 'is_not_https_url'];
+
     /** @param array<string, mixed> $condition */
     public static function open(array $condition): string
     {
@@ -141,7 +147,95 @@ final class ConditionalContent
      */
     public static function apply(string $content, array $variables): string
     {
-        return self::walk($content, static fn (?array $condition): bool => $condition !== null && self::matches($condition, $variables));
+        return self::walk($content, static fn (?array $decoded): bool => $decoded !== null && self::violation($decoded) === null && self::matches($decoded, $variables));
+    }
+
+    /**
+     * A TÁROLT SABLON változó-feltételei (`template=` úton küldött törzs).
+     *
+     * A tárolt sablon a workspace SAJÁT törzse, a változó a hívóé: egy szakasz a hívó egyetlen,
+     * legfelső szintű változójának megléte szerint látszik — például a ventPay dunning-levelének
+     * kártyafrissítő gombja csak akkor, ha a ventPay `https://` linket küldött, különben a
+     * fiókra utaló szöveg. Kontakt-adat, szegmens itt nincs.
+     *
+     * Minden MÁS jelölő úgy viselkedik, mint az `unmark()`-ban (D58): a Studio `field` /
+     * `segment` feltétele és az idegen `<!--vm:` komment csak eltűnik, a tartalma marad. A
+     * hibás `variable` feltétel mögötti tartalom viszont rejtve marad (fail-closed).
+     *
+     * @param  array<string, mixed>  $variables
+     */
+    public static function applyVariables(string $content, array $variables): string
+    {
+        return self::walk(
+            $content,
+            static function (?array $decoded) use ($variables): bool {
+                if (($decoded['kind'] ?? null) !== 'variable') {
+                    return true;
+                }
+
+                return self::variableViolation($decoded) === null && self::matchesVariable($decoded, $variables);
+            },
+            keepUnclosed: true,
+        );
+    }
+
+    /**
+     * Érvényes-e a változó-feltétel? A hiba OKA, vagy `null`.
+     *
+     * @param  array<string, mixed>  $condition
+     */
+    public static function variableViolation(array $condition): ?string
+    {
+        if (array_diff(array_keys($condition), ['kind', 'field', 'op']) !== [] || ($condition['kind'] ?? null) !== 'variable') {
+            return 'a változó-feltétel mezői: kind=variable, field, op';
+        }
+
+        // Legfelső szintű változónév: pont nincs, tehát kontakt-adatot (`contact.*`) nem lát.
+        if (! is_string($condition['field'] ?? null) || preg_match('/^[a-z0-9_]{1,64}$/', $condition['field']) !== 1) {
+            return 'a változó neve [a-z0-9_], legfeljebb 64 karakter';
+        }
+
+        if (! in_array($condition['op'] ?? null, self::VARIABLE_OPERATORS, true)) {
+            return 'a művelet: '.implode(', ', self::VARIABLE_OPERATORS);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $condition
+     * @param  array<string, mixed>  $variables
+     */
+    private static function matchesVariable(array $condition, array $variables): bool
+    {
+        $value = $variables[(string) $condition['field']] ?? null;
+
+        return match ($condition['op']) {
+            'is_set' => is_scalar($value) && trim((string) $value) !== '',
+            'is_not_set' => ! (is_scalar($value) && trim((string) $value) !== ''),
+            'is_https_url' => self::httpsUrl($value),
+            'is_not_https_url' => ! self::httpsUrl($value),
+            default => false,
+        };
+    }
+
+    /**
+     * CSAK `https://` abszolút URL, hoszttal: nincs `http:`, `javascript:`, protokoll-relatív
+     * alak, whitespace / vezérlőkarakter és `user@host` (adathalász-álcázás) sem.
+     */
+    private static function httpsUrl(mixed $value): bool
+    {
+        if (! is_string($value) || preg_match('/[\s\x00-\x1f\x7f]/', $value) === 1 || stripos($value, 'https://') !== 0) {
+            return false;
+        }
+
+        $parts = parse_url($value);
+
+        return filter_var($value, FILTER_VALIDATE_URL) !== false
+            && is_array($parts)
+            && ($parts['host'] ?? '') !== ''
+            && ! isset($parts['user'])
+            && ! isset($parts['pass']);
     }
 
     /**
@@ -188,8 +282,12 @@ final class ConditionalContent
         return $out.substr($content, $offset);
     }
 
-    /** @param callable(?array<string, mixed>): bool $visible */
-    private static function walk(string $content, callable $visible): string
+    /**
+     * @param  callable(?array<string, mixed>): bool  $visible  a DEKÓDOLT feltétel (érvényesség nélkül), vagy `null`
+     * @param  bool  $keepUnclosed  a tárolt sablon útja: a le nem zárt komment maradéka megmarad (mint az
+     *                              `unmark()`-ban), a túl mély beágyazás rejtett szakasz, nem kivétel
+     */
+    private static function walk(string $content, callable $visible, bool $keepUnclosed = false): string
     {
         if (! str_contains($content, '<!--vm:')) {
             return $content;
@@ -226,6 +324,13 @@ final class ConditionalContent
             $close = strpos($content, '-->', $next);
 
             if ($close === false) {
+                if ($keepUnclosed) {
+                    // Mint az `unmark()`: a jelölő-kezdet eltűnik, a maradék szöveg marad.
+                    $offset = $next + strlen('<!--vm:');
+
+                    continue;
+                }
+
                 // Le nem zárt komment: a maradék nem értelmezhető — elrejtjük.
                 break;
             }
@@ -239,6 +344,14 @@ final class ConditionalContent
             }
 
             if (count($stack) >= self::MAX_DEPTH) {
+                if ($keepUnclosed) {
+                    // A tárolt sablon útja SOHA nem dob (mint az `unmark()`): a túl mély szakasz
+                    // rejtve marad (fail-closed), a levél többi része kimegy.
+                    $stack[] = false;
+
+                    continue;
+                }
+
                 throw new \RuntimeException('A feltételes tartalom beágyazása túl mély.');
             }
 
@@ -247,7 +360,7 @@ final class ConditionalContent
 
             if ($encoded !== '' && strlen($encoded) <= self::MAX_MARKER && strspn($encoded, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=') === strlen($encoded)) {
                 $decoded = json_decode((string) base64_decode($encoded, true), true);
-                $condition = is_array($decoded) && self::violation($decoded) === null ? $decoded : null;
+                $condition = is_array($decoded) ? $decoded : null;
             }
 
             $stack[] = (bool) $visible($condition);

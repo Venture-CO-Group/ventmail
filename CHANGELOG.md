@@ -5,6 +5,28 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-25 (ventPay kártyafrissítő link a dunning-levélben)
+
+### Added
+- **`card_update_url` a `ventpay.dunning.customer_action_required` sablonban** (ventPay v1.38.0): a ventPay saját, egyszer használható, korlátozott ideig érvényes kártyafrissítő linkje (`https://pay.ventureco.app/p/card/{token}`). **`t:variables`-ben utazik** (titkosítva vár, a küldés után törlődik, sosem visszhangzik). Ha a ventPay https linket küld, a levél mindkét nyelven „Kártya frissítése / Update your card” gombot és ugyanazt a linket szövegként is mutatja („korlátozott ideig érvényes, egyszer használható”, „a kártyafrissítés a ventPay oldalán indul”, lejárt linknél a fiókos út). Az időtartamot a ventPay birtokolja, a szöveg nem égeti be. Ha nem küld, vagy az érték nem https URL, a mai, fiókra utaló szöveg marad, link nélkül. Csak a törzsben, a tárgyban soha (a ventPay `subject: null`-t küld). Manifeszt: `docs/integration/manifests/ventpay.json`.
+- **A tárolt sablon változó-feltétele** (`<!--vm:if:…-->`, `kind: variable`, `is_set` · `is_not_set` · `is_https_url` · `is_not_https_url`): a `template=` úton küldött törzsben egy szakasz a hívó egyetlen, legfelső szintű változójának megléte szerint látszik. Az `is_https_url` csak hoszttal bíró `https://` abszolút URL-t fogad el (nincs `http:`, `javascript:`, protokoll-relatív alak, whitespace, `user@host`). A Studio `field`/`segment` feltétele ezen az úton továbbra sem értékelődik ki (D58), a Studio nem kap új feltétel-típust, a `/v1` saját html-törzse és az SMTP változatlan. A hibás változó-feltétel mögötti tartalom rejtve marad; ez az út soha nem dob kivételt (a 32-nél mélyebb beágyazás rejtett szakasz, a le nem zárt jelölő úgy viselkedik, mint az `unmark()`). A `stored_template` jelölőt csak a kontroller állítja, és nincs az idempotencia-lenyomatban (az 1.6.5-ös lenyomatot fixture rögzíti).
+- **Titkos sablonváltozók** (`sending.secret_variables`, alap: `card_update_url`): ha mégis `v:`-ként érkeznek, a fogadás (`SendMessage`) a `t:`-be helyezi őket (a `t:` értéke nyer), így sem a `messages.variables` sorban, sem eseményben, a napló-API-ban vagy webhookban nem jelennek meg; az `echoedVariables()` egy korábban tárolt sorból sem adja ki. Elutasítás nincs: a régebbi küldő levele ugyanúgy kirenderelődik.
+- **`data-vm-notrack`**: az ilyen jelölésű `<a>` linket a klikk-követés nem csomagolja be (a kártyafrissítő link maga a hitelesítő adat), és a jelölő a kiment levélből követéssel és anélkül is eltűnik.
+
+### Security
+- **npm:** `axios` 1.23.0 (a lockfile-ban 1.20.0 volt; magas: GHSA-6746-99mh-37fc, GHSA-26pv-57r2-4g6r).
+- **PHP:** `league/commonmark` 2.11.4 (közepes: GHSA-3jp3-hwvj-8g9p).
+- **`openspout/openspout` (magas, PKSA-fzw3-cjhk-3239, XLSX/ODS DoS):** a javított 5.16.1+ PHP 8.4-et kér, a platform 8.3. A `composer.json` `config.audit.ignore` CSAK ezt az azonosítót engedi el, D220 indoklással (izolált gyerekfolyamat: memory_limit 256M, `ulimit -v`/`-t`, falióra-kill; ODS elutasítva; `audience.manage` jog). A `ulimit -v` az Alpine prod-image-ben érvényesül (mérve; a Dockerfile build-kapuként is ellenőrzi). Átállás PHP 8.4-re: HUMAN-QUEUE P2.
+
+### Megőrzés (GDPR)
+- A ventMail a kirenderelt törzset nem tárolja, de a Postal (tx pool) a kiküldött levelet — a kártyafrissítő tokennel együtt — a saját megőrzési idejéig tartja. A token egyszer használható és lejár; a Postal retenciója a megőrzési jegyzetbe kerül (HUMAN-QUEUE P2).
+
+### Telepítés
+- Migráció és env-változás nincs. Deploy után: `ops ventmail:templates:import venture ventpay` (a `ventpay.dunning.customer_action_required` új verziót kap, a `ventpay.operator_alert` változatlan). Az import a ventPay v1.38.0 előtt és után is biztonságos: `card_update_url` nélkül a levél a mai szöveget mutatja.
+
+### Visszaállítás (rollback)
+- Ha a kód 1.6.5-re áll vissza, miközben az 1.7.0-s sablonverzió aktív, a régi renderer a változó-feltételt nem ismeri: **mindkét ág** (gomb és fiókos szöveg) megjelenne. Ezért a `./deploy.sh v1.6.5` után azonnal az 1.6.5-ös sablont kell visszaaktiválni, az 1.6.5-ös image importjával (új aktív verziót hoz létre a régi törzzsel): `cd /srv/apps/ventmail && VENTMAIL_TAG=v1.6.5 VENTMAIL_COLOR=ops docker compose -p ventmail-ops -f compose.prod.yml --profile ops run --rm --no-deps -T ops artisan ventmail:templates:import venture ventpay`. Felületről ugyanez: Tárolt sablonok › `ventpay.dunning.customer_action_required` › az előző verzió aktiválása.
+
 ## [1.6.5] — 2026-12-20 (biztonsági függőségfrissítés)
 
 ### Security

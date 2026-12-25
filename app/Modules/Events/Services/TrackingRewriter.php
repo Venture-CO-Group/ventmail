@@ -40,13 +40,13 @@ final class TrackingRewriter
         bool $clicks,
     ): string {
         if ($html === '' || $baseUrl === '') {
-            return $html;
+            return self::withoutNoTrack($html);
         }
 
         $host = (string) parse_url($baseUrl, PHP_URL_HOST);
 
         if ($host === '') {
-            return $html;
+            return self::withoutNoTrack($html);
         }
 
         if ($clicks) {
@@ -57,7 +57,7 @@ final class TrackingRewriter
             $html = $this->injectPixel($html, $workspaceId, $messageUuid, $recipient, $baseUrl, $host);
         }
 
-        return $html;
+        return self::withoutNoTrack($html);
     }
 
     /**
@@ -73,6 +73,13 @@ final class TrackingRewriter
         return (string) preg_replace_callback(
             '/<a\b[^>]*>/i',
             function (array $anchor) use ($workspaceId, $messageUuid, $recipient, $baseUrl, $host): string {
+                // A `data-vm-notrack` jelölésű link érintetlen: egy tokenes, egyszer használható
+                // link (pl. a ventPay kártyafrissítő linkje) maga a hitelesítő adat — a klikk-token
+                // kódolva vinné, a redirect pedig naplózná. A hívó a saját linkjéről dönt.
+                if (preg_match('/\sdata-vm-notrack(?=[\s=>\/])/i', $anchor[0]) === 1) {
+                    return $anchor[0];
+                }
+
                 // Idézőjeles ÉS idézőjel nélküli alak: a kézzel írt HTML és sok sablonmotor
                 // kimenete `<a href=https://…>` formában jön, és az csendben kimaradna a
                 // klikk-statisztikából.
@@ -120,6 +127,24 @@ final class TrackingRewriter
         }
 
         return ! str_contains(strtolower($url), 'unsubscribe');
+    }
+
+    /**
+     * A belső `data-vm-notrack` jelölő eltávolítása minden kimenő `<a>`-ból (érték nélkül vagy
+     * idézett/idézetlen értékkel), követéssel és anélkül is — a címzett levelében ne legyen nyoma.
+     * Csak `<a>` nyitó tageken belül: a látható szöveg és más elemek érintetlenek.
+     */
+    private static function withoutNoTrack(string $html): string
+    {
+        if (stripos($html, 'data-vm-notrack') === false) {
+            return $html;
+        }
+
+        return (string) preg_replace_callback(
+            '/<a\b[^>]*>/i',
+            static fn (array $anchor): string => (string) preg_replace('/\sdata-vm-notrack(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+))?(?=[\s>\/])/i', '', $anchor[0]),
+            $html,
+        );
     }
 
     private function injectPixel(string $html, int $workspaceId, string $messageUuid, string $recipient, string $baseUrl, string $host): string
