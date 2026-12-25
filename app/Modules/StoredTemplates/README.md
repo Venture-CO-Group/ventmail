@@ -18,4 +18,6 @@ A `template=` úton küldött tárolt sablonban egy szakasz a hívó egyetlen, l
 szerint látszik: `ConditionalContent::open(['kind' => 'variable', 'field' => '<név>', 'op' => '<op>'])` …
 `ConditionalContent::END`; op: `is_set`, `is_not_set`, `is_https_url`, `is_not_https_url`. A Studio
 `field`/`segment` feltétele itt nem értékelődik ki (D58), a `/v1` saját törzse és az SMTP változatlan.
-A `data-vm-notrack` jelölésű `<a>`-t a klikk-követés nem csomagolja be (tokenes, hitelesítő link).
+A `data-vm-notrack` jelölésű `<a>`-t a klikk-követés nem csomagolja be (tokenes, hitelesítő link), és a jelölő a
+kiment levélből eltűnik. A hitelesítő változó `t:variables`-ben jöjjön; ha `v:`-ként érkezik és szerepel a
+`sending.secret_variables`-ben, a fogadás a `t:`-be helyezi (sosem visszhangzik).

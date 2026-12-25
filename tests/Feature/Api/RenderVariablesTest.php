@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Audit\Services\KeyedHash;
 use App\Modules\Domains\Models\Domain;
 use App\Modules\Events\Models\MessageEvent;
 use App\Modules\Identity\Models\ApiKey;
@@ -9,6 +10,7 @@ use App\Modules\Sending\Drivers\FakeDriver;
 use App\Modules\Sending\Models\Message;
 use App\Modules\Tenancy\Models\Workspace;
 use App\Modules\Tenancy\Services\WorkspaceContext;
+use App\Modules\Webhooks\Services\WebhookDispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -152,4 +154,118 @@ it('a lenyomatokból (kérés, törzs) egy rövid kód sem fejthető vissza kulc
         'render_variables' => ['code' => '483920'],
     ])->sortKeys()->all()));
     expect($message->request_fingerprint)->not->toBe($plain);
+});
+
+/*
+ | TITKOS sablonváltozó, ha mégis `v:`-ként érkezik (security review, ventMail #84).
+ |
+ | A ventPay `card_update_url`-je egyszer használható, hitelesítő link: a szerződés szerint
+ | `t:variables`-ben jön. Ha egy (régebbi) küldő `v:`-ként adja, a ventMail a fogadáskor
+ | áthelyezi a `t:`-be (`sending.secret_variables`): titkosítva vár, a küldés után törlődik,
+ | és sem az üzenet sorában, sem eseményben, naplóban, webhookban nem jelenik meg. Kompatibilis:
+ | a levél ugyanúgy kirenderelődik, elutasítás nincs.
+ */
+
+const CARD_LINK = 'https://pay.example.test/p/card/tok_placeholder_card_0001';
+
+function cardTemplate(): void
+{
+    test()->withHeaders(rvHeaders())->postJson('/v1/templates', [
+        'name' => 'card-update', 'template' => '<p><a href="{{ card_update_url }}">Kártya</a> {{ ref }}</p>',
+    ])->assertCreated();
+}
+
+/** Minden hely, ahol egy `v:` változó visszhangzana: sor, események, webhook-payload, napló-API. */
+function expectCardLinkNowhere(): void
+{
+    $message = Message::query()->latest('id')->firstOrFail();
+
+    expect(json_encode($message->variables))->not->toContain('tok_placeholder_card')
+        ->and(json_encode($message->echoedVariables()))->not->toContain('tok_placeholder_card')
+        ->and(DB::table('messages')->where('id', $message->id)->value('render_variables'))->toBeNull();
+
+    $events = MessageEvent::query()->get();
+    expect($events)->not->toBeEmpty();
+
+    foreach ($events as $event) {
+        expect(json_encode($event->toArray()))->not->toContain('tok_placeholder_card')
+            ->and(json_encode(WebhookDispatcher::payload($event)))->not->toContain('tok_placeholder_card');
+    }
+
+    test()->withHeaders(rvHeaders())->getJson('/v1/events')->assertOk()->assertDontSee('tok_placeholder_card');
+}
+
+it('a card_update_url t:variables-ben kirenderelődik, és sehol nem visszhangzik', function () {
+    cardTemplate();
+
+    rvSend(['template' => 'card-update', 'v:ref' => 'doc-1', 't:variables' => json_encode(['card_update_url' => CARD_LINK])])->assertAccepted();
+
+    expect(FakeDriver::$sent[0]['bodies']['cimzett@example.test']['html'])->toContain(CARD_LINK);
+    expectCardLinkNowhere();
+});
+
+it('a v:-ként érkező card_update_url a fogadáskor t:-be kerül: kirenderelődik, de sehol nem visszhangzik', function () {
+    cardTemplate();
+
+    $response = rvSend(['template' => 'card-update', 'v:ref' => 'doc-1', 'v:card_update_url' => CARD_LINK, 't:variables' => null])->assertAccepted();
+
+    expect($response->getContent())->not->toContain('tok_placeholder_card')
+        ->and(FakeDriver::$sent[0]['bodies']['cimzett@example.test']['html'])->toContain(CARD_LINK)
+        // A nem titkos `v:` változó változatlanul visszhangzik (Mailgun-paritás).
+        ->and(Message::query()->firstOrFail()->variables)->toMatchArray(['ref' => 'doc-1']);
+
+    expectCardLinkNowhere();
+});
+
+it('ütemezett levélnél a v:-ként érkező titkos változó is csak titkosítva vár', function () {
+    cardTemplate();
+
+    rvSend(['template' => 'card-update', 'v:card_update_url' => CARD_LINK, 't:variables' => null, 'o:deliverytime' => now()->addHour()->toRfc2822String()])->assertAccepted();
+
+    expect((string) DB::table('messages')->value('variables'))->not->toContain('tok_placeholder_card')
+        ->and((string) DB::table('messages')->value('render_variables'))->not->toContain('tok_placeholder_card')
+        ->and(Message::query()->firstOrFail()->render_variables)->toMatchArray(['card_update_url' => CARD_LINK]);
+});
+
+it('a t:-ben küldött érték nyer az azonos nevű v: fölött, és a v: érték sem marad meg', function () {
+    cardTemplate();
+
+    rvSend(['template' => 'card-update', 'v:card_update_url' => 'https://pay.example.test/p/card/tok_placeholder_card_OLD', 't:variables' => json_encode(['card_update_url' => CARD_LINK])])->assertAccepted();
+
+    expect(FakeDriver::$sent[0]['bodies']['cimzett@example.test']['html'])->toContain(CARD_LINK)->not->toContain('_OLD');
+    expectCardLinkNowhere();
+});
+
+it('egy korábban (v:-ként) tárolt titkos változót az echoedVariables akkor sem ad ki', function () {
+    $message = new Message(['variables' => ['card_update_url' => CARD_LINK, 'ref' => 'doc-1', 'recipient-variables' => []]]);
+
+    expect($message->echoedVariables())->toBe(['ref' => 'doc-1']);
+});
+
+/*
+ | Az idempotencia-lenyomat VISSZAFELÉ kompatibilis (v1.7.0 `stored_template` opció): az 1.6.5
+ | által egy sablonos kérésre kiszámolt lenyomatot a fixture RÖGZÍTI (kanonikus JSON, a
+ | kulcsolt hash a teszt pepperjével). Ugyanazzal a kulccsal és kéréssel a replay 200, nem 409.
+ */
+// Az 1.6.5 (origin/main 1fe43e3) `fingerprint()` kanonikus bemenete erre a kérésre, változtatás nélkül rögzítve.
+const V165_TEMPLATED_CANONICAL = '{"channel":"transactional","deliverytime":null,"from_email":"noreply@pelda.hu","from_name":null,"headers":[],"ip_pool_id":null,"options":[],"render_variables":[],"subject":"Jelsz\u00f3 vissza\u00e1ll\u00edt\u00e1sa","tags":[],"template":"sso-password_reset-hu","testmode":false,"to":["cimzett@example.test"],"variables":{"app":"ventSSO"}}';
+
+it('az 1.6.5 előtt kiadott sablonos Idempotency-Key replay-e nem kap 409-et', function () {
+    $key = 'legacy-v165-templated-0001';
+
+    $message = Message::create([
+        'channel' => 'transactional', 'from_email' => 'noreply@pelda.hu', 'subject' => 'Jelszó visszaállítása',
+        'recipients' => ['cimzett@example.test'], 'status' => 'sent', 'idempotency_key' => $key,
+        'request_fingerprint' => KeyedHash::of('request_fingerprint', V165_TEMPLATED_CANONICAL),
+    ]);
+
+    test()->withHeaders(['Idempotency-Key' => $key] + rvHeaders())->postJson('/v1/messages', [
+        'from' => 'noreply@pelda.hu',
+        'to' => 'cimzett@example.test',
+        'subject' => 'Jelszó visszaállítása',
+        'template' => 'sso-password_reset-hu',
+        'v:app' => 'ventSSO',
+    ])->assertAccepted();
+
+    expect(Message::query()->count())->toBe(1);
 });

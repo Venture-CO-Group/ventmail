@@ -169,6 +169,20 @@ it('a `data-vm-notrack` jelölésű linket nem csomagolja be — a hitelesítő 
         ->toContain('href="https://ugyfel.example.test/szamla/42"')
         ->not->toContain('https://ugyfel.example.test/masik')
         ->and(substr_count(sentHtml(), '/t/c/'))->toBe(1);
+
+    // A jelölő belső: a kiment levélben nincs nyoma.
+    expect(sentHtml())->not->toContain('data-vm-notrack');
+});
+
+it('a `data-vm-notrack` jelölő követés NÉLKÜL is eltűnik a kiment levélből', function () {
+    sendTracked([
+        'options' => ['tracking' => false],
+        'html' => '<html><body><a href="https://pay.example.test/p/card/tok_placeholder" data-vm-notrack target="_blank">Kártya</a>'
+            .'<p>data-vm-notrack a szövegben marad</p></body></html>',
+    ]);
+
+    expect(sentHtml())->toContain('<a href="https://pay.example.test/p/card/tok_placeholder" target="_blank">Kártya</a>')
+        ->toContain('<p>data-vm-notrack a szövegben marad</p>');
 });
 
 it('a mailto és a horgony érintetlen marad', function () {

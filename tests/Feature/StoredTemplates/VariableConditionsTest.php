@@ -99,3 +99,19 @@ it('renders a stored template with variable conditions before substitution', fun
     expect($renderer->renderForRecipient($body, 'a@example.test', [], ['link' => 'https://x.example/'], variableConditions: true))
         ->toBe('<a href="https://x.example/">Go</a>');
 });
+
+it('never throws on deeply nested or unclosed markers on the stored-template path: it hides them and sends the rest', function (): void {
+    $deep = '<p>eleje</p>'.str_repeat(variableMarker('x', 'is_set'), 40).'<p>rejtett</p>'.str_repeat(ConditionalContent::END, 40).'<p>vége</p>';
+
+    expect(ConditionalContent::applyVariables($deep, []))->toBe('<p>eleje</p><p>vége</p>');
+
+    // Bármilyen jelölő a határ (32) alatt: kivétel helyett a túl mély rész rejtett, a lezárás utáni rész kimegy.
+    $field = ConditionalContent::open(['kind' => 'field', 'field' => 'contact.first_name', 'op' => 'is_set']);
+    expect(ConditionalContent::applyVariables(str_repeat($field, 40).'<p>belül</p>'.str_repeat(ConditionalContent::END, 40).'<p>utána</p>', []))->toBe('<p>utána</p>')
+        // a határon belül a D58 érvényes: a Studio-jelölő tartalma marad
+        ->and(ConditionalContent::applyVariables(str_repeat($field, 30).'<p>belül</p>', []))->toBe('<p>belül</p>');
+
+    // 40 le nem zárt `<!--vm:if:` jelölő: mint az `unmark()` — a jelölő-kezdet eltűnik, a maradék kimegy.
+    $unclosed = '<p>a</p>'.str_repeat('<!--vm:if:', 40).'<p>b</p>';
+    expect(ConditionalContent::applyVariables($unclosed, []))->toBe(ConditionalContent::unmark($unclosed))->toEndWith('<p>b</p>');
+});

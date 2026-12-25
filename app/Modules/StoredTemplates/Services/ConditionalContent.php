@@ -284,7 +284,8 @@ final class ConditionalContent
 
     /**
      * @param  callable(?array<string, mixed>): bool  $visible  a DEKÓDOLT feltétel (érvényesség nélkül), vagy `null`
-     * @param  bool  $keepUnclosed  le nem zárt komment: a maradék megmarad (mint az `unmark()`-ban), nem rejtett
+     * @param  bool  $keepUnclosed  a tárolt sablon útja: a le nem zárt komment maradéka megmarad (mint az
+     *                              `unmark()`-ban), a túl mély beágyazás rejtett szakasz, nem kivétel
      */
     private static function walk(string $content, callable $visible, bool $keepUnclosed = false): string
     {
@@ -343,6 +344,14 @@ final class ConditionalContent
             }
 
             if (count($stack) >= self::MAX_DEPTH) {
+                if ($keepUnclosed) {
+                    // A tárolt sablon útja SOHA nem dob (mint az `unmark()`): a túl mély szakasz
+                    // rejtve marad (fail-closed), a levél többi része kimegy.
+                    $stack[] = false;
+
+                    continue;
+                }
+
                 throw new \RuntimeException('A feltételes tartalom beágyazása túl mély.');
             }
 

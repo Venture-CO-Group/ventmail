@@ -7,6 +7,7 @@
     "Operator alert: ventPay sends its own subject (`[ventPay] alarm: <name> (<mode>)` / `[ventPay] job failed: ...`); the request subject wins, the template subject is only the fallback. Dunning notice: ventPay sends no subject (null), the template's subject is used.",
     "Identifiers only, never personal data or a payload: an alert mail is read, forwarded and kept in an inbox.",
     "The dunning notice goes to a customer: no PSP is named, and no card data is shown or asked for. From ventPay v1.38.0 it may carry `card_update_url` (ventPay's own single-use, 72-hour card update page): with an https value the body shows an \"Update your card\" button and the same link as text, untracked; without it the customer is pointed to the app account they pay through, as before. `failure_code` is the PSP-neutral code ventPay hands over (nullable); it is shown as a code, not explained.",
+    "Retention (GDPR): the rendered body — with the card update token in it — is not stored by ventMail (it is re-rendered at send, t:variables are wiped after send), but the MTA (Postal, tx pool) keeps the sent message for its own retention period. The token is single use and time-limited, so a retained copy is spent or expired; the Postal retention setting belongs in the retention notes.",
     "Import: `ventmail:templates:import venture ventpay`."
   ],
   "templates": [
@@ -39,7 +40,7 @@
       "variables": {
         "billing_document_id": "string — the ventPay billing document's identifier, shown as the reference",
         "failure_code": "string|null — the neutral failure code (e.g. card_declined); empty when ventPay has none",
-        "card_update_url": "string|null — ventPay's hosted card update link (https://pay.ventureco.app/p/card/{token}, ventPay v1.38.0): single use, valid for 72 hours, a bearer credential. Body only, never the subject; shown as a button only when it is an https URL (`kind: variable` condition), never click-tracked (`data-vm-notrack`). Not sent (null) when the dunning has no subscription to update a card for: the body then keeps the app-account wording"
+        "card_update_url": "string|null — SENT IN t:variables (encrypted at rest, wiped after send, never echoed into events, the log API or webhooks). ventPay's hosted card update link (https://pay.ventureco.app/p/card/{token}, ventPay v1.38.0): single use, time-limited (ventPay owns the duration), a bearer credential. Body only, never the subject; shown as a button only when it is an https URL (`kind: variable` condition), never click-tracked (`data-vm-notrack`). If a sender passes it as v:, ventMail moves it into t: on intake (`sending.secret_variables`). Not sent when the dunning has no subscription to update a card for: the body then keeps the app-account wording"
       },
       "required_links": [],
       "subject": {

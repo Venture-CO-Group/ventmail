@@ -201,7 +201,9 @@ it('ships the ventPay dunning customer notice under its fixed name, bilingual, o
     expect($template['channel'])->toBe('transactional')
         ->and($template['audience'])->toBe('customer')
         ->and(array_keys($template['variables']))->toBe(['billing_document_id', 'failure_code', 'card_update_url'])
-        ->and($template['required_links'])->toBe([]);
+        ->and($template['required_links'])->toBe([])
+        // A hitelesítő link `t:variables`-ben utazik (titkosítva, sosem visszhangzik).
+        ->and($template['variables']['card_update_url'])->toContain('t:variables');
 
     $html = familyFile('ventpay', 'ventpay.dunning.customer_action_required', 'html');
 
@@ -237,20 +239,25 @@ function dunningRendered(array $variables): array
 }
 
 it('shows the card update call to action, bilingual, when ventPay sends an https card_update_url', function (): void {
-    $url = 'https://pay.ventureco.app/p/card/tok_placeholder_0001';
+    $url = 'https://pay.example.test/p/card/tok_placeholder_0001';
     [$html, $txt] = dunningRendered(['billing_document_id' => 'doc-1', 'failure_code' => null, 'card_update_url' => $url]);
 
     // A button per language, the exact link, untracked (the token is a credential).
     expect(substr_count($html, '<a href="'.$url.'" data-vm-notrack'))->toBe(2)
         ->and($html)->toContain('>Kártya frissítése</a>')->toContain('>Update your card</a>')
-        ->and($html)->toContain('72 óráig')->toContain('egyszer használható')
-        ->and($html)->toContain('72 hours')->toContain('used once')
+        // Validity is worded generically (ventPay owns the duration); the card itself is entered
+        // on the provider's hosted page, so the mail says the update STARTS on ventPay's page.
+        ->and($html)->toContain('korlátozott ideig érvényes')->toContain('egyszer használható')
+        ->and($html)->toContain('valid for a limited time')->toContain('used once')
+        ->and($html)->toContain('a ventPay oldalán indul')->toContain("starts on ventPay's page")
+        ->and($html)->not->toContain('72')->not->toContain('pay.ventureco.app')
         // The account-only wording (and its "never from a link" warning) does not contradict the button.
         ->and($html)->not->toContain('ne levélben kapott linkről')->not->toContain('not from a link in a message')
         ->and($html)->not->toContain('<!--vm:');
 
     expect($txt)->toContain('Kártya frissítése: '.$url)->toContain('Update your card: '.$url)
-        ->and($txt)->toContain('72 óráig')->toContain('72 hours')
+        ->and($txt)->toContain('korlátozott ideig érvényes')->toContain('valid for a limited time')
+        ->and($txt)->not->toContain('72')->not->toContain('pay.ventureco.app')
         ->and($txt)->not->toContain('ne levélben kapott linkről')
         ->and($txt)->not->toContain('<!--vm:')->not->toContain("\n\n\n");
 
@@ -272,7 +279,7 @@ it('keeps the account wording, with no link, when ventPay sends no card_update_u
             ->toContain('sign in to the account of the app you pay through')
             ->toContain('ne levélben kapott linkről')
             ->not->toContain('Kártya frissítése')->not->toContain('Update your card')
-            ->not->toContain('72')->not->toContain('<!--vm:')->not->toContain("\n\n\n");
+            ->not->toContain('korlátozott ideig')->not->toContain('<!--vm:')->not->toContain("\n\n\n");
     }
 
     expect($html)->not->toContain('href=');

@@ -65,6 +65,9 @@ final class SendMessage
             return $invalid;
         }
 
+        // A `v:`-ként érkezett TITKOS változó a lenyomat és a tárolás ELŐTT a `t:`-be kerül.
+        $attributes = self::sealSecretVariables($attributes);
+
         $idempotencyKey = Arr::get($attributes, 'idempotency_key');
 
         // Idempotencia (golden rule 5): ugyanaz a kulcs ugyanazt a választ adja, nem küld újra.
@@ -381,6 +384,33 @@ final class SendMessage
     }
 
     /**
+     * A `v:`-ként érkezett TITKOS változók (`sending.secret_variables`) áthelyezése a `t:`-be.
+     *
+     * A `v:` Mailgun-paritás szerint visszhangzik: a `messages.variables` sorában nyíltan áll,
+     * és minden eseménybe, a napló-API-ba és a webhookba kerül. Egy tokenes, egyszer használható
+     * link (a ventPay `card_update_url`-je) ott bárkinek hitelesítő adat lenne, aki eseményt
+     * olvashat. Elutasítás helyett áthelyezés: a régebbi küldő levele ugyanúgy kirenderelődik.
+     * Ha a `t:` is hozza, az nyer (a renderelésben amúgy is felülírja a `v:`-t).
+     *
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private static function sealSecretVariables(array $attributes): array
+    {
+        $variables = (array) Arr::get($attributes, 'variables', []);
+        $secret = array_intersect_key($variables, array_flip(Message::secretVariables()));
+
+        if ($secret === []) {
+            return $attributes;
+        }
+
+        $attributes['variables'] = array_diff_key($variables, $secret);
+        $attributes['render_variables'] = [...$secret, ...(array) (Arr::get($attributes, 'render_variables') ?: [])];
+
+        return $attributes;
+    }
+
+    /**
      * Ismételt (vagy versenyt vesztett) Idempotency-Key: ugyanaz a válasz, ÚJRAKÜLDÉS NÉLKÜL.
      *
      * @param  array<string, mixed>  $attributes
@@ -633,7 +663,7 @@ final class SendMessage
     private function event(Message $message, string $type, ?string $reason = null): void
     {
         $body = (string) ($message->options['body_html'] ?? '');
-        $shared = collect($message->variables)->except('recipient-variables')->all();
+        $shared = $message->echoedVariables();
 
         foreach ($message->recipients as $recipient) {
             MessageEvent::create([
