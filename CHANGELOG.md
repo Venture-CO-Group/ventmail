@@ -5,6 +5,14 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ## [Unreleased]
 
+### Added
+- **ventHub értesítő levél: `POST /v1/hub/messages`** (új, additív végpont; scope: `messages:send:sso`, a `messages:send` nem elég). A ventHub egy ventSSO ALANYNAK küld (`organization`, `to.sso_subject`, `template: venthub.notification`, `data`), címet nem küld és nem tárol; a ventMail a ventSSO Admin API-ból oldja fel a címet és a nyelvet (`admin:orgs:read`: a szervezet aktív tagja-e; `admin:users:read`: megerősített cím, élő fiók, nyelv). Minden nem feloldható ok ugyanaz a `422 RECIPIENT_UNRESOLVABLE` (nem létezés-orákulum); a ventSSO kiesése `503 DIRECTORY_UNAVAILABLE` (`Retry-After`). A levél a tárolt `venthub-notification-<hu|en>` sablonnal (más nyelv → en), tranzakciós csatornán, a PreSendGate-en és az idempotencián át, követés nélkül megy ki; a `data` `t:variables`-ként utazik (eseménybe/webhookba nem kerül), HTML-escape-elve. Linkek csak https, `HUB_MESSAGES_LINK_HOSTS` hoszton (alap `ventureco.app` + aldomainek): idegen `inbox_url` → `422 LINK_NOT_ALLOWED`, idegen `action_url` → a gomb kimarad. Személyenként óránként `HUB_MESSAGES_PER_RECIPIENT_PER_HOUR` (alap 60) levél (`429 RATE_LIMITED`). Új hibakódok az OpenAPI-ban: `RECIPIENT_UNRESOLVABLE`, `DIRECTORY_UNAVAILABLE`, `LINK_NOT_ALLOWED`.
+- **`venthub` sablonkészlet** (`resources/mail-templates/venthub/`, manifeszt: `docs/integration/manifests/venthub.json`).
+- **`GET /changelog.json`**: az ügyfélnek szóló kiadási jegyzetek a ventHub feedjéhez (forrás: `resources/changelog/public.json`, kézzel szerkesztve), publikus, süti nélkül, partnerenként 30/perc.
+
+### Telepítés
+- Migráció nincs. Új env (mind opcionális, alapból a végpont 503-at ad): `HUB_MESSAGES_DIRECTORY` (`none` | `ventsso`), `VENTSSO_ADMIN_API_URL`, `VENTSSO_DIRECTORY_TOKEN_URL`, `VENTSSO_DIRECTORY_CLIENT_ID`, `VENTSSO_DIRECTORY_CLIENT_SECRET`, `HUB_MESSAGES_FROM`, `HUB_MESSAGES_FROM_NAME`, `HUB_MESSAGES_LINK_HOSTS`, `HUB_MESSAGES_PER_RECIPIENT_PER_HOUR`. `ventsso` mellett éles/staging alatt a hiányos konfiguráció boot-hiba. Lépések: HUMAN-QUEUE (P2, ventHub értesítő levelek).
+
 ## [1.7.0] — 2026-12-25 (ventPay kártyafrissítő link a dunning-levélben)
 
 ### Added

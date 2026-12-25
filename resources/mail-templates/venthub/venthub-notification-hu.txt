@@ -1,0 +1,15 @@
+{{ app_name }}
+
+{{ title }}
+
+<!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImJvZHkiLCJvcCI6ImlzX3NldCJ9-->{{ body }}
+
+<!--vm:endif--><!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImFjdGlvbl91cmwiLCJvcCI6ImlzX2h0dHBzX3VybCJ9-->{{ action_label || Megnyitás a ventHubban }}: {{ action_url }}
+
+<!--vm:endif-->Az összes értesítésed a ventHubban látod: {{ inbox_url }}
+
+A levél linkjei csak a Venture saját oldalaira mutatnak. Jelszót vagy kódot e-mailben soha nem kérünk.
+
+-- 
+Azért kaptad ezt a levelet, mert a ventHubban be van kapcsolva az e-mail-értesítés ehhez az alkalmazáshoz. A ventHub értesítési beállításaiban kikapcsolhatod. Automatikus értesítés, kérjük, ne válaszolj rá.
+Venture co. group · ventHub

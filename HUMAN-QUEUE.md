@@ -161,6 +161,22 @@
 - [ ] **Szerveroldali hőtérkép-PNG (D230)** és **`contacts.cleaned_at` (D232)** — backlog, ha a churn/hőtérkép PDF-be kell.
 
 ## P2 — integrációk, SDK, dokumentáció
+- [ ] **ventHub értesítő levelek (`POST /v1/hub/messages`, `feat/venthub-messages-api`) — élesítés:**
+      (a) ventSSO-ban egy M2M Admin API kulcs a ventMailnek, CSAK `admin:users:read` + `admin:orgs:read`
+      scope-pal, és a ventMail `.env`-be `set-env.sh`-val: `HUB_MESSAGES_DIRECTORY=ventsso`,
+      `VENTSSO_ADMIN_API_URL=https://sso.ventureco.app/api/admin/v1`, `VENTSSO_DIRECTORY_CLIENT_ID/SECRET`;
+      (b) a ventHub kulcsát kiállító workspace-ben (pl. `venture`) a `ventureco.app` feladó-domain
+      verifikált legyen (`HUB_MESSAGES_FROM`, alap `notifications@ventureco.app`), majd
+      `ops ventmail:templates:import <workspace> venthub`; (c) API-kulcs a ventHubnak CSAK `messages:send:sso`
+      scope-pal (felület: API-kulcsok), tranzakciós csatornával, lehetőleg IP-allowlisttel; a ventHubban
+      `VENTMAIL_API_URL=https://api.ventmail.app/v1/hub` (a ventHub alapértéke `https://app.ventmail.app/api/v1`,
+      az nem létező útvonal) és `VENTMAIL_API_KEY`; (d) **döntés:** a gomb (action_url) linkje csak
+      `HUB_MESSAGES_LINK_HOSTS` hosztjain (alap `ventureco.app` + aldomainek) jelenik meg — a nem
+      `*.ventureco.app` appok (ventsupport.app, venturl.app, ventmail.app …) linkje ma kimarad; bővíteni
+      vesszős listával lehet; (e) `venture-security` 2. review (PII: cím-feloldás, ventSSO kulcs).
+- [ ] **`/changelog.json` (ventHub feed):** a `resources/changelog/public.json`-t KÉZZEL kell bővíteni minden
+      ügyfélnek szóló kiadásnál (angolul, sima szöveg, belső hivatkozás nélkül) — a `CHANGELOG.md` belső
+      részletei NEM mennek ki. A ventHubban `CHANGELOG_LIVE=true`, ha a feed él (`https://app.ventmail.app/changelog.json`).
 - [ ] **`@venture/sdk`:** (a) `/v1/suppressions` metódusok + az additív `detail` mező (D174, D206) —
       OpenAPI ↔ SDK drift = 0 (golden rule 7); (b) hibakód-unió: `SENDING_RESTRICTED`, `CHANNEL_DISABLED`
       (korábbi tétel), `IDEMPOTENCY_KEY_RESERVED`, `SUPPRESSION_IRREVOCABLE`, `UNKNOWN_SUPPRESSION`.

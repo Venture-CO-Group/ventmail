@@ -1,0 +1,31 @@
+{
+  "prefix": "venthub",
+  "locales": ["hu", "en"],
+  "notes": [
+    "Source: the ventHub repo, docs/integrations/ventmail-notifications-api.md and app/Modules/Notifications/Infrastructure/VentMailEmailDelivery.php. ventHub never sends an address: it calls POST /v1/hub/messages with a ventSSO subject and `template: venthub.notification`; ventMail resolves the address and the language from ventSSO and picks `venthub-notification-<locale>` (hu, en; anything else falls back to en).",
+    "Every variable travels in t:variables (encrypted at rest, wiped after send, never echoed into events, the log API or webhooks). ventMail fills them from the request's `data`: app_name is the display name of `data.app`; title, body and action_label are plain text, HTML-escaped by the renderer; action_url is passed only when it is https on an allowed host (HUB_MESSAGES_LINK_HOSTS), otherwise the button is left out; inbox_url must be on an allowed host or the request is refused (422 LINK_NOT_ALLOWED).",
+    "Transactional channel, no click or open tracking. The text is already redacted by ventHub at ingest (no secrets, file names or message content).",
+    "Import: `ventmail:templates:import <workspace> venthub` into the workspace of the ventHub API key."
+  ],
+  "templates": [
+    {
+      "key": "notification",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "One personal ventHub notification (an app event, an access decision, a security notice) by email, for a person who has email notifications on for that app.",
+      "variables": {
+        "app_name": "string — the app the notification is about (ventPay, ventSSO, …)",
+        "title": "string — the notification title, plain text, up to 200 characters",
+        "body": "string|null — the notification text, plain text, up to 1000 characters; the paragraph is left out when empty",
+        "action_url": "string|null — the app's https link (allowed hosts only); the button is left out without it",
+        "action_label": "string|null — the button label, up to 40 characters; falls back to \"Open in ventHub\"",
+        "inbox_url": "string — the ventHub notification inbox (https://ventureco.app/notifications)"
+      },
+      "required_links": ["inbox_url"],
+      "subject": {
+        "hu": "{{ app_name }}: {{ title }}",
+        "en": "{{ app_name }}: {{ title }}"
+      }
+    }
+  ]
+}

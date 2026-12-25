@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "id": "1.7.0",
+      "version": "1.7.0",
+      "title": "Conditional sections in stored templates",
+      "body": "A stored template sent with template= can now show or hide a section depending on one of your variables: whether it is set, or whether it is an https link. Links marked as not tracked are never rewritten for click tracking.",
+      "kind": "feature",
+      "published_at": "2026-12-25T00:00:00Z"
+    },
+    {
+      "id": "1.6.4",
+      "version": "1.6.4",
+      "title": "Soft-bounce blocks expire",
+      "body": "An address blocked after repeated temporary delivery failures is now blocked for a limited time (7 days by default) instead of for good, and only recent temporary failures count towards the limit.",
+      "kind": "fix",
+      "published_at": "2026-12-17T00:00:00Z"
+    },
+    {
+      "id": "1.6.2",
+      "version": "1.6.2",
+      "title": "Deferred messages always reach a final state",
+      "body": "A message that keeps being deferred is now marked failed after the retry limit, with a failed event for your webhooks, instead of staying deferred. A message held back by an exhausted daily sending limit is retried at the start of the next day.",
+      "kind": "fix",
+      "published_at": "2026-12-11T00:00:00Z"
+    },
+    {
+      "id": "1.6.0",
+      "version": "1.6.0",
+      "title": "Attachments on the Messages API",
+      "body": "POST /v1/messages accepts attachments in the JSON attachments field (file name, content type and base64 content): JPEG, PNG, GIF and WebP, up to 5 MB each and 10 MB per message. The content must match the declared type.",
+      "kind": "feature",
+      "published_at": "2026-11-22T00:00:00Z"
+    },
+    {
+      "id": "1.5.0",
+      "version": "1.5.0",
+      "title": "Failed events for your webhooks",
+      "body": "A new failed event tells your integration when ventMail gave up on a delivery without a hard bounce. Webhook payloads now carry a stable event id, a masked recipient and the bounce type, and an endpoint can choose not to receive the full recipient address.",
+      "kind": "feature",
+      "published_at": "2026-11-19T00:00:00Z"
+    }
+  ]
+}
