@@ -157,6 +157,18 @@ it('leaves the button out when the action link is not https on an allowed host, 
     'backslash' => ['https://evil.example\\@ventureco.app/x'],
     'javascript' => ['javascript:alert(1)'],
     'protocol-relative' => ['//evil.example/x'],
+    'other ventmail host' => ['https://api.ventmail.app/x'],
+]);
+
+it('keeps the button for the apps on their own domains by default', function (string $url): void {
+    hubSend(hubPayload(['data' => ['action_url' => $url]]))->assertStatus(202);
+
+    expect(hubSent()['html'])->toContain('View invoice')->toContain('href="'.$url.'"');
+})->with([
+    'ventsign' => ['https://ventsign.app/envelopes/1'],
+    'venturl' => ['https://venturl.app/links/1'],
+    'ventdocs' => ['https://ventdocs.app/d/1'],
+    'ventmail app' => ['https://app.ventmail.app/inbox'],
 ]);
 
 it('sends without a button when there is no action link', function (): void {

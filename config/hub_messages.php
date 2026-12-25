@@ -44,7 +44,7 @@ return [
      | lehetnek. A ventHub saját linkje (inbox_url) idegen hoszton 422; az app gombja (action_url)
      | idegen hoszton kimarad, a levél a ventHub-linkkel megy.
      */
-    'link_hosts' => $list(env('HUB_MESSAGES_LINK_HOSTS'), 'ventureco.app'),
+    'link_hosts' => $list(env('HUB_MESSAGES_LINK_HOSTS'), 'ventureco.app,ventsign.app,venturl.app,ventdocs.app,app.ventmail.app'),
 
     // Személyenkénti plafon (workspace + alany), óránként: egy elszabadult hívó se árassza el.
     'per_recipient_per_hour' => (int) env('HUB_MESSAGES_PER_RECIPIENT_PER_HOUR', 60),
