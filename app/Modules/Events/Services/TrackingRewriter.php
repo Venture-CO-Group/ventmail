@@ -73,6 +73,13 @@ final class TrackingRewriter
         return (string) preg_replace_callback(
             '/<a\b[^>]*>/i',
             function (array $anchor) use ($workspaceId, $messageUuid, $recipient, $baseUrl, $host): string {
+                // A `data-vm-notrack` jelölésű link érintetlen: egy tokenes, egyszer használható
+                // link (pl. a ventPay kártyafrissítő linkje) maga a hitelesítő adat — a klikk-token
+                // kódolva vinné, a redirect pedig naplózná. A hívó a saját linkjéről dönt.
+                if (preg_match('/\sdata-vm-notrack(?=[\s=>\/])/i', $anchor[0]) === 1) {
+                    return $anchor[0];
+                }
+
                 // Idézőjeles ÉS idézőjel nélküli alak: a kézzel írt HTML és sok sablonmotor
                 // kimenete `<a href=https://…>` formában jön, és az csendben kimaradna a
                 // klikk-statisztikából.

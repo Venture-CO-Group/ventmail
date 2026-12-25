@@ -7,6 +7,8 @@ use App\Modules\Identity\Models\ApiKey;
 use App\Modules\Sending\Drivers\FakeDriver;
 use App\Modules\Sending\Models\Message;
 use App\Modules\StoredTemplates\Models\StoredTemplate;
+use App\Modules\StoredTemplates\Models\StoredTemplateVersion;
+use App\Modules\StoredTemplates\Services\ConditionalContent;
 use App\Modules\Tenancy\Models\Workspace;
 use App\Modules\Tenancy\Services\WorkspaceContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -166,6 +168,48 @@ it('hiányzó változó fallback, nem hiba', function () {
     ])->assertAccepted();
 
     expect(FakeDriver::$sent[0]['bodies']['cimzett@example.test']['html'])->toContain('Szia !');
+});
+
+it('a tárolt sablon változó-feltétele a küldéskor dől el, a html és a text részben is', function () {
+    // A ventPay dunning-levele: a kártyafrissítő gomb CSAK akkor, ha a ventPay https linket küldött.
+    $cta = ConditionalContent::open(['kind' => 'variable', 'field' => 'card_update_url', 'op' => 'is_https_url']);
+    $account = ConditionalContent::open(['kind' => 'variable', 'field' => 'card_update_url', 'op' => 'is_not_https_url']);
+
+    $template = StoredTemplate::create(['name' => 'dunning']);
+    StoredTemplateVersion::create([
+        'stored_template_id' => $template->getKey(), 'version' => 1, 'is_active' => true,
+        'body' => $cta.'<a href="{{ card_update_url }}">Kártya</a>'.ConditionalContent::END.$account.'<p>Fiókod</p>'.ConditionalContent::END,
+        'body_text' => $cta.'Kártya: {{ card_update_url }}'.ConditionalContent::END.$account.'Fiókod'.ConditionalContent::END,
+    ]);
+
+    $this->withHeaders(authHeaders())->postJson('/v1/messages', [
+        'from' => 'no-reply@pelda.hu', 'to' => 'egy@example.test', 'subject' => 'Teendő',
+        'template' => 'dunning', 'v:card_update_url' => 'https://pay.example.test/p/card/tok_placeholder',
+    ])->assertAccepted();
+
+    $this->withHeaders(authHeaders())->postJson('/v1/messages', [
+        'from' => 'no-reply@pelda.hu', 'to' => 'ketto@example.test', 'subject' => 'Teendő',
+        'template' => 'dunning',
+    ])->assertAccepted();
+
+    $with = FakeDriver::$sent[0]['bodies']['egy@example.test'];
+    $without = FakeDriver::$sent[1]['bodies']['ketto@example.test'];
+
+    expect($with['html'])->toBe('<a href="https://pay.example.test/p/card/tok_placeholder">Kártya</a>')
+        ->and($with['text'])->toBe('Kártya: https://pay.example.test/p/card/tok_placeholder')
+        ->and($without['html'])->toBe('<p>Fiókod</p>')
+        ->and($without['text'])->toBe('Fiókod');
+});
+
+it('a /v1 saját html-törzsében a változó-feltétel nem értékelődik ki (D58: jelölő ki, tartalom marad)', function () {
+    $marker = ConditionalContent::open(['kind' => 'variable', 'field' => 'x', 'op' => 'is_set']);
+
+    $this->withHeaders(authHeaders())->postJson('/v1/messages', [
+        'from' => 'no-reply@pelda.hu', 'to' => 'cimzett@example.test', 'subject' => 'Üdv',
+        'html' => '<p>a</p>'.$marker.'<p>b</p>'.ConditionalContent::END,
+    ])->assertAccepted();
+
+    expect(FakeDriver::$sent[0]['bodies']['cimzett@example.test']['html'])->toBe('<p>a</p><p>b</p>');
 });
 
 it('ismeretlen sablonra 400', function () {

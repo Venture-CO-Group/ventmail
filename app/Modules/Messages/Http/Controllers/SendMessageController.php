@@ -86,6 +86,11 @@ final class SendMessageController
             $html = $version->body;
             $text = $version->body_text ?? $text;
 
+            // A törzs a workspace TÁROLT sablonja: a változó-feltételei (`kind: variable`) a
+            // küldéskor kiértékelődnek. A jelölőt csak ez a sor állítja — a `MailgunPayload`
+            // opció-allowlistje zárt, a hívó nem tudja kérni.
+            $options['stored_template'] = true;
+
             // A KÉRÉS TÁRGYA MINDIG NYER. Csak ha nincs, megy a sablonverzió tárgya — a
             // helyőrzők a küldési úton töltődnek (törzsével azonos változókkal), ezért a
             // jelölő: csak a sablonból jövő tárgyat renderelünk, a hívó sajátját nem.

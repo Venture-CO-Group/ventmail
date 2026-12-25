@@ -492,6 +492,8 @@ final class MessageDispatcher
         // A FELTÉTELES BLOKK csak Studio-eredetű (kampány, journey, sablon-teszt) törzsön
         // értékelődik ki; máshol a feltételes rész eltűnik (fail-closed).
         $studio = $message->isStudioOrigin();
+        // A TÁROLT SABLON (`template=`) változó-feltételei: a hívó változójának megléte szerint.
+        $storedTemplate = ! $studio && ($message->options['stored_template'] ?? false) === true;
 
         foreach ($message->recipients as $recipient) {
             $recipient = (string) $recipient;
@@ -503,7 +505,7 @@ final class MessageDispatcher
 
             $recipientHtml = $html === ''
                 ? null
-                : $this->renderer->renderForRecipient($html, $recipient, $recipientVariables, $shared, reserved: $reserved, conditions: $studio);
+                : $this->renderer->renderForRecipient($html, $recipient, $recipientVariables, $shared, reserved: $reserved, conditions: $studio, variableConditions: $storedTemplate);
 
             /*
              | ÜRES RENDERELT TÖRZS SOHA nem megy ki (SB1). Ha a kanonikus törzs nem üres, a
@@ -538,7 +540,7 @@ final class MessageDispatcher
                     ? ['subject' => $this->renderSubject((string) $message->subject, $recipient, $recipientVariables, $shared, $reserved)]
                     : []),
                 'html' => $recipientHtml,
-                'text' => $text === '' ? null : $this->renderer->renderForRecipient($text, $recipient, $recipientVariables, $shared, escape: false, reserved: $reserved, conditions: $studio),
+                'text' => $text === '' ? null : $this->renderer->renderForRecipient($text, $recipient, $recipientVariables, $shared, escape: false, reserved: $reserved, conditions: $studio, variableConditions: $storedTemplate),
                 'mime' => null,
             ];
         }

@@ -5,6 +5,16 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-25 (ventPay kártyafrissítő link a dunning-levélben)
+
+### Added
+- **`card_update_url` a `ventpay.dunning.customer_action_required` sablonban** (ventPay v1.38.0): a ventPay saját, egyszer használható, 72 óráig érvényes kártyafrissítő oldala (`https://pay.ventureco.app/p/card/{token}`). Ha a ventPay https linket küld, a levél mindkét nyelven „Kártya frissítése / Update your card” gombot és ugyanazt a linket szövegként is mutatja, a 72 órás, egyszeri érvényességgel és a fiókos kerülőúttal (ha a link lejárt). Ha nem küld (null: nincs frissíthető előfizetés), vagy az érték nem https URL, a mai, fiókra utaló szöveg marad, link nélkül. Csak a törzsben, a tárgyban soha (a ventPay `subject: null`-t küld, a sablon tárgya megy ki). Manifeszt: `docs/integration/manifests/ventpay.json`.
+- **A tárolt sablon változó-feltétele** (`<!--vm:if:…-->`, `kind: variable`, `is_set` · `is_not_set` · `is_https_url` · `is_not_https_url`): a `template=` úton küldött törzsben egy szakasz a hívó egyetlen, legfelső szintű változójának megléte szerint látszik. Az `is_https_url` csak hoszttal bíró `https://` abszolút URL-t fogad el (nincs `http:`, `javascript:`, protokoll-relatív alak, whitespace, `user@host`). A Studio `field`/`segment` feltétele ezen az úton továbbra sem értékelődik ki (D58: jelölő ki, tartalom marad), a Studio nem kap új feltétel-típust, a `/v1` saját html-törzse és az SMTP változatlan. A hibás változó-feltétel mögötti tartalom rejtve marad (fail-closed). A `stored_template` jelölőt csak a kontroller állítja (a `MailgunPayload` opció-allowlistje zárt), és nincs az idempotencia-lenyomatban.
+- **`data-vm-notrack`**: az ilyen jelölésű `<a>` linket a klikk-követés nem csomagolja be. A kártyafrissítő link maga a hitelesítő adat: a klikk-token nem viheti, a redirect nem naplózhatja. (A tranzakciós csatornán a követés amúgy is alapból ki van kapcsolva; ez az `o:tracking=yes` esetére is véd.)
+
+### Telepítés
+- Migráció és env-változás nincs. Deploy után: `ops ventmail:templates:import venture ventpay` (a `ventpay.dunning.customer_action_required` új verziót kap, a `ventpay.operator_alert` változatlan). Az import a ventPay v1.38.0 előtt és után is biztonságos: `card_update_url` nélkül a levél a mai szöveget mutatja.
+
 ## [1.6.5] — 2026-12-20 (biztonsági függőségfrissítés)
 
 ### Security

@@ -156,6 +156,21 @@ it('a LEIRATKOZÁSI linket nem csomagolja be', function () {
     expect(sentHtml())->toContain('href="https://pelda.hu/unsubscribe/abc"');
 });
 
+it('a `data-vm-notrack` jelölésű linket nem csomagolja be — a hitelesítő linket a nyomkövetés sem látja', function () {
+    // Egy egyszer használható, tokenes link (pl. a ventPay kártyafrissítő linkje) maga a
+    // hitelesítő adat: becsomagolva a klikk-token kódolva vinné, és a redirect naplózná.
+    sendTracked([
+        'html' => '<html><body><a data-vm-notrack href="https://pay.example.test/p/card/tok_placeholder">Kártya</a>'
+            .'<a href="https://ugyfel.example.test/szamla/42" data-vm-notrack="">Számla</a>'
+            .'<a href="https://ugyfel.example.test/masik">Másik</a></body></html>',
+    ]);
+
+    expect(sentHtml())->toContain('href="https://pay.example.test/p/card/tok_placeholder"')
+        ->toContain('href="https://ugyfel.example.test/szamla/42"')
+        ->not->toContain('https://ugyfel.example.test/masik')
+        ->and(substr_count(sentHtml(), '/t/c/'))->toBe(1);
+});
+
 it('a mailto és a horgony érintetlen marad', function () {
     sendTracked([
         'html' => '<html><body><a href="mailto:info@pelda.hu">Írj</a><a href="#lent">Lent</a></body></html>',

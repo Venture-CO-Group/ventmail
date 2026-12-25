@@ -33,12 +33,13 @@ final class TemplateRenderer
     private const TAG = '/'.self::TAG_INNER.'/';
 
     /** @param array<string, mixed> $variables */
-    public function render(string $template, array $variables, bool $escape = true, bool $conditions = false): string
+    public function render(string $template, array $variables, bool $escape = true, bool $conditions = false, bool $variableConditions = false): string
     {
         // A FELTÉTELES TARTALOM a behelyettesítés ELŐTT dől el: egy behelyettesített érték
         // (a plaintext ág nem escape-el) így nem tud feltétel-jelölőt becsempészni. Nem
-        // Studio-eredetű törzsön (`$conditions = false`) csak a jelölő tűnik el (D58).
-        $template = $conditions ? ConditionalContent::apply($template, $variables) : ConditionalContent::unmark($template);
+        // Studio-eredetű törzsön (`$conditions = false`) csak a jelölő tűnik el (D58); a
+        // tárolt sablonon (`$variableConditions`) a változó-feltétel kiértékelődik.
+        $template = self::conditioned($template, $variables, $conditions, $variableConditions);
 
         return self::checked(preg_replace_callback(
             self::TAG,
@@ -49,6 +50,21 @@ final class TemplateRenderer
             },
             $template
         ));
+    }
+
+    /**
+     * A feltételes tartalom kiértékelése: Studio-törzs (`apply`), tárolt sablon
+     * (`applyVariables` — csak a `kind: variable` feltétel), minden más (`unmark`, D58).
+     *
+     * @param  array<string, mixed>  $variables
+     */
+    private static function conditioned(string $template, array $variables, bool $conditions, bool $variableConditions): string
+    {
+        return match (true) {
+            $conditions => ConditionalContent::apply($template, $variables),
+            $variableConditions => ConditionalContent::applyVariables($template, $variables),
+            default => ConditionalContent::unmark($template),
+        };
     }
 
     /**
@@ -84,6 +100,7 @@ final class TemplateRenderer
         bool $escape = true,
         array $reserved = [],
         bool $conditions = false,
+        bool $variableConditions = false,
     ): string {
         // A hívó írja a `recipient-variables` kulcsait, a címzett viszont kisbetűsítve
         // tárolódik: illesztés előtt normalizálunk, különben a nem egyező kulcs ÜRES
@@ -108,7 +125,7 @@ final class TemplateRenderer
         $variables = array_merge($variables, $reserved);
 
         // A FELTÉTELES TARTALOM a behelyettesítés ELŐTT — lásd `render()`.
-        $template = $conditions ? ConditionalContent::apply($template, $variables) : ConditionalContent::unmark($template);
+        $template = self::conditioned($template, $variables, $conditions, $variableConditions);
 
         // EGYETLEN PASS mindkét szintaxisra. Korábban a `%recipient.x%` EREDMÉNYE újra
         // átment a `{{ }}` renderelésen — a `htmlspecialchars` a `{` és a `%` karaktert

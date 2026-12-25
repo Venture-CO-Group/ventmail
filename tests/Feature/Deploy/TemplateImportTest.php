@@ -205,7 +205,12 @@ it('a ventPay ügyfél-értesítése (dunning) pontosan azon a néven kerül be,
         ->and($version->body)->toContain('{{ billing_document_id }}')
         ->and($version->body)->toContain('{{ failure_code ||')
         ->and($version->body_text)->toContain('{{ billing_document_id }}')
-        ->and($version->body_text)->toContain('{{ failure_code ||');
+        ->and($version->body_text)->toContain('{{ failure_code ||')
+        // v1.38.0 (ventPay): a kártyafrissítő link — nyomkövetés nélkül, feltételesen.
+        ->and($version->body)->toContain('href="{{ card_update_url }}" data-vm-notrack')
+        ->and($version->body)->toContain('<!--vm:if:')
+        ->and($version->body_text)->toContain('{{ card_update_url }}')
+        ->and($version->subject)->not->toContain('card_update_url');
 
     // A két ventPay-sablon egymás mellett él; az operátori riasztás nem tűnik el.
     expect(activeBody('ventpay.operator_alert'))->not->toBeNull();

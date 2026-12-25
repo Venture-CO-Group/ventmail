@@ -2,11 +2,11 @@
   "prefix": "ventpay",
   "locales": ["hu"],
   "notes": [
-    "Source: ventPay config/ventpay.php `alerts` (owner decision D3, 2026-10-26; HUMAN-QUEUE #26, #99), app/Modules/Platform/Application/Alerts/SendOperatorAlert.php and app/Modules/Dunning/Domain/DunningCustomerNotice.php. ventPay has no docs/integration/ventmail-templates.json yet; this file is the reference until it does.",
+    "Source: ventPay config/ventpay.php `alerts` (owner decision D3, 2026-10-26; HUMAN-QUEUE #26, #99), app/Modules/Platform/Application/Alerts/SendOperatorAlert.php and app/Modules/Dunning/Domain/DunningCustomerNotice.php. ventPay's own side of the agreement: docs/integration/ventmail-templates.json in the ventpay repo.",
     "ventPay sends every template by its fixed name (`name`), with no locale suffix and no o:channel (= transactional), with its own API key (workspace `venture`). Each template is therefore bilingual: Hungarian first, English below — the set carries a single manifest locale (hu).",
-    "ventPay always sends its own subject (operator alert: `[ventPay] alarm: <name> (<mode>)` / `[ventPay] job failed: ...`; dunning notice: `Action needed on your payment`); the request subject wins, the template subject is only the fallback.",
+    "Operator alert: ventPay sends its own subject (`[ventPay] alarm: <name> (<mode>)` / `[ventPay] job failed: ...`); the request subject wins, the template subject is only the fallback. Dunning notice: ventPay sends no subject (null), the template's subject is used.",
     "Identifiers only, never personal data or a payload: an alert mail is read, forwarded and kept in an inbox.",
-    "The dunning notice goes to a customer: no PSP is named, no card data is shown or asked for, and there is no link (ventPay sends none) — the customer updates the payment method in the app account they pay through. `failure_code` is the PSP-neutral code ventPay hands over (nullable); it is shown as a code, not explained.",
+    "The dunning notice goes to a customer: no PSP is named, and no card data is shown or asked for. From ventPay v1.38.0 it may carry `card_update_url` (ventPay's own single-use, 72-hour card update page): with an https value the body shows an \"Update your card\" button and the same link as text, untracked; without it the customer is pointed to the app account they pay through, as before. `failure_code` is the PSP-neutral code ventPay hands over (nullable); it is shown as a code, not explained.",
     "Import: `ventmail:templates:import venture ventpay`."
   ],
   "templates": [
@@ -38,7 +38,8 @@
       "purpose": "A customer's payment failed or needs their action (dunning): tell them politely, point them to the payment method in their app account, and give the billing document as reference.",
       "variables": {
         "billing_document_id": "string — the ventPay billing document's identifier, shown as the reference",
-        "failure_code": "string|null — the neutral failure code (e.g. card_declined); empty when ventPay has none"
+        "failure_code": "string|null — the neutral failure code (e.g. card_declined); empty when ventPay has none",
+        "card_update_url": "string|null — ventPay's hosted card update link (https://pay.ventureco.app/p/card/{token}, ventPay v1.38.0): single use, valid for 72 hours, a bearer credential. Body only, never the subject; shown as a button only when it is an https URL (`kind: variable` condition), never click-tracked (`data-vm-notrack`). Not sent (null) when the dunning has no subscription to update a card for: the body then keeps the app-account wording"
       },
       "required_links": [],
       "subject": {

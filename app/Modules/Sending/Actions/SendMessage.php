@@ -505,6 +505,9 @@ final class SendMessage
         if (is_string($template = Arr::get($attributes, 'template')) && $template !== '') {
             unset($canonical['html'], $canonical['text'], $canonical['rendered_html']);
             $canonical['template'] = $template;
+            // A `stored_template` jelölő a sablon-névből következik (nem a hívó küldte): a
+            // lenyomatban nincs, így a bevezetése előtt kiadott kulcsok replay-e nem törik el.
+            unset($canonical['options']['stored_template']);
 
             if (($canonical['options']['subject_from_template'] ?? false) === true) {
                 unset($canonical['subject']);
