@@ -12,6 +12,9 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 - **A tárolt sablon változó-feltétele** (`<!--vm:if:…-->`, `kind: variable`, `is_set` · `is_not_set` · `is_https_url` · `is_not_https_url`): a `template=` úton küldött törzsben egy szakasz a hívó egyetlen, legfelső szintű változójának megléte szerint látszik. Az `is_https_url` csak hoszttal bíró `https://` abszolút URL-t fogad el (nincs `http:`, `javascript:`, protokoll-relatív alak, whitespace, `user@host`). A Studio `field`/`segment` feltétele ezen az úton továbbra sem értékelődik ki (D58: jelölő ki, tartalom marad), a Studio nem kap új feltétel-típust, a `/v1` saját html-törzse és az SMTP változatlan. A hibás változó-feltétel mögötti tartalom rejtve marad (fail-closed). A `stored_template` jelölőt csak a kontroller állítja (a `MailgunPayload` opció-allowlistje zárt), és nincs az idempotencia-lenyomatban.
 - **`data-vm-notrack`**: az ilyen jelölésű `<a>` linket a klikk-követés nem csomagolja be. A kártyafrissítő link maga a hitelesítő adat: a klikk-token nem viheti, a redirect nem naplózhatja. (A tranzakciós csatornán a követés amúgy is alapból ki van kapcsolva; ez az `o:tracking=yes` esetére is véd.)
 
+### Security
+- **npm:** `axios` 1.23.0 (a lockfile-ban 1.20.0 volt; magas: GHSA-6746-99mh-37fc, GHSA-26pv-57r2-4g6r) — a CI `npm audit --audit-level=high` kapuja újra zöld.
+
 ### Telepítés
 - Migráció és env-változás nincs. Deploy után: `ops ventmail:templates:import venture ventpay` (a `ventpay.dunning.customer_action_required` új verziót kap, a `ventpay.operator_alert` változatlan). Az import a ventPay v1.38.0 előtt és után is biztonságos: `card_update_url` nélkül a levél a mai szöveget mutatja.
 
