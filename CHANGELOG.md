@@ -14,6 +14,7 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ### Security
 - **npm:** `axios` 1.23.0 (a lockfile-ban 1.20.0 volt; magas: GHSA-6746-99mh-37fc, GHSA-26pv-57r2-4g6r) — a CI `npm audit --audit-level=high` kapuja újra zöld.
+- **PHP:** `league/commonmark` 2.11.4 (közepes: GHSA-3jp3-hwvj-8g9p). **Nyitott:** `openspout/openspout` (magas, PKSA-fzw3-cjhk-3239, XLSX/ODS DoS): a javított 5.16.1+ PHP 8.4-et kér, a mi platformunk 8.3 — a `composer audit` addig piros; az XLSX-olvasás izolált gyerekfolyamatban fut (AS 448 MB, falióra-timeout, D220). Tulajdonosi döntés kell (audit-kivétel vagy PHP 8.4).
 
 ### Telepítés
 - Migráció és env-változás nincs. Deploy után: `ops ventmail:templates:import venture ventpay` (a `ventpay.dunning.customer_action_required` új verziót kap, a `ventpay.operator_alert` változatlan). Az import a ventPay v1.38.0 előtt és után is biztonságos: `card_update_url` nélkül a levél a mai szöveget mutatja.
