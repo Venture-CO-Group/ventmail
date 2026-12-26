@@ -269,3 +269,8 @@ it('az 1.6.5 előtt kiadott sablonos Idempotency-Key replay-e nem kap 409-et', f
 
     expect(Message::query()->count())->toBe(1);
 });
+
+it('a ventPay bizonylatlinkje (document_url) is titkos változó: v:-ként érkezve áthelyeződik', function () {
+    // The public invoice link is a 90-day bearer link, like the card link (ventPay HUMAN-QUEUE #177).
+    expect(config('sending.secret_variables'))->toContain('document_url')->toContain('card_update_url');
+});

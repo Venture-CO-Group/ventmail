@@ -236,5 +236,6 @@ return [
      | után törlődik, sosem visszhangzik). Ha mégis `v:`-ként érkeznek, a fogadás (`SendMessage`)
      | áthelyezi őket a `t:`-be, és az `echoedVariables()` a korábban tárolt sorból sem adja ki.
      */
-    'secret_variables' => ['card_update_url'],
+    // document_url: the ventPay public invoice link (/p/invoice/{token}) — a 90-day bearer link.
+    'secret_variables' => ['card_update_url', 'document_url'],
 ];

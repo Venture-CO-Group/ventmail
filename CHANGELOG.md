@@ -9,6 +9,7 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ### Added
 - **`ventpay.invoice.document_ready` tárolt sablon** (ventPay `DocumentCustomerNotice`, HUMAN-QUEUE #177): a végügyfélnek szól (`customer`, tranzakciós csatorna), két nyelvű (magyar elöl, angol alatta), rövid és semleges: elkészült a dokumentum, gomb a megtekintéséhez / letöltéséhez, a link 90 napig érvényes. Változók: `billing_document_id`, `document_number` (nullable: üresen a sor kimarad, `kind: variable` `is_set` feltétellel), `document_url` (`t:variables`-ben érkezik; csak a törzsben, a tárgyban soha; `data-vm-notrack`, követés nélkül). A tárgy a sablon sajátja (a ventPay `subject: null`-t küld): „Elkészült a dokumentumod / Your document is ready”. Manifeszt: `docs/integration/manifests/ventpay.json`; tesztek: `FamilyTemplateSetsTest`, `TemplateImportTest`.
+- **`document_url` titkos változó** (`sending.secret_variables`): a bizonylatlink 90 napos, hordozó jellegű link, ezért ha `v:`-ként érkezne, a fogadás a `card_update_url`-hez hasonlóan áthelyezi a `t:`-be.
 
 ### Telepítés
 - Migráció és új env nincs. Import a telepítés után: `ventmail:templates:import venture ventpay` (idempotens: a két meglévő ventPay-sablon változatlan marad).
