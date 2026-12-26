@@ -82,7 +82,7 @@ final class VentSsoDirectory implements SsoDirectory
     }
 
     /**
-     * A `data` objektum, `null` a 404-re (nincs ilyen / törölt), kivétel minden másra.
+     * A `data` objektum, `null` a ventSSO saját 404-ére (nincs ilyen / törölt), kivétel minden másra.
      *
      * @return array<string, mixed>|null
      */
@@ -106,7 +106,15 @@ final class VentSsoDirectory implements SsoDirectory
         }
 
         if ($response->status() === 404) {
-            return null;
+            if ($this->isAdminApiNotFound($response, $url)) {
+                return null;
+            }
+
+            // Bármely más 404 (rossz `VENTSSO_ADMIN_API_URL`, proxy/edge, ismeretlen útvonal) a MI
+            // konfigurációnk vagy az út hibája, nem „nincs ilyen ember": átmeneti, a ventHub újrapróbál.
+            Log::warning('hub_messages.directory.unexpected_not_found');
+
+            throw new SsoDirectoryUnavailable('A ventSSO 404-e nem az Admin API „nincs ilyen" válasza.');
         }
 
         $data = $response->successful() ? $response->json('data') : null;
@@ -118,6 +126,31 @@ final class VentSsoDirectory implements SsoDirectory
         }
 
         return $data;
+    }
+
+    /**
+     * A ventSSO Admin API SAJÁT „nincs ilyen" válasza (`docs/integration/admin-api.yaml`):
+     * - `{"error":"not_found"}` — `GET /users/{id}` és a szolgáltatás-végpontok;
+     * - `GET /organizations/{organization}` route-model bindinggal dolgozik, a hiánya a Laravel
+     *   JSON 404-e: `{"message":"No query results for model [App\\Models\\Organization] …"}`.
+     */
+    private function isAdminApiNotFound(Response $response, string $url): bool
+    {
+        $body = $response->json();
+
+        if (! is_array($body)) {
+            return false;
+        }
+
+        if (($body['error'] ?? null) === 'not_found') {
+            return true;
+        }
+
+        $message = $body['message'] ?? null;
+
+        return str_contains($url, '/organizations/')
+            && is_string($message)
+            && str_starts_with($message, 'No query results for model [App\\Models\\Organization]');
     }
 
     private function token(): string

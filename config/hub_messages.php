@@ -7,7 +7,8 @@ declare(strict_types=1);
  |
  | A ventHub e-mail-címet SOHA nem küld és nem tárol: a címzett egy ventSSO alany (`sub`), a címet
  | és a nyelvet a ventMail oldja fel a ventSSO Admin API-ból. A kulcs külön scope-ot kap
- | (`messages:send:sso`), a csatorna mindig `transactional`, a levél a PreSendGate-en megy át.
+ | (`messages:send:sso`, csak az ops CLI adja ki: `ventmail:api-key:issue`), a csatorna mindig
+ | `transactional`, a levél a PreSendGate-en megy át.
  | Szerződés: a ventHub repó `docs/integrations/ventmail-notifications-api.md`-je.
  */
 
@@ -35,7 +36,15 @@ return [
         'timeout' => (int) env('VENTSSO_DIRECTORY_TIMEOUT', 5),
     ],
 
-    // A feladó: a kulcs workspace-ének VERIFIKÁLT domainjén kell lennie (különben DOMAIN_UNVERIFIED).
+    /*
+     | Mely workspace-ek kulcsai küldhetnek ezen a végponton (workspace slugok, vesszővel; élesben
+     | `venture`). A végpont BÁRKINEK ír, akit a ventSSO címtár felold — ügyfél-workspace kulcsa ezért
+     | nem használhatja. Üres lista = senki (fail-closed): 403 WORKSPACE_NOT_ALLOWED, címtár-hívás nélkül.
+     */
+    'workspaces' => $list(env('HUB_MESSAGES_WORKSPACES'), ''),
+
+    // A feladó: a kulcs workspace-ének VERIFIKÁLT domainjén kell lennie — ezt a végpont a címzett
+    // feloldása ELŐTT ellenőrzi (különben 503 SENDER_DOMAIN_UNVERIFIED, címtár-hívás nélkül).
     'from_email' => env('HUB_MESSAGES_FROM', 'notifications@ventureco.app'),
     'from_name' => env('HUB_MESSAGES_FROM_NAME', 'ventHub'),
 

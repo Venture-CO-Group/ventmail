@@ -211,6 +211,21 @@ it('a kiállítható scope-ok pontosan a /v1 kapui, és a visszavont kulcs is l�
         );
 });
 
+it('a messages:send:sso scope önkiszolgálással nem adható ki (csak az ops CLI adja)', function () {
+    $workspace = Workspace::factory()->create();
+    $user = v11User($workspace);
+
+    v11As($user, $workspace)->get('/api-keys')
+        ->assertInertia(fn ($page) => $page
+            ->where('availableScopes', fn ($scopes) => ! collect($scopes)->contains('messages:send:sso')));
+
+    v11As($user, $workspace)->from('/api-keys')
+        ->post('/api-keys', ['name' => 'ventHub', 'scopes' => ['messages:send:sso']])
+        ->assertSessionHasErrors('scopes.0');
+
+    expect(app(WorkspaceContext::class)->runFor($workspace, fn () => ApiKey::query()->count()))->toBe(0);
+});
+
 it('a kulcs visszavonása auditált, és utána nem hitelesít', function () {
     $workspace = Workspace::factory()->create();
     $user = v11User($workspace);

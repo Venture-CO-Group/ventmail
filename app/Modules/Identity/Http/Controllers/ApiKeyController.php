@@ -44,8 +44,10 @@ final class ApiKeyController
         'messages:send', 'templates:read', 'templates:write', 'events:read', 'logs:read',
         'suppressions:read', 'suppressions:write', 'webhooks:write', 'validate:run',
         'routes:write', 'analytics:read', 'journeys:write',
-        // A ventHub értesítő levelei (`POST /v1/hub/messages`): alanyra küld, a címet a ventMail oldja fel.
-        'messages:send:sso',
+        // A `messages:send:sso` (ventHub értesítő levelei, `POST /v1/hub/messages`) SZÁNDÉKOSAN nincs
+        // itt: azzal a kulcs bárkinek írhat, akit a ventSSO címtár felold, ezért önkiszolgálással nem
+        // adható ki. Csak az üzemeltető adja ki: `ventmail:api-key:issue <workspace> <név>
+        // --scope=messages:send:sso`, és a végpont is csak a `HUB_MESSAGES_WORKSPACES` kulcsait fogadja.
     ];
 
     /** Egy kulcs legfeljebb ennyi allowlist-bejegyzést kaphat. */
