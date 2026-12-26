@@ -1,0 +1,15 @@
+{{ app_name }}
+
+{{ title }}
+
+<!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImJvZHkiLCJvcCI6ImlzX3NldCJ9-->{{ body }}
+
+<!--vm:endif--><!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImFjdGlvbl91cmwiLCJvcCI6ImlzX2h0dHBzX3VybCJ9-->{{ action_label || Open in ventHub }}: {{ action_url }}
+
+<!--vm:endif-->See all your notifications in ventHub: {{ inbox_url }}
+
+The links in this message only point to Venture's own pages. We never ask for a password or a code by email.
+
+-- 
+You are receiving this because email notifications are on for this app in ventHub. You can turn them off in your ventHub notification settings. Automatic notice, please do not reply.
+Venture co. group · ventHub

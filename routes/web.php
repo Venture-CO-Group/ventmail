@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ChangelogFeedController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -33,6 +34,10 @@ $stateless = [
 ];
 
 Route::get('/robots.txt', RobotsController::class)->withoutMiddleware($stateless)->name('robots');
+
+// A ventHub kiadási-jegyzet feedje (publikus termék-tartalom): süti nélkül, partnerenként limitelve.
+Route::get('/changelog.json', ChangelogFeedController::class)->withoutMiddleware($stateless)
+    ->middleware('throttle:changelog')->name('changelog');
 
 /*
  | A STATIKUS TERMÉKOLDAL az apex hoston. Az app-útvonal ELŐTT regisztrálódik, hogy a `/`

@@ -247,6 +247,9 @@ class AppServiceProvider extends ServiceProvider
         // adott volna magának, tehát a fék pont a hitelesítetlen úton nem fékezett.
         RateLimiter::for('oidc', fn (Request $request) => Limit::perMinute(20)->by('peer:'.self::peer($request)));
 
+        // A kiadási-jegyzet feed (`/changelog.json`) publikus: a ventHub óránként egyszer olvassa.
+        RateLimiter::for('changelog', fn (Request $request) => Limit::perMinute(30)->by('peer:'.self::peer($request)));
+
         /*
          | B1 · A PUBLIKUS, HITELESÍTÉS NÉLKÜLI VÉGPONTOK.
          |

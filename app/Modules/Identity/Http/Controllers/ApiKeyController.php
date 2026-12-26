@@ -44,6 +44,8 @@ final class ApiKeyController
         'messages:send', 'templates:read', 'templates:write', 'events:read', 'logs:read',
         'suppressions:read', 'suppressions:write', 'webhooks:write', 'validate:run',
         'routes:write', 'analytics:read', 'journeys:write',
+        // A ventHub értesítő levelei (`POST /v1/hub/messages`): alanyra küld, a címet a ventMail oldja fel.
+        'messages:send:sso',
     ];
 
     /** Egy kulcs legfeljebb ennyi allowlist-bejegyzést kaphat. */

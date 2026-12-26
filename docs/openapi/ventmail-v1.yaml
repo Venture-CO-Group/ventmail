@@ -65,6 +65,8 @@ tags:
     description: Tárolt sablonok verziózással
   - name: suppressions
     description: Tiltólista (bounce, panasz, leiratkozás, kézi)
+  - name: hub
+    description: A Venture család belső hívói (ventHub értesítő levelek ventSSO alanynak)
 
 paths:
   /messages:
@@ -180,6 +182,109 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Rejected' }
+
+  /hub/messages:
+    post:
+      tags: [hub]
+      summary: ventHub értesítő levél egy ventSSO alanynak (cím nélkül)
+      description: |
+        A ventHub (a Venture ügyfél-központja) személyes értesítőjét küldi EGY embernek. A hívó
+        **e-mail-címet nem küld**: a címzett egy ventSSO alany (`sub`) és a szervezete; a ventMail
+        a ventSSO Admin API-ból oldja fel a címet és a nyelvet (csak a szervezet AKTÍV tagja,
+        élő fiók, megerősített cím). A levél a tárolt `venthub-notification-<nyelv>` sablonnal
+        (hu, en; más nyelv → en), tranzakciós csatornán, a PreSendGate-en át megy ki,
+        klikk- és megnyitás-követés nélkül.
+
+        **Külön scope:** `messages:send:sso` (a `messages:send` nem elég). **Idempotency-Key
+        kötelező**; ugyanaz a kulcs ugyanazt a választ adja, és nem küld újra.
+
+        **Linkek:** az `inbox_url` és az `action_url` csak https lehet, engedélyezett hoszton
+        (`HUB_MESSAGES_LINK_HOSTS`, alap `ventureco.app` és aldomainjei). Idegen `inbox_url` →
+        `422 LINK_NOT_ALLOWED`; idegen `action_url` → a gomb kimarad, a levél kimegy.
+
+        **A szöveg sima szöveg**, a sablon HTML-escape-eli; a `data` mezői `t:variables`-ként
+        utaznak (eseménybe, napló-API-ba, webhookba nem kerülnek).
+
+        **Újrapróbálás:** 429 és 5xx átmeneti (ugyanazzal a kulccsal újrapróbálható); minden más
+        4xx végleges. Az ismeretlen/nem feloldható címzett MINDEN okra ugyanaz a
+        `422 RECIPIENT_UNRESOLVABLE` — a végpont nem mondja meg, létezik-e valaki.
+      operationId: sendHubMessage
+      security: [{ bearerAuth: [] }, { basicAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [organization, to, template, data]
+              properties:
+                organization: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$', description: 'ventSSO szervezet-azonosító' }
+                to:
+                  type: object
+                  additionalProperties: false
+                  required: [sso_subject]
+                  properties:
+                    sso_subject: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$', description: 'ventSSO `sub`' }
+                template: { type: string, enum: [venthub.notification] }
+                data:
+                  type: object
+                  required: [app, title, inbox_url]
+                  properties:
+                    app: { type: string, pattern: '^[a-z0-9_-]{1,32}$', example: ventpay }
+                    category: { type: [string, 'null'], pattern: '^[a-z0-9_-]{1,32}$', example: billing }
+                    title: { type: string, maxLength: 200 }
+                    body: { type: [string, 'null'], maxLength: 2000 }
+                    action_url: { type: [string, 'null'], maxLength: 2048, format: uri }
+                    action_label: { type: [string, 'null'], maxLength: 80 }
+                    inbox_url: { type: string, maxLength: 2048, format: uri, example: 'https://ventureco.app/notifications' }
+      responses:
+        '202':
+          description: Elfogadva. A válasz a címet nem tartalmazza.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string }
+        '400':
+          description: '`VALIDATION_ERROR` (csak a mezőnevek), `UNKNOWN_TEMPLATE` (nem kínált sablon), Idempotency-Key hiba'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: Hiányzó vagy érvénytelen API-kulcs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: A kulcshoz hiányzik a `messages:send:sso` scope, vagy nem küldhet tranzakciós csatornán
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Az `Idempotency-Key` már MÁS értesítéshez kellett. A második levél NEM ment ki.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: '`RECIPIENT_UNRESOLVABLE`, `LINK_NOT_ALLOWED`, vagy a PreSendGate végleges elutasítása (pl. `SUPPRESSED`)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: '`RATE_LIMITED` (személyenkénti óránkénti plafon, vagy a kapu) / `QUOTA_EXCEEDED` — `Retry-After`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: '`DIRECTORY_UNAVAILABLE` (ventSSO), `UNKNOWN_TEMPLATE` (a `venthub` sablonkészlet nincs importálva), `IN_PROGRESS` vagy átmeneti kapu-ok — `Retry-After`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /templates:
     get:
@@ -1723,4 +1828,8 @@ components:
         - IN_PROGRESS
         # v1.1 · 7. modul: tiltólista.
         - SUPPRESSION_IRREVOCABLE
+        # ventHub értesítő levél (`/hub/messages`).
+        - RECIPIENT_UNRESOLVABLE
+        - DIRECTORY_UNAVAILABLE
+        - LINK_NOT_ALLOWED
         - UNKNOWN_SUPPRESSION
