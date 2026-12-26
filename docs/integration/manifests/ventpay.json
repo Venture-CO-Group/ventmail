@@ -8,6 +8,7 @@
     "Identifiers only, never personal data or a payload: an alert mail is read, forwarded and kept in an inbox.",
     "The dunning notice goes to a customer: no PSP is named, and no card data is shown or asked for. From ventPay v1.38.0 it may carry `card_update_url` (ventPay's own single-use, 72-hour card update page): with an https value the body shows an \"Update your card\" button and the same link as text, untracked; without it the customer is pointed to the app account they pay through, as before. `failure_code` is the PSP-neutral code ventPay hands over (nullable); it is shown as a code, not explained.",
     "Retention (GDPR): the rendered body — with the card update token in it — is not stored by ventMail (it is re-rendered at send, t:variables are wiped after send), but the MTA (Postal, tx pool) keeps the sent message for its own retention period. The token is single use and time-limited, so a retained copy is spent or expired; the Postal retention setting belongs in the retention notes.",
+    "Document ready (ventPay `DocumentCustomerNotice`, M7.7, ADR 0007): the end customer is told their invoice / billing document is ready and gets a button to view or download it. `document_url` is ventPay's public document link, a bearer address valid for 90 days: it travels inside the `t:variables` JSON object (ventPay puts every link variable, i.e. every `*_url` — `card_update_url`, `document_url` — there as a key of that one JSON field, not as separate `t:<name>` fields; encrypted at rest, wiped after send, echoed nowhere). The button and the raw link line are shown only when it is an https URL (`kind: variable` condition `is_https_url`); otherwise a neutral line says the document is at the customer's provider, is shown in the body only (never the subject, ventPay sends `subject: null`, the template's own is used) and is never click-tracked (`data-vm-notrack`). `document_number` is nullable: shown only when set. No PSP is named, no card data, nothing beyond the variables.",
     "Import: `ventmail:templates:import venture ventpay`."
   ],
   "templates": [
@@ -45,6 +46,22 @@
       "required_links": [],
       "subject": {
         "hu": "Teendő a fizetéseddel / Action needed on your payment"
+      }
+    },
+    {
+      "key": "invoice.document_ready",
+      "name": "ventpay.invoice.document_ready",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "A customer's invoice / billing document is ready: tell them neutrally, give a button to view or download it, and say the link is valid for 90 days.",
+      "variables": {
+        "billing_document_id": "string — the ventPay billing document's identifier, shown as the reference",
+        "document_number": "string|null — the document's number (e.g. VEM-2026-1); empty when it has none yet, then the line is left out",
+        "document_url": "string — SENT IN t:variables (encrypted at rest, wiped after send, never echoed into events, the log API or webhooks). ventPay's public document link (https://pay.ventureco.app/p/invoice/{token}): a bearer credential, valid for 90 days. Body only, never the subject; never click-tracked (`data-vm-notrack`). ventPay always sends it inside the `t:variables` JSON object (not as a separate `t:document_url` field). Shown as a button only when it is an https URL (`kind: variable` condition), with a neutral fallback line otherwise. If a sender passes it as v:, ventMail moves it into t: on intake (`sending.secret_variables`)"
+      },
+      "required_links": ["document_url"],
+      "subject": {
+        "hu": "Elkészült a dokumentumod / Your document is ready"
       }
     }
   ]

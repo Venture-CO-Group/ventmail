@@ -216,6 +216,30 @@ it('a ventPay ügyfél-értesítése (dunning) pontosan azon a néven kerül be,
     expect(activeBody('ventpay.operator_alert'))->not->toBeNull();
 });
 
+it('a ventPay dokumentum-értesítése pontosan azon a néven kerül be, amelyen a ventPay küldi', function () {
+    // ventPay DocumentCustomerNotice: `template` = `ventpay.invoice.document_ready`, nyelvi utótag és
+    // tárgy nélkül (a tárgy a sablon sajátja); `v:billing_document_id`, `v:document_number` (null lehet),
+    // `t:variables` JSON-ban a `document_url` (a törzsben, nyomkövetés nélkül).
+    expect(Artisan::call('ventmail:templates:import', ['workspace' => 'venture', 'set' => 'ventpay']))->toBe(0);
+
+    app(WorkspaceContext::class)->set($this->workspace);
+
+    $version = StoredTemplateVersion::query()
+        ->whereHas('template', fn ($q) => $q->where('name', 'ventpay.invoice.document_ready'))
+        ->where('is_active', true)->first();
+
+    expect($version)->not->toBeNull()
+        ->and($version->subject)->toBe('Elkészült a dokumentumod / Your document is ready')
+        ->and($version->body)->toContain('lang="hu"')
+        ->and($version->body)->toContain('lang="en"')
+        ->and($version->body)->toContain('href="{{ document_url }}" data-vm-notrack')
+        ->and($version->body)->toContain('{{ billing_document_id }}')
+        ->and($version->body_text)->toContain('{{ document_url }}');
+
+    expect(activeBody('ventpay.operator_alert'))->not->toBeNull()
+        ->and(activeBody('ventpay.dunning.customer_action_required'))->not->toBeNull();
+});
+
 it('a ventTask öt nyelvfüggetlen sablonja pontosan azon a néven kerül be, amelyen a ventTask küldi', function () {
     // ventTask VentMailMailer: `template` = `venttask_<kind>`, nyelvi utótag nélkül; a szöveg a
     // `t:variables`-ben érkezik a címzett nyelvén, a nyelv a `locale` változó.

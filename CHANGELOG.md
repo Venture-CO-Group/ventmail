@@ -5,6 +5,12 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ## [1.8.1] — 2026-12-26 (ventHub értesítő levelek: biztonsági keményítés)
 
+### Added
+- **`ventpay.invoice.document_ready` tárolt sablon** (ventPay `DocumentCustomerNotice`, HUMAN-QUEUE #177): a végügyfélnek szól (`customer`, tranzakciós csatorna), két nyelvű (magyar elöl, angol alatta), rövid és semleges: elkészült a dokumentum, gomb a megtekintéséhez / letöltéséhez, a link 90 napig érvényes. Változók: `billing_document_id`, `document_number` (nullable: üresen a sor kimarad, `kind: variable` `is_set` feltétellel), `document_url` (`t:variables`-ben érkezik; csak a törzsben, a tárgyban soha; `data-vm-notrack`, követés nélkül). A tárgy a sablon sajátja (a ventPay `subject: null`-t küld): „Elkészült a dokumentumod / Your document is ready”. Manifeszt: `docs/integration/manifests/ventpay.json`; tesztek: `FamilyTemplateSetsTest`, `TemplateImportTest`.
+- **`is_https_url` őr a `document_url`-en**: a gomb és a nyers link sor csak https értéknél jelenik meg (a `ventpay.dunning.customer_action_required` `card_update_url` mintájára, HTML és text); hiányzó vagy nem https érték esetén semleges mondat (hu+en: „A dokumentumot a szolgáltatódnál éred el.” / „You can reach the document at your provider.”), üres vagy nem https `href` soha.
+- **Cross-contract tesztek** (`tests/Feature/Api/VentPayContractTest.php`): pontosan a ventPay alakjában (`template`, `v:*`, `t:variables` JSON objektum) érkező `POST /v1/messages` a két ventPay-sablonra (`document_url`, `card_update_url`): a link a törzsbe (html + text) kerül, és sehol nem visszhangzik. A `RenderVariablesTest` mindkét titkos linkre paraméterezett viselkedés-teszt (`t:` és `v:`→`t:` áthelyezés).
+- **`document_url` titkos változó** (`sending.secret_variables`): a bizonylatlink 90 napos, hordozó jellegű link, ezért ha `v:`-ként érkezne, a fogadás a `card_update_url`-hez hasonlóan áthelyezi a `t:`-be.
+
 ### Security
 - **`POST /v1/hub/messages` keményítése (ventHub értesítő levelek).**
   - **Ügyfél-workspace nem oldhat fel címet (magas).** A `messages:send:sso` scope kikerült az önkiszolgáló kulcskiadásból (API-kulcsok oldal, `POST /api-keys`); csak az üzemeltető adja ki: `ventmail:api-key:issue <workspace> <név> --scope=messages:send:sso`. A végpont csak a `HUB_MESSAGES_WORKSPACES`-ben felsorolt workspace-ek kulcsait fogadja (más → `403 WORKSPACE_NOT_ALLOWED`, címtár-hívás nélkül; üres lista = senki). A feladó (`HUB_MESSAGES_FROM`) domainjének hitelesítését a címtár-hívás ELŐTT ellenőrzi a kapu saját domain-ellenőrzésével (`503 SENDER_DOMAIN_UNVERIFIED`, `Retry-After`) — feloldott cím így nem kerülhet elutasított `Message` sorba.
@@ -16,6 +22,7 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ### Telepítés
 - Migráció nincs. **Új env: `HUB_MESSAGES_WORKSPACES`** (workspace slugok vesszővel; élesben `HUB_MESSAGES_WORKSPACES=venture`). **A deploy ELŐTT be kell állítani**: üresen a végpont minden kérésre `403 WORKSPACE_NOT_ALLOWED`-et ad, és a ventHub a 403-at véglegesnek veszi (eldobja az értesítőt). A már kiadott `messages:send:sso` kulcsok érvényesek maradnak; ha ügyfél-workspace-ben is van ilyen, érdemes visszavonni (`ventmail:api-key:revoke`). A HUB_MESSAGES_LINK_HOSTS alapértéke nem változott.
+- ventPay-sablon: import a telepítés után: `ventmail:templates:import venture ventpay` (idempotens: a két meglévő ventPay-sablon változatlan marad).
 
 ## [1.8.0] — 2026-12-26 (ventHub értesítő levelek)
 
