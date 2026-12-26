@@ -316,7 +316,7 @@ it('shows the dunning failure code neutrally, with a fallback when ventPay sends
 });
 
 it('marks the language of every bilingual ventPay preheader and footer sentence', function (): void {
-    foreach (['ventpay.operator_alert', 'ventpay.dunning.customer_action_required'] as $name) {
+    foreach (['ventpay.operator_alert', 'ventpay.dunning.customer_action_required', 'ventpay.invoice.document_ready'] as $name) {
         $html = familyFile('ventpay', $name, 'html');
 
         // A HU · EN line (outside the lang="hu" / lang="en" cells) carries its language per sentence,
@@ -344,3 +344,82 @@ it('declares the language variable on every template of a language-neutral set',
 
     expect(array_key_exists($localeVariable, $template['variables']))->toBeTrue("{$name}: a `{$localeVariable}` nincs a manifeszt változói között");
 })->with(familyTemplateCases());
+
+/** @return array{0: string, 1: string} the document-ready notice rendered as it is sent: [html, txt] */
+function documentReadyRendered(array $variables): array
+{
+    $renderer = new TemplateRenderer;
+
+    return [
+        $renderer->render(familyFile('ventpay', 'ventpay.invoice.document_ready', 'html'), $variables, variableConditions: true),
+        $renderer->render(familyFile('ventpay', 'ventpay.invoice.document_ready', 'txt'), $variables, escape: false, variableConditions: true),
+    ];
+}
+
+it('ships the ventPay document-ready notice under its fixed name, bilingual, to the customer', function (): void {
+    $cases = familyTemplateCases();
+
+    expect($cases)->toHaveKey('ventpay/ventpay.invoice.document_ready');
+
+    [, , , $template] = $cases['ventpay/ventpay.invoice.document_ready'];
+
+    expect($template['channel'])->toBe('transactional')
+        ->and($template['audience'])->toBe('customer')
+        ->and(array_keys($template['variables']))->toBe(['billing_document_id', 'document_number', 'document_url'])
+        ->and($template['required_links'])->toBe(['document_url'])
+        ->and($template['variables']['document_url'])->toContain('t:variables');
+
+    $html = familyFile('ventpay', 'ventpay.invoice.document_ready', 'html');
+
+    expect(strpos($html, 'lang="hu"'))->toBeLessThan(strpos($html, 'lang="en"'));
+});
+
+it('shows the document button untracked, with the number and the 90 day validity, bilingual', function (): void {
+    $url = 'https://pay.example.test/p/invoice/tok_placeholder_0001';
+    [$html, $txt] = documentReadyRendered(['billing_document_id' => 'doc-1', 'document_number' => 'VEM-2026-1', 'document_url' => $url]);
+
+    expect(substr_count($html, '<a href="'.$url.'" data-vm-notrack'))->toBe(2)
+        ->and($html)->toContain('VEM-2026-1')->toContain('doc-1')
+        ->and($html)->toContain('90 napig érvényes')->toContain('valid for 90 days')
+        ->and($html)->not->toContain('<!--vm:');
+
+    expect($txt)->toContain($url)->toContain('VEM-2026-1')->toContain('90 napig')->toContain('90 days')
+        ->and($txt)->not->toContain('<!--vm:')->not->toContain("\n\n\n");
+
+    expect(preg_match('/utm_|[?&]vm_/i', $html.$txt))->toBe(0);
+});
+
+it('leaves the document number line out when ventPay sends none', function (?string $number): void {
+    [$html, $txt] = documentReadyRendered(['billing_document_id' => 'doc-1', 'document_number' => $number, 'document_url' => 'https://pay.example.test/p/invoice/x']);
+
+    foreach ([$html, $txt] as $body) {
+        expect($body)->toContain('doc-1')->not->toContain('{{')->not->toContain('<!--vm:')
+            ->not->toContain('Dokumentumszám')->not->toContain('Document number');
+    }
+
+    expect($txt)->not->toContain("\n\n\n");
+})->with(['null' => [null], 'empty' => ['']]);
+
+it('keeps the document link and number out of the subject and the title, and the mail free of PSP names and card data', function (): void {
+    $subject = familyFile('ventpay', 'ventpay.invoice.document_ready', 'subject');
+
+    expect($subject)->not->toContain('{{')
+        ->and(preg_match('/<title>[^<]*\{\{/', familyFile('ventpay', 'ventpay.invoice.document_ready', 'html')))->toBe(0);
+
+    foreach (['html', 'txt', 'subject'] as $ext) {
+        $body = familyFile('ventpay', 'ventpay.invoice.document_ready', $ext);
+
+        expect(preg_match('/stripe|paypal|barion|simplepay|adyen|braintree|mollie|klarna/i', $body))->toBe(0, "PSP-név: {$ext}")
+            ->and(preg_match('/\b(?:cvc|cvv|pan|card_number|last4|exp_month|exp_year)\b/i', $body))->toBe(0, "kártyaadat: {$ext}");
+
+        preg_match_all('/href="([^"]*)"/i', $body, $hrefs);
+        expect(array_unique($hrefs[1]))->toBe($ext === 'html' ? ['{{ document_url }}'] : [], "link: {$ext}");
+    }
+});
+
+it('escapes the document link in the html', function (): void {
+    [$html] = documentReadyRendered(['billing_document_id' => 'doc-1', 'document_url' => 'https://pay.example.test/p/invoice/a?x=1&y="><b>']);
+
+    expect($html)->toContain('href="https://pay.example.test/p/invoice/a?x=1&amp;y=&quot;&gt;&lt;b&gt;"')
+        ->and($html)->not->toContain('"><b>');
+});

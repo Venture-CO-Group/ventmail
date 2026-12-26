@@ -1,0 +1,28 @@
+Elkészült a dokumentumod
+
+A dokumentumod elkészült. Az alábbi linken megtekintheted vagy letöltheted.
+
+Dokumentum megtekintése: {{ document_url }}
+
+A link 90 napig érvényes.
+
+Hivatkozás: {{ billing_document_id }}
+<!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImRvY3VtZW50X251bWJlciIsIm9wIjoiaXNfc2V0In0=-->Dokumentumszám: {{ document_number }}
+<!--vm:endif-->
+---
+
+Your document is ready
+
+Your document is ready. You can view or download it with the link below.
+
+View document: {{ document_url }}
+
+The link is valid for 90 days.
+
+Reference: {{ billing_document_id }}
+<!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImRvY3VtZW50X251bWJlciIsIm9wIjoiaXNfc2V0In0=-->Document number: {{ document_number }}
+<!--vm:endif-->
+-- 
+Azért kaptad ezt a levelet, mert egy szolgáltatásnál, amely a ventPay-en keresztül számláz, ez a cím van megadva számlázási címként. Automatikus értesítés, kérjük, ne válaszolj rá.
+You are receiving this because this address is the billing contact of a service that bills through ventPay. Automatic notice, please do not reply.
+Venture co. group · ventPay
