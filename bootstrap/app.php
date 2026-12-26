@@ -25,6 +25,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -38,7 +39,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // tenant-tagság gazdája a ventMail — egy OIDC-token önmagában nem mondja meg,
         // melyik workspace-hez tartozik a felhasználó.
         channels: __DIR__.'/../routes/channels.php',
-        health: '/up',
+        // `/up` és `/health` a közös health-formátumban, a `web` csoporton kívül (süti nélkül).
+        then: function (): void {
+            Route::group([], base_path('routes/health.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // A törzs-plafon a LEGELSŐ: a törzs feldolgozása (és bármi más) előtt dönt.
