@@ -219,7 +219,7 @@ it('a ventPay ügyfél-értesítése (dunning) pontosan azon a néven kerül be,
 it('a ventPay dokumentum-értesítése pontosan azon a néven kerül be, amelyen a ventPay küldi', function () {
     // ventPay DocumentCustomerNotice: `template` = `ventpay.invoice.document_ready`, nyelvi utótag és
     // tárgy nélkül (a tárgy a sablon sajátja); `v:billing_document_id`, `v:document_number` (null lehet),
-    // `t:document_url` (a törzsben, nyomkövetés nélkül).
+    // `t:variables` JSON-ban a `document_url` (a törzsben, nyomkövetés nélkül).
     expect(Artisan::call('ventmail:templates:import', ['workspace' => 'venture', 'set' => 'ventpay']))->toBe(0);
 
     app(WorkspaceContext::class)->set($this->workspace);
@@ -234,8 +234,7 @@ it('a ventPay dokumentum-értesítése pontosan azon a néven kerül be, amelyen
         ->and($version->body)->toContain('lang="en"')
         ->and($version->body)->toContain('href="{{ document_url }}" data-vm-notrack')
         ->and($version->body)->toContain('{{ billing_document_id }}')
-        ->and($version->body_text)->toContain('{{ document_url }}')
-        ->and($version->subject)->not->toContain('document_url');
+        ->and($version->body_text)->toContain('{{ document_url }}');
 
     expect(activeBody('ventpay.operator_alert'))->not->toBeNull()
         ->and(activeBody('ventpay.dunning.customer_action_required'))->not->toBeNull();

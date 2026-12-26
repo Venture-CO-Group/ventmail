@@ -167,55 +167,71 @@ it('a lenyomatokból (kérés, törzs) egy rövid kód sem fejthető vissza kulc
  */
 
 const CARD_LINK = 'https://pay.example.test/p/card/tok_placeholder_card_0001';
+const DOCUMENT_LINK = 'https://pay.example.test/p/invoice/tok_placeholder_doc_0001';
 
 function cardTemplate(): void
 {
+    linkTemplate('card_update_url');
+}
+
+/** A template with one secret link placeholder (`card_update_url` or `document_url`). */
+function linkTemplate(string $variable): void
+{
     test()->withHeaders(rvHeaders())->postJson('/v1/templates', [
-        'name' => 'card-update', 'template' => '<p><a href="{{ card_update_url }}">Kártya</a> {{ ref }}</p>',
+        'name' => 'card-update', 'template' => '<p><a href="{{ '.$variable.' }}">Link</a> {{ ref }}</p>',
     ])->assertCreated();
 }
 
+/** @return array<string, array{0: string, 1: string, 2: string}> [variable, link, token fragment] */
+function secretLinkCases(): array
+{
+    return [
+        'card_update_url' => ['card_update_url', CARD_LINK, 'tok_placeholder_card'],
+        'document_url' => ['document_url', DOCUMENT_LINK, 'tok_placeholder_doc'],
+    ];
+}
+
 /** Minden hely, ahol egy `v:` változó visszhangzana: sor, események, webhook-payload, napló-API. */
-function expectCardLinkNowhere(): void
+function expectCardLinkNowhere(string $token = 'tok_placeholder_card'): void
 {
     $message = Message::query()->latest('id')->firstOrFail();
 
-    expect(json_encode($message->variables))->not->toContain('tok_placeholder_card')
-        ->and(json_encode($message->echoedVariables()))->not->toContain('tok_placeholder_card')
+    expect(json_encode($message->variables))->not->toContain($token)
+        ->and(json_encode($message->echoedVariables()))->not->toContain($token)
         ->and(DB::table('messages')->where('id', $message->id)->value('render_variables'))->toBeNull();
 
     $events = MessageEvent::query()->get();
     expect($events)->not->toBeEmpty();
 
     foreach ($events as $event) {
-        expect(json_encode($event->toArray()))->not->toContain('tok_placeholder_card')
-            ->and(json_encode(WebhookDispatcher::payload($event)))->not->toContain('tok_placeholder_card');
+        expect(json_encode($event->toArray()))->not->toContain($token)
+            ->and(json_encode(WebhookDispatcher::payload($event)))->not->toContain($token);
     }
 
-    test()->withHeaders(rvHeaders())->getJson('/v1/events')->assertOk()->assertDontSee('tok_placeholder_card');
+    test()->withHeaders(rvHeaders())->getJson('/v1/events')->assertOk()->assertDontSee($token);
 }
 
-it('a card_update_url t:variables-ben kirenderelődik, és sehol nem visszhangzik', function () {
-    cardTemplate();
+it('a titkos link (card_update_url, document_url) t:variables-ben kirenderelődik, és sehol nem visszhangzik', function (string $variable, string $link, string $token) {
+    linkTemplate($variable);
 
-    rvSend(['template' => 'card-update', 'v:ref' => 'doc-1', 't:variables' => json_encode(['card_update_url' => CARD_LINK])])->assertAccepted();
+    rvSend(['template' => 'card-update', 'v:ref' => 'doc-1', 't:variables' => json_encode([$variable => $link])])->assertAccepted();
 
-    expect(FakeDriver::$sent[0]['bodies']['cimzett@example.test']['html'])->toContain(CARD_LINK);
-    expectCardLinkNowhere();
-});
+    expect(FakeDriver::$sent[0]['bodies']['cimzett@example.test']['html'])->toContain($link);
+    expectCardLinkNowhere($token);
+})->with(secretLinkCases());
 
-it('a v:-ként érkező card_update_url a fogadáskor t:-be kerül: kirenderelődik, de sehol nem visszhangzik', function () {
-    cardTemplate();
+it('a v:-ként érkező titkos link (card_update_url, document_url) a fogadáskor t:-be kerül: kirenderelődik, de sehol nem visszhangzik', function (string $variable, string $link, string $token) {
+    linkTemplate($variable);
 
-    $response = rvSend(['template' => 'card-update', 'v:ref' => 'doc-1', 'v:card_update_url' => CARD_LINK, 't:variables' => null])->assertAccepted();
+    $response = rvSend(['template' => 'card-update', 'v:ref' => 'doc-1', 'v:'.$variable => $link, 't:variables' => null])->assertAccepted();
 
-    expect($response->getContent())->not->toContain('tok_placeholder_card')
-        ->and(FakeDriver::$sent[0]['bodies']['cimzett@example.test']['html'])->toContain(CARD_LINK)
+    expect($response->getContent())->not->toContain($token)
+        ->and(FakeDriver::$sent[0]['bodies']['cimzett@example.test']['html'])->toContain($link)
         // A nem titkos `v:` változó változatlanul visszhangzik (Mailgun-paritás).
         ->and(Message::query()->firstOrFail()->variables)->toMatchArray(['ref' => 'doc-1']);
 
-    expectCardLinkNowhere();
-});
+    expectCardLinkNowhere($token);
+})->with(secretLinkCases());
 
 it('ütemezett levélnél a v:-ként érkező titkos változó is csak titkosítva vár', function () {
     cardTemplate();
@@ -268,9 +284,4 @@ it('az 1.6.5 előtt kiadott sablonos Idempotency-Key replay-e nem kap 409-et', f
     ])->assertAccepted();
 
     expect(Message::query()->count())->toBe(1);
-});
-
-it('a ventPay bizonylatlinkje (document_url) is titkos változó: v:-ként érkezve áthelyeződik', function () {
-    // The public invoice link is a 90-day bearer link, like the card link (ventPay HUMAN-QUEUE #177).
-    expect(config('sending.secret_variables'))->toContain('document_url')->toContain('card_update_url');
 });

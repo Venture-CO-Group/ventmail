@@ -423,3 +423,20 @@ it('escapes the document link in the html', function (): void {
     expect($html)->toContain('href="https://pay.example.test/p/invoice/a?x=1&amp;y=&quot;&gt;&lt;b&gt;"')
         ->and($html)->not->toContain('"><b>');
 });
+
+it('shows neither button nor link when ventPay sends no https document_url', function (mixed $url): void {
+    [$html, $txt] = documentReadyRendered(['billing_document_id' => 'doc-1', 'document_number' => 'VEM-2026-1', 'document_url' => $url]);
+
+    expect($html)->not->toContain('<a href=')->not->toContain('href=""')->not->toContain('{{')->not->toContain('<!--vm:')
+        ->and($html)->toContain('A dokumentumot a szolgáltatódnál éred el.')->toContain('You can reach the document at your provider.')
+        ->and($html)->toContain('doc-1')->toContain('VEM-2026-1');
+
+    expect($txt)->not->toContain('{{')->not->toContain('<!--vm:')->not->toContain('http')->not->toContain('Dokumentum megtekintése')->not->toContain('View document')
+        ->and($txt)->toContain('A dokumentumot a szolgáltatódnál éred el.')->toContain('You can reach the document at your provider.')
+        ->and($txt)->not->toContain("\n\n\n");
+})->with([
+    'missing' => [null],
+    'empty' => [''],
+    'http' => ['http://pay.example.test/p/invoice/x'],
+    'javascript' => ['javascript:alert(1)'],
+]);

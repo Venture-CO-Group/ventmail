@@ -1,10 +1,10 @@
 Elkészült a dokumentumod
 
-A dokumentumod elkészült. Az alábbi linken megtekintheted vagy letöltheted.
+<!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImRvY3VtZW50X3VybCIsIm9wIjoiaXNfaHR0cHNfdXJsIn0=-->A dokumentumod elkészült. Az alábbi linken megtekintheted vagy letöltheted.
 
 Dokumentum megtekintése: {{ document_url }}
 
-A link 90 napig érvényes.
+A link 90 napig érvényes.<!--vm:endif--><!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImRvY3VtZW50X3VybCIsIm9wIjoiaXNfbm90X2h0dHBzX3VybCJ9-->A dokumentumot a szolgáltatódnál éred el.<!--vm:endif-->
 
 Hivatkozás: {{ billing_document_id }}
 <!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImRvY3VtZW50X251bWJlciIsIm9wIjoiaXNfc2V0In0=-->Dokumentumszám: {{ document_number }}
@@ -13,11 +13,11 @@ Hivatkozás: {{ billing_document_id }}
 
 Your document is ready
 
-Your document is ready. You can view or download it with the link below.
+<!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImRvY3VtZW50X3VybCIsIm9wIjoiaXNfaHR0cHNfdXJsIn0=-->Your document is ready. You can view or download it with the link below.
 
 View document: {{ document_url }}
 
-The link is valid for 90 days.
+The link is valid for 90 days.<!--vm:endif--><!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImRvY3VtZW50X3VybCIsIm9wIjoiaXNfbm90X2h0dHBzX3VybCJ9-->You can reach the document at your provider.<!--vm:endif-->
 
 Reference: {{ billing_document_id }}
 <!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImRvY3VtZW50X251bWJlciIsIm9wIjoiaXNfc2V0In0=-->Document number: {{ document_number }}
