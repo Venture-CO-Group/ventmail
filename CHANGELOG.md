@@ -3,7 +3,7 @@
 Formátum: [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/). Verziózás: a kiadás tagje `vMAJOR.MINOR.PATCH`.
 A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
-## [Unreleased]
+## [1.8.1] — 2026-12-26 (ventHub értesítő levelek: biztonsági keményítés)
 
 ### Security
 - **`POST /v1/hub/messages` keményítése (ventHub értesítő levelek).**
