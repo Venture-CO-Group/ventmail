@@ -100,6 +100,42 @@ it('is unavailable (retryable) when ventSSO fails', function (int $status): void
     app(VentSsoDirectory::class)->resolve('7', '42');
 })->with([500, 502, 503, 429, 401, 403])->throws(SsoDirectoryUnavailable::class);
 
+it('treats a 404 as "not found" only in the ventSSO Admin API\'s own shape', function (string $path, mixed $body): void {
+    Http::fake([
+        DIR_TOKEN => Http::response(['access_token' => 'tok-1', 'expires_in' => 3600]),
+        DIR_API.'/organizations/7' => $path === 'organizations'
+            ? Http::response($body, 404)
+            : Http::response(['data' => ['id' => '7', 'members' => [['user_id' => '42', 'role' => 'member', 'status' => 'active']]]]),
+        DIR_API.'/users/42' => Http::response($body, 404),
+    ]);
+
+    expect(app(VentSsoDirectory::class)->resolve('7', '42'))->toBeNull();
+})->with([
+    // UsersController / service endpoints: `{"error":"not_found"}`
+    'user: error not_found' => ['users', ['error' => 'not_found']],
+    'organization: error not_found' => ['organizations', ['error' => 'not_found']],
+    // GET /organizations/{organization}: a route-model binding miss, Laravel's JSON 404
+    'organization: route-binding miss' => ['organizations', ['message' => 'No query results for model [App\\Models\\Organization] 7']],
+]);
+
+it('is unavailable on a 404 that is not the ventSSO Admin API\'s (wrong URL, proxy, edge)', function (string $path, mixed $body): void {
+    Http::fake([
+        DIR_TOKEN => Http::response(['access_token' => 'tok-1', 'expires_in' => 3600]),
+        DIR_API.'/organizations/7' => $path === 'organizations'
+            ? Http::response($body, 404)
+            : Http::response(['data' => ['id' => '7', 'members' => [['user_id' => '42', 'role' => 'member', 'status' => 'active']]]]),
+        DIR_API.'/users/42' => Http::response($body, 404),
+    ]);
+
+    app(VentSsoDirectory::class)->resolve('7', '42');
+})->with([
+    'html page' => ['organizations', '<html><body>404 Not Found</body></html>'],
+    'empty body' => ['organizations', ''],
+    'plain Laravel 404 (unknown route)' => ['organizations', ['message' => 'Not Found']],
+    'other error code' => ['users', ['error' => 'route_not_found']],
+    'user: route-binding text' => ['users', ['message' => 'No query results for model [App\\Models\\User] 42']],
+])->throws(SsoDirectoryUnavailable::class);
+
 it('is unavailable when the token cannot be had or the configuration is missing', function (): void {
     Http::fake([DIR_TOKEN => Http::response(['error' => 'invalid_client'], 401)]);
 
