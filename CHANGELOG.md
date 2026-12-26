@@ -12,6 +12,7 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
   - **Csatorna-kényszer (alacsony).** A kulcsnak a `transactional` csatornára kell jogot adnia (különben `403 CHANNEL_NOT_ALLOWED`) — egy csak marketingre kiadott kulcs `o:channel=marketing`-gel sem küldhet.
   - **ventSSO 404 (alacsony).** Csak a ventSSO Admin API saját „nincs ilyen" válasza (`{"error":"not_found"}`, illetve a szervezet route-binding 404-e) jelent ismeretlen alanyt; minden más 404 (rossz URL, proxy) `503 DIRECTORY_UNAVAILABLE`.
   - **Atomi keret (alacsony).** A személyenkénti keret foglalása atomi (növelés, majd ellenőrzés) a küldés előtt; a visszajátszás, a címtár-kiesés és az átmeneti elutasítás visszaadja a foglalást.
+- **PHP:** `nesbot/carbon` 3.17.0 (3.16.0 volt; közepes: PKSA-b3p7-s4gx-q5h5, alacsony: PKSA-nd2j-dhbc-377c).
 
 ### Telepítés
 - Migráció nincs. **Új env: `HUB_MESSAGES_WORKSPACES`** (workspace slugok vesszővel; élesben `HUB_MESSAGES_WORKSPACES=venture`). **A deploy ELŐTT be kell állítani**: üresen a végpont minden kérésre `403 WORKSPACE_NOT_ALLOWED`-et ad, és a ventHub a 403-at véglegesnek veszi (eldobja az értesítőt). A már kiadott `messages:send:sso` kulcsok érvényesek maradnak; ha ügyfél-workspace-ben is van ilyen, érdemes visszavonni (`ventmail:api-key:revoke`). A HUB_MESSAGES_LINK_HOSTS alapértéke nem változott.
