@@ -75,7 +75,31 @@ final class ClusterHealth
             throw new AuthorizationException('A cluster-health platform-admin jogosultságot igényel.');
         }
 
-        $components = [
+        $components = $this->components();
+
+        return ['status' => $this->overall($components), 'components' => $components];
+    }
+
+    /**
+     * CSAK AZ ÁLLAPOTOK, komponensenként — a nyilvános `/health` forrása.
+     *
+     * Kapu nélkül, mert a `detail` (késleltetés, sor-mélység, host:port, kivétel-osztály)
+     * NEM megy ki: az a topológia, amit a `report()` kapuja véd. Az állapot-szó önmagában
+     * az, amit bármely health-végpont kimond.
+     *
+     * @return array<string, string> komponens => HEALTHY|DEGRADED|DOWN|UNKNOWN|DISABLED
+     */
+    public function statuses(): array
+    {
+        return array_map(static fn (array $component): string => $component['status'], $this->components());
+    }
+
+    /**
+     * @return array<string, array{status: string, detail: ?string}>
+     */
+    private function components(): array
+    {
+        return [
             'database' => $this->check(fn (): array => $this->database()),
             'redis' => $this->check(fn (): array => $this->redis()),
             'queue' => $this->check(fn (): array => $this->queue()),
@@ -86,8 +110,6 @@ final class ClusterHealth
             'inbound_mx' => $this->check(fn (): array => $this->inboundMx()),
             'ip_pool' => $this->check(fn (): array => $this->ipPool()),
         ];
-
-        return ['status' => $this->overall($components), 'components' => $components];
     }
 
     /**
