@@ -3,7 +3,7 @@
 Formátum: [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/). Verziózás: a kiadás tagje `vMAJOR.MINOR.PATCH`.
 A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
-## [Unreleased]
+## [1.9.0] — 2026-12-26 (közös health-formátum)
 
 ### Added
 - **`GET /health` — a Venture-család közös health-formátuma** (`application/health+json`, a ventHub olvassa): `status` `pass`/`warn`/`fail`, `version` (a kiadás címkéje; `dev` képnél `null`) és komponensenként egy bejegyzés a `checks` alatt — `database`, `cache` (Redis), `queue` (Horizon + tranzakciós sor-mélység), `sending` (a küldő driver), és csak ha használatban van: `search` (Meilisearch), `inbound` (MX-fogadó). `fail` → HTTP 503, `pass`/`warn` → 200. A forrás a SuperAdmin `ClusterHealth` (86. kritérium), de CSAK az állapot-szó megy ki: se késleltetés, se sor-mélység, se host, se kivétel. `unknown` → `warn` (a nem tudás nem kiesés), kivéve az adatbázist és a Redist, amelyek próbája csak elérhetetlenségnél dob. Az IP-pool nem kerül ki (üzemeltetési topológia, a riport kapuja védi). Az ítélet 10 s-ig gyorsítótárazott; hitelesítés, munkamenet, süti nincs; az apex (landing) hoston nem él.
