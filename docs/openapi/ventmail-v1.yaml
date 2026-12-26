@@ -195,8 +195,12 @@ paths:
         (hu, en; más nyelv → en), tranzakciós csatornán, a PreSendGate-en át megy ki,
         klikk- és megnyitás-követés nélkül.
 
-        **Külön scope:** `messages:send:sso` (a `messages:send` nem elég). **Idempotency-Key
-        kötelező**; ugyanaz a kulcs ugyanazt a választ adja, és nem küld újra.
+        **Külön scope:** `messages:send:sso` (a `messages:send` nem elég). A scope-ot csak az
+        üzemeltető adja ki (önkiszolgálással nem kérhető), és a végpont csak a
+        `HUB_MESSAGES_WORKSPACES`-ben felsorolt workspace-ek kulcsait fogadja (más → `403
+        WORKSPACE_NOT_ALLOWED`). A kulcsnak a `transactional` csatornára kell jogot adnia.
+        **Idempotency-Key kötelező**; ugyanaz a kulcs ugyanazt a választ adja, és nem küld újra —
+        a visszajátszás és az ütközés (409) a címzett feloldása ELŐTT dől el.
 
         **Linkek:** az `inbox_url` és az `action_url` csak https lehet, engedélyezett hoszton
         (`HUB_MESSAGES_LINK_HOSTS`, alap `ventureco.app` és aldomainjei). Idegen `inbox_url` →
@@ -207,7 +211,9 @@ paths:
 
         **Újrapróbálás:** 429 és 5xx átmeneti (ugyanazzal a kulccsal újrapróbálható); minden más
         4xx végleges. Az ismeretlen/nem feloldható címzett MINDEN okra ugyanaz a
-        `422 RECIPIENT_UNRESOLVABLE` — a végpont nem mondja meg, létezik-e valaki.
+        `422 RECIPIENT_UNRESOLVABLE` — a PreSendGate címzett-függő végleges elutasítása is
+        (pl. tiltólistás vagy kockázatos cím) —, a végpont nem mondja meg, létezik-e valaki. A
+        személyenkénti óránkénti keret minden alanyra (az ismeretlenre is) ugyanúgy fogy.
       operationId: sendHubMessage
       security: [{ bearerAuth: [] }, { basicAuth: [] }]
       parameters:
@@ -261,7 +267,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '403':
-          description: A kulcshoz hiányzik a `messages:send:sso` scope, vagy nem küldhet tranzakciós csatornán
+          description: '`INSUFFICIENT_SCOPE` (nincs `messages:send:sso`), `WORKSPACE_NOT_ALLOWED` (a kulcs workspace-e nincs a `HUB_MESSAGES_WORKSPACES`-ben), `CHANNEL_NOT_ALLOWED` (a kulcs nem küldhet tranzakciós csatornán)'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -271,7 +277,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '422':
-          description: '`RECIPIENT_UNRESOLVABLE`, `LINK_NOT_ALLOWED`, vagy a PreSendGate végleges elutasítása (pl. `SUPPRESSED`)'
+          description: '`RECIPIENT_UNRESOLVABLE` (a PreSendGate címzett-függő végleges elutasítása is ez), `LINK_NOT_ALLOWED`'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -281,7 +287,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '503':
-          description: '`DIRECTORY_UNAVAILABLE` (ventSSO), `UNKNOWN_TEMPLATE` (a `venthub` sablonkészlet nincs importálva), `IN_PROGRESS` vagy átmeneti kapu-ok — `Retry-After`'
+          description: '`DIRECTORY_UNAVAILABLE` (ventSSO), `UNKNOWN_TEMPLATE` (a `venthub` sablonkészlet nincs importálva), `SENDER_DOMAIN_UNVERIFIED` (a `HUB_MESSAGES_FROM` domainje nincs hitelesítve a workspace-ben), `IN_PROGRESS` vagy átmeneti kapu-ok — `Retry-After`'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -1832,4 +1838,6 @@ components:
         - RECIPIENT_UNRESOLVABLE
         - DIRECTORY_UNAVAILABLE
         - LINK_NOT_ALLOWED
+        - WORKSPACE_NOT_ALLOWED
+        - SENDER_DOMAIN_UNVERIFIED
         - UNKNOWN_SUPPRESSION

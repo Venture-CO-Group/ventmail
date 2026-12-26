@@ -167,8 +167,10 @@
       `VENTSSO_ADMIN_API_URL=https://sso.ventureco.app/api/admin/v1`, `VENTSSO_DIRECTORY_CLIENT_ID/SECRET`;
       (b) a ventHub kulcsát kiállító workspace-ben (pl. `venture`) a `ventureco.app` feladó-domain
       verifikált legyen (`HUB_MESSAGES_FROM`, alap `notifications@ventureco.app`), majd
-      `ops ventmail:templates:import <workspace> venthub`; (c) API-kulcs a ventHubnak CSAK `messages:send:sso`
-      scope-pal (felület: API-kulcsok), tranzakciós csatornával, lehetőleg IP-allowlisttel; a ventHubban
+      `ops ventmail:templates:import <workspace> venthub`, és `HUB_MESSAGES_WORKSPACES=venture` (1.8.1 óta
+      kötelező: üresen a végpont 403-at ad); (c) API-kulcs a ventHubnak CSAK `messages:send:sso`
+      scope-pal (1.8.1 óta CSAK CLI: `ops ventmail:api-key:issue venture venthub --scope=messages:send:sso`,
+      a felület nem kínálja), tranzakciós csatornával, lehetőleg IP-allowlisttel; a ventHubban
       `VENTMAIL_API_URL=https://api.ventmail.app/v1/hub` (a ventHub alapértéke `https://app.ventmail.app/api/v1`,
       az nem létező útvonal) és `VENTMAIL_API_KEY`; (d) **döntés:** a gomb (action_url) linkje csak
       `HUB_MESSAGES_LINK_HOSTS` hosztjain (alap `ventureco.app` + aldomainek) jelenik meg — a nem
