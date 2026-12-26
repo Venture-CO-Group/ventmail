@@ -339,17 +339,8 @@ it('fails closed when no workspace is listed', function (): void {
 });
 
 it('reads the workspace list from a comma-separated env value', function (): void {
-    putenv('HUB_MESSAGES_WORKSPACES= Venture , other-ws ,');
-
-    try {
-        $config = require config_path('hub_messages.php');
-    } finally {
-        putenv('HUB_MESSAGES_WORKSPACES');
-    }
-
-    expect($config['workspaces'])->toBe(['venture', 'other-ws']);
-
-    expect((require config_path('hub_messages.php'))['workspaces'])->toBe([]);
+    expect(configFileWith('hub_messages', ['HUB_MESSAGES_WORKSPACES' => ' Venture , other-ws ,'])['workspaces'])->toBe(['venture', 'other-ws'])
+        ->and(configFileWith('hub_messages', ['HUB_MESSAGES_WORKSPACES' => null])['workspaces'])->toBe([]);
 });
 
 it('answers a 503 configuration error before resolving when the sender domain is not verified in the workspace', function (?string $status): void {
