@@ -1,0 +1,125 @@
+{
+  "prefix": "ventsupport",
+  "locales": [
+    "en"
+  ],
+  "locale_variable": "locale",
+  "notes": [
+    "Source: ventSupport docs/integration/ventmail-templates.json; the request is built by Notifications VentmailMailer. Design: Figma 'Venture Apps — Unified UI v2', 227:2674 (light paper palette in every client).",
+    "Language-neutral layout: ventSupport translates every text into the recipient's language and sends it in `t:variables`; the template only arranges it.",
+    "Every variable is plain text and HTML-escaped. All of them travel in `t:variables`: a reply is personal data and the survey link is a credential.",
+    "Import: `ventmail:templates:import venture ventsupport`."
+  ],
+  "templates": [
+    {
+      "key": "received",
+      "name": "ventsupport.received",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "A ticket was opened: its number, the requester's own summary and, when an SLA applies, the first response target.",
+      "variables": {
+        "subject": "string — the subject line, `[VS-1042] …`; also sent as the request subject",
+        "sender": "string — the project's support name (ventCookie Support)",
+        "ticket_key": "string — VS-1042",
+        "heading": "string — the heading",
+        "body": "string — plain text, line breaks kept",
+        "cta_label": "string|null — the button text",
+        "cta_url": "string|null — https link (Help Center or survey); without it the button is left out. Sent in t:variables only",
+        "footer": "string — why the recipient gets this mail, and whether they can answer it",
+        "locale": "string — en|hu|de|fr|it|es|ru, the recipient's language (lang attribute)"
+      },
+      "required_links": [],
+      "subject": {
+        "en": "{{ subject }}"
+      }
+    },
+    {
+      "key": "reply",
+      "name": "ventsupport.reply",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "An agent answered in public. `body` is the public reply (in the requester's language when it was translated), never an internal note.",
+      "variables": {
+        "subject": "string — the subject line, `[VS-1042] …`; also sent as the request subject",
+        "sender": "string — the project's support name (ventCookie Support)",
+        "ticket_key": "string — VS-1042",
+        "heading": "string — the heading",
+        "body": "string — plain text, line breaks kept",
+        "cta_label": "string|null — the button text",
+        "cta_url": "string|null — https link (Help Center or survey); without it the button is left out. Sent in t:variables only",
+        "footer": "string — why the recipient gets this mail, and whether they can answer it",
+        "locale": "string — en|hu|de|fr|it|es|ru, the recipient's language (lang attribute)"
+      },
+      "required_links": [],
+      "subject": {
+        "en": "{{ subject }}"
+      }
+    },
+    {
+      "key": "fixed",
+      "name": "ventsupport.fixed",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "A bug or incident was resolved as done.",
+      "variables": {
+        "subject": "string — the subject line, `[VS-1042] …`; also sent as the request subject",
+        "sender": "string — the project's support name (ventCookie Support)",
+        "ticket_key": "string — VS-1042",
+        "heading": "string — the heading",
+        "body": "string — plain text, line breaks kept",
+        "cta_label": "string|null — the button text",
+        "cta_url": "string|null — https link (Help Center or survey); without it the button is left out. Sent in t:variables only",
+        "footer": "string — why the recipient gets this mail, and whether they can answer it",
+        "locale": "string — en|hu|de|fr|it|es|ru, the recipient's language (lang attribute)"
+      },
+      "required_links": [],
+      "subject": {
+        "en": "{{ subject }}"
+      }
+    },
+    {
+      "key": "closed",
+      "name": "ventsupport.closed",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "The ticket was closed for another reason, or it was no bug.",
+      "variables": {
+        "subject": "string — the subject line, `[VS-1042] …`; also sent as the request subject",
+        "sender": "string — the project's support name (ventCookie Support)",
+        "ticket_key": "string — VS-1042",
+        "heading": "string — the heading",
+        "body": "string — plain text, line breaks kept",
+        "cta_label": "string|null — the button text",
+        "cta_url": "string|null — https link (Help Center or survey); without it the button is left out. Sent in t:variables only",
+        "footer": "string — why the recipient gets this mail, and whether they can answer it",
+        "locale": "string — en|hu|de|fr|it|es|ru, the recipient's language (lang attribute)"
+      },
+      "required_links": [],
+      "subject": {
+        "en": "{{ subject }}"
+      }
+    },
+    {
+      "key": "csat",
+      "name": "ventsupport.csat",
+      "audience": "customer",
+      "channel": "transactional",
+      "purpose": "How did we do: one button to the survey page. `cta_url` is a personal link.",
+      "variables": {
+        "subject": "string — the subject line, `[VS-1042] …`; also sent as the request subject",
+        "sender": "string — the project's support name (ventCookie Support)",
+        "ticket_key": "string — VS-1042",
+        "heading": "string — the heading",
+        "body": "string — plain text, line breaks kept",
+        "cta_label": "string|null — the button text",
+        "cta_url": "string|null — https link (Help Center or survey); without it the button is left out. Sent in t:variables only",
+        "footer": "string — why the recipient gets this mail, and whether they can answer it",
+        "locale": "string — en|hu|de|fr|it|es|ru, the recipient's language (lang attribute)"
+      },
+      "required_links": [],
+      "subject": {
+        "en": "{{ subject }}"
+      }
+    }
+  ]
+}

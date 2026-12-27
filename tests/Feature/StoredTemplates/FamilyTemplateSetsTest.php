@@ -11,7 +11,7 @@ use App\Modules\StoredTemplates\Services\TemplateRenderer;
  | önállósága miatt él másolat). DB nélkül fut.
  */
 
-const FAMILY_SET_DIRS = ['ventsso' => 'ventsso', 'ventsec' => 'ventsec', 'ventcookie' => 'ventcookie', 'vemoa' => 'vemoa', 'ventpay' => 'ventpay', 'venttask' => 'venttask', 'nexago' => 'nexago', 'venthub' => 'venthub'];
+const FAMILY_SET_DIRS = ['ventsso' => 'ventsso', 'ventsec' => 'ventsec', 'ventcookie' => 'ventcookie', 'vemoa' => 'vemoa', 'ventpay' => 'ventpay', 'venttask' => 'venttask', 'nexago' => 'nexago', 'venthub' => 'venthub', 'ventsupport' => 'ventsupport'];
 
 /** @return array<string, array{0: string, 1: string, 2: string, 3: array<string, mixed>, 4: ?string}> */
 function familyTemplateCases(): array
@@ -440,3 +440,18 @@ it('shows neither button nor link when ventPay sends no https document_url', fun
     'http' => ['http://pay.example.test/p/invoice/x'],
     'javascript' => ['javascript:alert(1)'],
 ]);
+
+it('renders a ventSupport mail with its line breaks kept, and its button only for an https link', function (string $kind): void {
+    $renderer = new TemplateRenderer;
+    $file = fn (string $ext): string => familyFile('ventsupport', "ventsupport.{$kind}", $ext);
+    $variables = ['subject' => '[VS-1042] S', 'sender' => 'ventCookie Support', 'ticket_key' => 'VS-1042', 'heading' => 'H', 'body' => "One <b>\nTwo {{ sender }}", 'cta_label' => 'View', 'footer' => 'F', 'locale' => 'hu'];
+
+    $html = $renderer->render($file('html'), [...$variables, 'cta_url' => 'https://support.example.test/tickets/VS-1042'], variableConditions: true);
+    expect($html)->toContain('<html lang="hu"')->toContain("One &lt;b&gt;\nTwo {{ sender }}")->toContain('white-space:pre-line')
+        ->toContain('<a href="https://support.example.test/tickets/VS-1042" data-vm-notrack')->not->toContain('<!--vm:');
+
+    foreach (['http://support.example.test', 'javascript:alert(1)', null] as $url) {
+        expect($renderer->render($file('html'), [...$variables, 'cta_url' => $url], variableConditions: true))->not->toContain('<a ')
+            ->and($renderer->render($file('txt'), [...$variables, 'cta_url' => $url], false, variableConditions: true))->not->toContain('View');
+    }
+})->with(['received', 'reply', 'fixed', 'closed', 'csat']);
