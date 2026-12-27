@@ -3,7 +3,7 @@
 Formátum: [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/). Verziózás: a kiadás tagje `vMAJOR.MINOR.PATCH`.
 A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
-## [Unreleased]
+## [1.10.0] — 2026-12-27 (ventSupport-levelek)
 
 ### Added
 - **`ventsupport` sablonkészlet** (`resources/mail-templates/ventsupport/`, manifeszt: `docs/integration/manifests/ventsupport.json`): `ventsupport.received`, `.reply`, `.fixed`, `.closed`, `.csat` — nyelvfüggetlen elrendezés (a szöveg a `t:variables`-ben, a nyelv a `locale` változó), gomb csak https linkkel, követés nélkül. Deploy után: `ops ventmail:templates:import venture ventsupport`.
