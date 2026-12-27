@@ -1,0 +1,10 @@
+{{ sender }} · {{ ticket_key }}
+
+{{ heading }}
+
+{{ body }}
+
+<!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImN0YV91cmwiLCJvcCI6ImlzX2h0dHBzX3VybCJ9-->{{ cta_label }}: {{ cta_url }}
+
+<!--vm:endif-->-- 
+{{ footer }}
