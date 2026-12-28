@@ -1,0 +1,12 @@
+ventWatch
+
+{{ heading }}
+
+{{ body }}
+
+<!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6ImN0YV91cmwiLCJvcCI6ImlzX2h0dHBzX3VybCJ9-->{{ cta_label }}: {{ cta_url }}
+
+<!--vm:endif-->-- 
+{{ footer }}
+<!--vm:if:eyJraW5kIjoidmFyaWFibGUiLCJmaWVsZCI6Im9wdG91dF91cmwiLCJvcCI6ImlzX2h0dHBzX3VybCJ9-->{{ optout_label }}: {{ optout_url }}
+<!--vm:endif-->

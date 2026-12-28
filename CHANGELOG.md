@@ -3,6 +3,11 @@
 Formátum: [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/). Verziózás: a kiadás tagje `vMAJOR.MINOR.PATCH`.
 A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
+## [1.11.0] — 2026-12-28 (ventWatch-levelek)
+
+### Added
+- **`ventwatch` sablonkészlet** (`resources/mail-templates/ventwatch/`, manifeszt: `docs/integration/manifests/ventwatch.json`): `ventwatch.notice` — médiafigyelési riasztás és cím-megerősítés; nyelvfüggetlen elrendezés, minden szöveg a `t:variables`-ben, gomb és leiratkozó link csak https értéknél, követés nélkül. Deploy után: `ops ventmail:templates:import venture ventwatch`.
+
 ## [1.10.0] — 2026-12-27 (ventSupport-levelek)
 
 ### Added
