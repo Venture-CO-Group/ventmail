@@ -1,0 +1,37 @@
+{
+  "prefix": "ventwatch",
+  "locales": [
+    "en"
+  ],
+  "locale_variable": "locale",
+  "notes": [
+    "Source: ventWatch docs/integrations/ventmail-templates.json; the request is built by Alerts VentMailClient.",
+    "Language-neutral layout: ventWatch sends the text and the recipient's language; the template only arranges it.",
+    "Every variable is plain text and HTML-escaped. All of them travel in `t:variables` and the request has no subject of its own: a confirmation link is a credential, and the rule name and the snippet belong to the customer.",
+    "Import: `ventmail:templates:import venture ventwatch`."
+  ],
+  "templates": [
+    {
+      "key": "notice",
+      "name": "ventwatch.notice",
+      "audience": "user",
+      "channel": "transactional",
+      "purpose": "A media-monitoring alert to a confirmed address, or the request to confirm an address.",
+      "variables": {
+        "subject": "string — the subject line",
+        "heading": "string — the heading (same as the subject)",
+        "body": "string — plain text, line breaks kept",
+        "cta_label": "string — the button text or empty",
+        "cta_url": "string — https link (address confirmation) or empty: the button is left out",
+        "footer": "string — why the recipient gets this email",
+        "optout_label": "string — the opt-out link text or empty",
+        "optout_url": "string — https link that stops the alerts to this address, or empty: the link is left out",
+        "locale": "string — the recipient's language (lang attribute)"
+      },
+      "required_links": [],
+      "subject": {
+        "en": "{{ subject }}"
+      }
+    }
+  ]
+}

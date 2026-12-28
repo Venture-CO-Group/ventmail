@@ -11,7 +11,7 @@ use App\Modules\StoredTemplates\Services\TemplateRenderer;
  | önállósága miatt él másolat). DB nélkül fut.
  */
 
-const FAMILY_SET_DIRS = ['ventsso' => 'ventsso', 'ventsec' => 'ventsec', 'ventcookie' => 'ventcookie', 'vemoa' => 'vemoa', 'ventpay' => 'ventpay', 'venttask' => 'venttask', 'nexago' => 'nexago', 'venthub' => 'venthub', 'ventsupport' => 'ventsupport'];
+const FAMILY_SET_DIRS = ['ventsso' => 'ventsso', 'ventsec' => 'ventsec', 'ventcookie' => 'ventcookie', 'vemoa' => 'vemoa', 'ventpay' => 'ventpay', 'venttask' => 'venttask', 'nexago' => 'nexago', 'venthub' => 'venthub', 'ventsupport' => 'ventsupport', 'ventwatch' => 'ventwatch'];
 
 /** @return array<string, array{0: string, 1: string, 2: string, 3: array<string, mixed>, 4: ?string}> */
 function familyTemplateCases(): array
@@ -455,3 +455,24 @@ it('renders a ventSupport mail with its line breaks kept, and its button only fo
             ->and($renderer->render($file('txt'), [...$variables, 'cta_url' => $url], false, variableConditions: true))->not->toContain('View');
     }
 })->with(['received', 'reply', 'fixed', 'closed', 'csat']);
+
+it('renders a ventWatch notice with its button and its opt-out only for https links', function (string $cta, string $optout): void {
+    $renderer = new TemplateRenderer;
+    $variables = ['subject' => 'S', 'heading' => 'H', 'body' => "One <b>\nTwo", 'cta_label' => 'Confirm', 'cta_url' => $cta, 'footer' => 'F', 'optout_label' => 'Stop', 'optout_url' => $optout, 'locale' => 'hu'];
+    $html = $renderer->render(familyFile('ventwatch', 'ventwatch.notice', 'html'), $variables, variableConditions: true);
+    $txt = $renderer->render(familyFile('ventwatch', 'ventwatch.notice', 'txt'), $variables, false, variableConditions: true);
+
+    expect($html)->toContain('<html lang="hu"')->toContain("One &lt;b&gt;\nTwo")->not->toContain('<!--vm:')->not->toContain('href=""')->not->toContain('javascript:')
+        ->and($txt)->not->toContain('<!--vm:')->not->toContain('{{');
+
+    foreach ([[$cta, 'Confirm'], [$optout, 'Stop']] as [$url, $label]) {
+        $shown = str_starts_with($url, 'https://');
+        expect(str_contains($html, 'href="'.$url.'" data-vm-notrack'))->toBe($shown)
+            ->and(str_contains($html, $label))->toBe($shown)
+            ->and(str_contains($txt, $label.': '.$url))->toBe($shown);
+    }
+})->with([
+    'confirmation' => ['https://watch.example.test/confirm/x', ''],
+    'alert' => ['', 'https://watch.example.test/unsubscribe/1'],
+    'neither is https' => ['javascript:alert(1)', 'http://watch.example.test/x'],
+]);
