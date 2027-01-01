@@ -157,6 +157,9 @@ final class SubmitForm
                 // A BIZONYÍTÉKBA az kerül, amit a FELHASZNÁLÓ LÁTOTT — nem egy belső kód.
                 // Egy hatósági kérdésre a „consent=true" semmit nem ér; a szöveg mindent.
                 formText: $form->consent_text,
+                // MELYIK listára kérte: az újraküldés csak erre szólhat (D324) — a tagságok közt később
+                // import vagy journey által felvett lista is lehet, amit az érintett nem kért.
+                requestPayload: ['list' => $form->list?->uuid],
             );
 
             // NINCS egyszeres opt-in ág. A megerősítés KIZÁRÓLAG a levélben lévő linkből

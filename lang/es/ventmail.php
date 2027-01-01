@@ -289,7 +289,7 @@ return [
     'optInResend' => [
         'sent' => 'El correo de confirmación está en camino.',
         'already_sent' => 'Este correo se acaba de enviar, así que no salió otro.',
-        'capped' => 'Esta dirección ya recibió hoy el número permitido de correos de confirmación. Inténtalo mañana.',
+        'capped' => 'Ahora no se puede enviar un correo de confirmación a esta dirección. Inténtalo mañana.',
         'rejected' => 'Los controles de envío rechazaron el correo. Comprueba que el dominio del remitente de la lista esté verificado.',
         'no_sender' => 'No hay remitente definido. Añade una dirección de remitente a la lista.',
         'not_eligible' => 'No se puede enviar un correo de confirmación a este contacto: no hay suscripción por formulario en los últimos 30 días, ya decidió o la dirección está bloqueada.',

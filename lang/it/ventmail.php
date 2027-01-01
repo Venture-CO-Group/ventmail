@@ -289,7 +289,7 @@ return [
     'optInResend' => [
         'sent' => 'L’e-mail di conferma è partita.',
         'already_sent' => 'Questa e-mail è appena stata inviata, quindi non ne è partita un’altra.',
-        'capped' => 'Questo indirizzo ha già ricevuto oggi il numero consentito di e-mail di conferma. Riprova domani.',
+        'capped' => 'Al momento non è possibile inviare un’e-mail di conferma a questo indirizzo. Riprova domani.',
         'rejected' => 'I controlli di invio hanno respinto l’e-mail. Verifica che il dominio del mittente della lista sia verificato.',
         'no_sender' => 'Nessun mittente impostato. Aggiungi un indirizzo mittente alla lista.',
         'not_eligible' => 'A questo contatto non si può inviare l’e-mail di conferma: nessuna iscrizione da modulo negli ultimi 30 giorni, decisione già presa o indirizzo bloccato.',

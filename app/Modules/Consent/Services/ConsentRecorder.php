@@ -51,10 +51,11 @@ final class ConsentRecorder
         ?string $userAgent = null,
         ?string $policyVersion = null,
         ?string $formText = null,
+        array $requestPayload = [],
     ): Consent {
         $email = DomainNormalizer::listKey(trim($email));
 
-        return DB::transaction(function () use ($email, $channel, $source, $ip, $userAgent, $policyVersion, $formText): Consent {
+        return DB::transaction(function () use ($email, $channel, $source, $ip, $userAgent, $policyVersion, $formText, $requestPayload): Consent {
             $consent = Consent::query()
                 ->where('email', $email)
                 ->where('channel', $channel)
@@ -87,7 +88,7 @@ final class ConsentRecorder
                 $consent->forceFill(['ip_hash' => $this->hashIp($ip)])->save();
             }
 
-            $requested = $this->event($consent, 'requested', $ip, $userAgent, $policyVersion, $formText, $source);
+            $requested = $this->event($consent, 'requested', $ip, $userAgent, $policyVersion, $formText, $source, $requestPayload);
 
             // FO3: a ventCookie főkönyvbe a ventMail által INDÍTOTT double opt-in kérés kerül. Az
             // import-kérés (`imported()`) nem DOI-kérés: a hozzájárulás máshol történt, nálunk

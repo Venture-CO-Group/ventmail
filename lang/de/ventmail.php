@@ -289,7 +289,7 @@ return [
     'optInResend' => [
         'sent' => 'Die Bestätigungs-E-Mail ist unterwegs.',
         'already_sent' => 'Diese E-Mail wurde gerade erst gesendet, daher ging keine neue hinaus.',
-        'capped' => 'Diese Adresse hat heute bereits die zulässige Zahl an Bestätigungs-E-Mails erhalten. Versuche es morgen erneut.',
+        'capped' => 'An diese Adresse kann derzeit keine Bestätigungs-E-Mail gesendet werden. Versuche es morgen erneut.',
         'rejected' => 'Die Versandprüfung hat die E-Mail abgelehnt. Prüfe, ob die Domain des Listenabsenders verifiziert ist.',
         'no_sender' => 'Es ist kein Absender festgelegt. Gib eine Absenderadresse für die Liste an.',
         'not_eligible' => 'Dieser Kontakt kann keine Bestätigungs-E-Mail erhalten: keine Formularanmeldung in den letzten 30 Tagen, bereits entschieden oder Adresse gesperrt.',

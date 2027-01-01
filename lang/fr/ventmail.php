@@ -291,7 +291,7 @@ return [
     'optInResend' => [
         'sent' => 'L’e-mail de confirmation est parti.',
         'already_sent' => 'Cet e-mail vient déjà d’être envoyé ; aucun nouveau n’est parti.',
-        'capped' => 'Cette adresse a déjà reçu aujourd’hui le nombre autorisé d’e-mails de confirmation. Réessayez demain.',
+        'capped' => 'Aucun e-mail de confirmation ne peut être envoyé à cette adresse pour le moment. Réessayez demain.',
         'rejected' => 'Les contrôles d’envoi ont refusé l’e-mail. Vérifiez que le domaine de l’expéditeur de la liste est validé.',
         'no_sender' => 'Aucun expéditeur n’est défini. Ajoutez une adresse d’expéditeur à la liste.',
         'not_eligible' => 'Impossible d’envoyer un e-mail de confirmation à ce contact : aucune inscription par formulaire ces 30 derniers jours, décision déjà prise ou adresse bloquée.',

@@ -112,6 +112,6 @@ final class ContactController
 
         $audit->log('audience.confirmations_resent', $context->workspace(), context: $result);
 
-        return back()->with($result['sent'] > 0 || $result['remaining'] === 0 ? 'success' : 'error', __('ventmail.optInResend.bulk', $result));
+        return back()->with($result['sent'] > 0 || $result['failed'] === 0 ? 'success' : 'error', __('ventmail.optInResend.bulk', $result));
     }
 }

@@ -446,9 +446,9 @@ function createList(): void {
             </div>
         </section>
 
-        <VtBanner v-if="missedConfirmations > 0" tone="warning" role="status" data-testid="audience-missed-confirmations">
+        <VtBanner v-if="missedConfirmations > 0" tone="warning" data-testid="audience-missed-confirmations">
             <div class="vm-cluster">
-                <span>{{ t('audience.missedConfirmations', { count: format.number(missedConfirmations) }) }}</span>
+                <span role="status">{{ t('audience.missedConfirmations', { count: format.number(missedConfirmations) }) }}</span>
                 <VtButton variant="secondary" size="sm" :loading="resendingMissed" :disabled="resendingMissed" data-testid="audience-resend-missed" @click="resendMissed">{{ t('audience.resendMissed') }}</VtButton>
             </div>
         </VtBanner>

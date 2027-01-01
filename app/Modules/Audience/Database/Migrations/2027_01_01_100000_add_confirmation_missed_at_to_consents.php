@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /*
- | v1.12 · 3. csomag — a LEVÉL NÉLKÜL maradt beiratkozási kérés jelölője. EXPAND-ONLY: egy nullable
- | oszlop és egy részleges index (csak a jelölt, kevés sorra), zárolás nélkül építve.
+ | v1.12 · 3. csomag — a LEVÉL NÉLKÜL maradt beiratkozási kérés jelölője, és a legutóbb KIMENT
+ | megerősítő levél ideje. EXPAND-ONLY: két nullable oszlop és egy részleges index (csak a jelölt, kevés sorra), zárolás nélkül építve.
  */
 return new class extends Migration
 {
@@ -21,6 +21,12 @@ return new class extends Migration
         if (! Schema::hasColumn('consents', 'confirmation_missed_at')) {
             Schema::table('consents', function (Blueprint $table): void {
                 $table->timestamp('confirmation_missed_at')->nullable();
+            });
+        }
+
+        if (! Schema::hasColumn('consents', 'confirmation_sent_at')) {
+            Schema::table('consents', function (Blueprint $table): void {
+                $table->timestamp('confirmation_sent_at')->nullable();
             });
         }
 
@@ -35,7 +41,7 @@ return new class extends Migration
         DB::statement('drop index if exists consents_confirmation_missed_idx');
 
         Schema::table('consents', function (Blueprint $table): void {
-            $table->dropColumn('confirmation_missed_at');
+            $table->dropColumn(['confirmation_missed_at', 'confirmation_sent_at']);
         });
     }
 };

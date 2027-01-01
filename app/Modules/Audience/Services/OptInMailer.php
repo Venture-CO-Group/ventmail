@@ -84,7 +84,8 @@ final class OptInMailer
         //
         // N3 (dokumentálva): a globális kulcs tenantokon átívelő, ezért a plafonon „elnyelt" levél
         // gyenge időzítési / viselkedési jelet ad arról, hogy a címet máshol is beíratták. A
-        // kulcs HMAC (nincs benne cím), a válasz mindig ugyanaz — a maradék kockázatot vállaljuk.
+        // kulcs HMAC (nincs benne cím). Az űrlap válasza mindig ugyanaz; az újraküldésé (v1.12) annyit
+        // mond, hogy most nem küldhető, és nem mondja meg, melyik plafon fogta meg (D325).
         $hash = KeyedHash::of('email', $email);
         $workspaceKey = 'doi-mail:ws:'.(int) $contact->workspace_id.':'.$hash;
         $globalKey = 'doi-mail:'.$hash;
@@ -141,24 +142,43 @@ final class OptInMailer
         // hívásnál más, ezért az ismételt kulcs „más tartalom" elutasításként jön vissza — pedig a
         // levél kiment, a kérés nem maradt levél nélkül.
         if ($result->replayed) {
-            return $result->message->status === 'rejected' ? OptInMailResult::Rejected : OptInMailResult::AlreadySent;
+            return in_array($result->message->status, ['rejected', 'failed'], true) ? OptInMailResult::Rejected : OptInMailResult::AlreadySent;
         }
 
         return $result->decision->allowed ? OptInMailResult::Sent : OptInMailResult::Rejected;
     }
 
     /**
-     * A LEVÉL NÉLKÜL maradt kérés jelölése (v1.12): csak függő consenten, és csak egyszer — a plafont
-     * ostromló beküldések így nem írnak soronként új audit-sort. Kiment levélnél a jelölő törlődik.
+     * A LEVÉL NÉLKÜL maradt kérés jelölése (v1.12): csak függő consenten, csak egyszer (a plafont
+     * ostromló beküldések nem írnak soronként új audit-sort), és csak akkor, ha az érintettnél NINCS
+     * élő linkű levél. Különben egy idegen címmel bombázott áldozat — akinek három levél kiment, a
+     * negyedik a plafonon elakadt — „levél nélkül maradtként" másnap újabbat kapna. Kiment levélnél a
+     * jelölő törlődik.
      */
     private function mark(Consent $consent, OptInMailResult $result): void
     {
-        $missed = ! $result->delivered() && $consent->status === 'pending' && $consent->revoked_at === null;
+        if ($result->delivered()) {
+            $consent->confirmation_missed_at = null;
 
-        if ($missed === ($consent->confirmation_missed_at !== null)) {
-            return;
+            if ($result === OptInMailResult::Sent) {
+                $consent->confirmation_sent_at = now();
+            }
+        } elseif ($consent->confirmation_missed_at === null
+            && $consent->status === 'pending'
+            && $consent->revoked_at === null
+            && ! $this->hasLiveMail($consent)) {
+            $consent->confirmation_missed_at = now();
         }
 
-        $consent->forceFill(['confirmation_missed_at' => $missed ? now() : null])->save();
+        if ($consent->isDirty()) {
+            $consent->save();
+        }
+    }
+
+    /** Ment-e ki megerősítő levél, amelynek a linkje még él. */
+    private function hasLiveMail(Consent $consent): bool
+    {
+        return $consent->confirmation_sent_at !== null
+            && $consent->confirmation_sent_at->gt(now()->subHours($this->tokens->ttlHours()));
     }
 }

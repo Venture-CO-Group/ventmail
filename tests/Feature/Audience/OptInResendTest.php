@@ -21,6 +21,7 @@ use App\Modules\Tenancy\Models\Workspace;
 use App\Modules\Tenancy\Services\WorkspaceContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Support\StudioFixtures;
 
@@ -112,10 +113,11 @@ it('az újraküldés ugyanazt a keretet fogyasztja: napi 3 után nincs több lev
 });
 
 it('dupla kattintás egy levelet küld', function () {
-    $this->freezeTime();
     $contact = signup('cili@pelda.hu');
+    $this->travelTo(now()->addMinutes(5)->setSecond(58));
 
     expect(app(OptInResender::class)->resend($contact))->toBe(OptInMailResult::Sent)
+        ->and($this->travel(4)->seconds())->not->toBeFalse() // percváltás
         ->and(app(OptInResender::class)->resend($contact))->toBe(OptInMailResult::AlreadySent)
         ->and(Message::query()->count())->toBe(2);
 });
@@ -203,4 +205,106 @@ it('jogosultság és tenant-izoláció', function () {
     $other = Workspace::factory()->create();
     $foreign = app(WorkspaceContext::class)->runFor($other, fn () => Contact::create(['email' => 'x@pelda.hu', 'status' => 'pending']));
     resendAs($this)->post("/audience/contacts/{$foreign->uuid}/resend-confirmation")->assertNotFound();
+});
+
+it('a link arra a listára szól, amelyet az érintett KÉRT — nem az utólag felvett függő listára', function () {
+    fillCap('jano@pelda.hu');
+    $contact = signup('jano@pelda.hu');
+    $this->travel(25)->hours();
+    $other = ContactList::create(['name' => 'Másik', 'from_email' => 'masik@pelda.hu']);
+    $contact->lists()->attach($other->getKey(), ['status' => 'pending']); // import vagy journey
+
+    expect(app(OptInResender::class)->resend($contact))->toBe(OptInMailResult::Sent);
+    preg_match('~/c/([^\s"]+)~', (string) FakeDriver::$sent[0]['bodies']['jano@pelda.hu']['text'], $match);
+    $this->post('/c/'.$match[1])->assertOk();
+    app(WorkspaceContext::class)->set($this->workspace);
+
+    expect(Message::query()->sole()->from_email)->toBe('hirlevel@pelda.hu')
+        ->and($contact->lists()->pluck('contact_list_memberships.status', 'name')->all())->toEqual(['Hírlevél' => 'subscribed', 'Másik' => 'pending']);
+});
+
+it('ha a kért listán már nincs függő tagság, vagy a kérés nem rögzítette a listát: nem megy levél', function (Closure $arrange) {
+    fillCap('kati@pelda.hu');
+    $contact = signup('kati@pelda.hu');
+    $this->travel(25)->hours();
+    $arrange($contact);
+
+    expect(app(OptInResender::class)->resend($contact))->toBe(OptInMailResult::NotEligible)
+        ->and(Message::query()->count())->toBe(0);
+})->with([
+    'levették a listáról' => [fn (Contact $c) => $c->lists()->detach()],
+    'v1.12 előtti kérés' => [fn (Contact $c) => app(ConsentRecorder::class)->request($c->email, 'marketing', 'form')],
+]);
+
+it('akinek már kiment levél, azt a plafon nem jelöli: a címmel való visszaélést a köteg nem folytatja', function () {
+    foreach (range(1, 4) as $i) {
+        signup('lili@pelda.hu'); // külön űrlap: három kimegy, a negyedik a plafonon elakad
+    }
+
+    expect(Message::query()->count())->toBe(3)->and(missedAt('lili@pelda.hu'))->toBeNull();
+});
+
+it('a köteg a zár alatt újranézi a jelölőt: amit egy másik futás már elküldött, nem megy ki még egyszer', function () {
+    fillCap('misi@pelda.hu');
+    $contact = signup('misi@pelda.hu');
+    $this->travel(25)->hours();
+    app(OptInResender::class)->resend($contact);
+    $this->travel(5)->minutes();
+
+    expect(app(OptInResender::class)->resend($contact, onlyMissed: true))->toBe(OptInMailResult::NotEligible)
+        ->and(Message::query()->count())->toBe(1);
+});
+
+it('a tiltólistás nem számít a maradékba, a közös hiba megállítja a köteget, a sikertelen a sor végére kerül', function () {
+    foreach (range(1, 8) as $i) {
+        fillCap("n{$i}@pelda.hu");
+        signup("n{$i}@pelda.hu");
+    }
+    Suppression::create(['email' => 'n1@pelda.hu', 'reason' => 'manual']);
+    $this->travel(25)->hours();
+    Domain::query()->update(['status' => 'pending']);
+
+    expect(app(OptInResender::class)->resendMissed())->toEqual(['sent' => 0, 'failed' => 5, 'remaining' => 7]);
+
+    Domain::query()->update(['status' => 'verified']);
+    $this->travel(5)->minutes();
+
+    expect(app(OptInResender::class)->resendMissed(2))->toEqual(['sent' => 2, 'failed' => 0, 'remaining' => 5])
+        ->and(collect(FakeDriver::$sent)->flatMap(fn ($sent) => array_keys($sent['bodies']))->sort()->values()->all())
+        ->toEqual(['n7@pelda.hu', 'n8@pelda.hu']);
+});
+
+it('a köteg csak a saját workspace jelölt soraihoz nyúl', function () {
+    fillCap('otto@pelda.hu');
+    signup('otto@pelda.hu');
+    $this->travel(25)->hours();
+
+    app(WorkspaceContext::class)->runFor(Workspace::factory()->create(), function () {
+        expect(app(OptInResender::class)->resendMissed())->toEqual(['sent' => 0, 'failed' => 0, 'remaining' => 0]);
+    });
+
+    expect(missedAt('otto@pelda.hu'))->not->toBeNull();
+});
+
+it('törlés után újra feliratkozó érintettnél az élő consent-sor számít', function () {
+    fillCap('pali@pelda.hu');
+    signup('pali@pelda.hu');
+    $old = Consent::query()->sole();
+    Consent::query()->whereKey($old->getKey())->toBase()->update(['email' => '']); // GDPR-törlés: a hash marad
+    $contact = signup('pali@pelda.hu');
+    $this->travel(25)->hours();
+
+    expect(app(OptInResender::class)->resendMissed())->toEqual(['sent' => 1, 'failed' => 0, 'remaining' => 0])
+        ->and(app(OptInResender::class)->eligible($contact->fresh()))->toBeTrue();
+});
+
+it('a sorba tett levél csak a tranzakció COMMITJA után indul (különben a worker nem találná)', function () {
+    config()->set(['sending.dispatch_via_queue' => true, 'queue.default' => 'sync']);
+
+    DB::transaction(function () {
+        signup('reka@pelda.hu');
+        expect(FakeDriver::$sent)->toBe([]);
+    });
+
+    expect(FakeDriver::$sent)->toHaveCount(1);
 });

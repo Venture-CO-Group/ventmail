@@ -32,7 +32,11 @@ final class DeliverMessage implements ShouldQueue
     public function __construct(
         private readonly int $workspaceId,
         private readonly string $messageUuid,
-    ) {}
+    ) {
+        // Csak COMMIT után: több hívó tranzakcióban küld (űrlap, megerősítő levél). A commit előtt
+        // felvett job nem találná az üzenetet, csendben visszatérne, és a levél `accepted`-ben ragadna.
+        $this->afterCommit();
+    }
 
     public function handle(MessageDispatcher $dispatcher, WorkspaceContext $context, RetryPolicy $retry): void
     {
