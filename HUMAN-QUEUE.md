@@ -7,24 +7,22 @@
 
 ## Hol tartunk — tömeges küldés, hírlevél (v1.12 zárási kör, 2027-01-01)
 
-> A kód készen áll az első hírlevélhez a lenti PR-ok merge-e és a kiadás után. Ami utána hátravan: kézi lépés és jogi döntés.
+> A kód az 1.12.0 kiadással készen áll az első hírlevélhez. Ami hátravan: kézi lépés és jogi döntés.
 > Minden küldési kapcsoló zárva van, ez a kör nem nyúlt hozzájuk.
 
 ### Kódmunka
 | Tétel | Állapot | PR | Kell az első hírlevélhez? |
 |---|---|---|---|
-| Biztonsági függőség-frissítések (nélkülük a CI a `main`-en is piros) | kész, merge-re vár | #97 | igen |
-| Workspace-beállítások: időzóna, postai cím | kész, merge-re vár | #95 | **igen** (helyőrző címmel nem indul kampány) |
-| ventTask-meghívó: a cím megjelenítése (`recipient`) | kész, merge-re vár | #96 | nem |
-| Megerősítő levél újraküldése (DOI) | kész, merge-re vár | #98 | ajánlott |
-| Sablonverzió rögzítése ütemezéskor | kész, merge-re vár | #99 | igen |
-| Aktív / írásvédett sablon jelzése | kész, merge-re vár | #100 | nem |
-| Kampány-interakció trigger: kattintás az alap | kész, merge-re vár | #101 | nem |
+| Biztonsági függőség-frissítések (nélkülük a CI a `main`-en is piros) | kész (1.12.0) | #97 | igen |
+| Workspace-beállítások: időzóna, postai cím | kész (1.12.0) | #95 | **igen** (helyőrző címmel nem indul kampány) |
+| ventTask-meghívó: a cím megjelenítése (`recipient`) | kész (1.12.0) | #96 | nem |
+| Megerősítő levél újraküldése (DOI) | kész (1.12.0) | #98 | ajánlott |
+| Sablonverzió rögzítése ütemezéskor | kész (1.12.0) | #99 | igen |
+| Aktív / írásvédett sablon jelzése | kész (1.12.0) | #100 | nem |
+| Kampány-interakció trigger: kattintás az alap | kész (1.12.0) | #101 | nem |
 | ARF-parser (panasz → tiltólista) | nyitott, döntésre vár | – | az elsőhöz nem, a nagyobb lépcsőkhöz igen |
 | Spamhaus DQS-kulcs: a ZEN-zóna ma nem állítható env-ből (`config/deliverability.php`) | nyitott, kis munka | – | nem |
 | Tömeges journey-triggerek, origin-lista, süti-mentes tracking host | nyitott, döntésre vár | – | nem |
-
-**Merge-sorrend:** #97 → #95 → #96 → #98 → #99 → #100 → #101 → a dokumentációs PR. Mindegyik az előzőre épül.
 
 ### Döntés (a tiéd)
 | Döntés | Javaslat | Kell az első hírlevélhez? |
@@ -37,7 +35,6 @@
 ### Kézi lépés (a tiéd)
 | Lépés | Hol | Kell az első hírlevélhez? |
 |---|---|---|
-| Merge, majd tag és deploy (javasolt: `v1.12.0`); a migrációk a deploy részei | GitHub, `deploy/deploy.sh` | **igen** |
 | Valódi postai cím és időzóna beállítása, majd „Csere a valódi címre” | Beállítások → Workspace | **igen** |
 | Marketing feladó-domain: SPF, DKIM, DMARC, `psrp-mk` Return-Path | WARMUP-PLAN 1. pont | **igen** |
 | UCEPROTECT L2 újraellenőrzése az `51.38.111.172`-n | RUNBOOK-mail §9 | **igen** |
@@ -49,7 +46,7 @@
 | DMARC-szigorítás, Spamhaus DQS, mentési cél, riasztás | lent | nem, de a mentési cél és a riasztás sürgős |
 
 ### Az első hírlevél útja
-1. Merge a fenti sorrendben, kiadás, deploy.
+1. Az 1.12.0 deployja (állapot: az éles box `.deployed-tag` fájlja).
 2. Beállítások → Workspace: postai cím, időzóna, „Csere a valódi címre”.
 3. Feladó-domain hitelesítése; Postmaster, SNDS, JMRP, CFL regisztráció; UCEPROTECT újraellenőrzése.
 4. Próbakampány saját címekre: `SENDING_MARKETING_ENABLED=true`, miközben `SENDING_LIVE=false` marad. Így csak az allowlist címei kapnak levelet.

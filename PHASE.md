@@ -6,7 +6,7 @@
 ## Cél
 **Mailgun + Mailchimp egyidejű kiváltása.** Két pillér (Platform / Studio) egy közös motoron.
 
-## Aktuális milestone: **v1.12 — zárási kör: a tömeges küldés kódoldala** *(2027-01-01, draft PR-ok, merge-re vár)*
+## Aktuális milestone: **v1.12 — zárási kör: a tömeges küldés kódoldala** *(kiadás: `v1.12.0`, 2027-01-01)*
 > Terv és döntések (D318–D334): `docs/plans/v1.12.md` · mi maradt: `HUMAN-QUEUE.md` eleje.
 > Küldési kapcsolóhoz, taghez, deployhoz ez a kör nem nyúlt.
 
@@ -18,7 +18,7 @@
 - [x] 5. Aktív / írásvédett sablon jelzése — #100
 - [x] 6. Kampány-interakció trigger: kattintás az alap — #101
 
-**Következő:** merge a fenti sorrendben, `v1.12.0` kiadás, majd a kézi lépések az első hírlevélig. A következő kódcsomag jelöltje az ARF-parser.
+**Következő:** a kézi lépések az első hírlevélig (`HUMAN-QUEUE.md` eleje). A következő kódcsomag jelöltje az ARF-parser.
 
 ## Korábbi milestone: **v1.1 csomag (kiadási tag `v1.2.0`) — Studio Mailchimp-szint, Platform Mailgun-szint**
 > Terv, döntések (D1–D300), állapot-napló: `docs/plans/v1.1.md` · változások: `CHANGELOG.md` ·
