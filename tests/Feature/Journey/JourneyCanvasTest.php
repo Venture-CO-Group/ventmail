@@ -542,6 +542,36 @@ it('az AKTÍV vászon-journey sablonja publikálási kapu alatt van (D122 Templa
  | TRIGGEREK
  */
 
+it('v1.12 · az új kampány-interakció journey KATTINTÁSSAL indul, és így közzétehető', function () {
+    $this->actingAs(canvasUser($this->workspace, Role::Owner->value))->withSession(['workspace_uuid' => $this->workspace->uuid])
+        ->post('/journeys', ['name' => 'Érdeklődők', 'trigger' => 'campaign_interaction'])->assertRedirect();
+    app(WorkspaceContext::class)->set($this->workspace);
+
+    $journey = Journey::query()->where('name', 'Érdeklődők')->sole();
+    expect($journey->graph['nodes'][0]['config'])->toBe(['interaction' => 'click']);
+
+    $graph = $journey->graph;
+    $graph['nodes'][] = cnode('e', 'exit', [], 100);
+    $graph['edges'] = [cedge('trigger', 'e')];
+    $journey->forceFill(['graph' => $graph])->save();
+    app(JourneyPublisher::class)->publish($journey->fresh());
+
+    expect($journey->fresh()->trigger_config)->toBe(['interaction' => 'click']);
+});
+
+it('v1.12 · a már közzétett megnyitás-trigger és a szűrő nélküli régi lánc változatlanul tüzel', function () {
+    canvasContact();
+    $open = canvasJourney([cnode('t', 'campaign_interaction', ['interaction' => 'open']), cnode('e', 'exit', [], 100)], [cedge('t', 'e')], 'Megnyitók');
+    app(JourneyPublisher::class)->publish($open);
+    $legacy = canvasJourney([cnode('t', 'campaign_interaction', ['interaction' => 'click']), cnode('e', 'exit', [], 100)], [cedge('t', 'e')], 'Régi');
+    app(JourneyPublisher::class)->publish($legacy);
+    Journey::query()->whereKey($legacy->getKey())->update(['trigger_config' => '{}']);
+
+    $runs = app(FireJourneyEvent::class)->campaignInteraction('anna@pelda.hu', (string) Str::uuid(), 'open');
+
+    expect(collect($runs)->pluck('journey_id')->sort()->values()->all())->toBe([(int) $open->getKey(), (int) $legacy->getKey()]);
+});
+
 it('az új triggerek tüzelnek: lista-feliratkozás, kampány-interakció, évforduló', function () {
     canvasContact();
     $list = ContactList::create(['name' => 'Hírlevél']);

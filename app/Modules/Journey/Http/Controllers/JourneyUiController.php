@@ -87,7 +87,7 @@ final class JourneyUiController
                     'type' => $validated['trigger'],
                     'position' => ['x' => 0, 'y' => 0],
                     'label' => '',
-                    'config' => [],
+                    'config' => NodeCatalog::starterConfig($validated['trigger']),
                 ]],
                 'edges' => [],
             ],

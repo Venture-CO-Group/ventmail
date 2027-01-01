@@ -33,6 +33,17 @@ final class NodeCatalog
         'form_signup', 'api_event', 'campaign_interaction', 'segment_entered', 'inbound_email',
     ];
 
+    /**
+     * Az új trigger kezdő beállítása. A kampány-interakció alapja a KATTINTÁS (v1.12, D334): a
+     * megnyitás Apple MPP és képproxyk mellett gépi is lehet, tehát nem bizonyít érdeklődést.
+     *
+     * @return array<string, mixed>
+     */
+    public static function starterConfig(string $type): array
+    {
+        return $type === 'campaign_interaction' ? ['interaction' => 'click'] : [];
+    }
+
     /** Az akció-csomópontok sorrendje a palettán. */
     public const ACTIONS = [
         'send_email', 'wait', 'condition', 'split', 'ab_split',
