@@ -273,4 +273,18 @@ return [
             'processing' => 'L’image n’a pas pu être traitée — essayez un autre fichier.',
         ],
     ],
+    // v1.12 — workspace-beállítások (időzóna, postai cím).
+    'workspaceSettings' => [
+        'saved' => 'Paramètres enregistrés.',
+        'applied' => 'Adresse fictive remplacée dans :count modèles.',
+        'appliedPartly' => 'Remplacés : :count. Modèles ignorés (:skipped) : :names. Ouvrez-les dans l’éditeur et corrigez leur contenu.',
+        'addressMissing' => 'Enregistrez d’abord l’adresse postale.',
+        'validation' => [
+            'timezone' => 'Choisissez un fuseau horaire valide.',
+            'length' => 'L’adresse doit comporter entre :min et :max caractères.',
+            'lines' => 'L’adresse peut comporter au maximum :max lignes.',
+            'characters' => 'L’adresse ne peut pas contenir de caractères de contrôle ni de balises de fusion.',
+            'placeholder' => 'Ce n’est pas une véritable adresse postale — indiquez l’adresse réelle de l’entreprise.',
+        ],
+    ],
 ];

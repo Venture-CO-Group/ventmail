@@ -30,6 +30,14 @@ final class TemplateVersion extends Model
         'reason', 'restored_from', 'content_hash', 'created_by',
     ];
 
+    /**
+     * A fa nem megy az append-only auditba (D318: benne van a lábléc postai címe) — maga a verzió
+     * a megváltoztathatatlan tartalom, az audit csak a létrejöttét rögzíti.
+     *
+     * @var list<string>
+     */
+    public array $auditRedacted = ['blocks'];
+
     public function uniqueIds(): array
     {
         return ['uuid'];

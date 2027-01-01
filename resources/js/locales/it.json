@@ -59,14 +59,16 @@
             "domainStats": "Inviati, consegnati, rimbalzi, reclami, aperture, clic per dominio",
             "infrastructure": "Pool IP, reputazione, blocklist, limiti di velocità",
             "docs": "Riferimento API con esempi di codice, payload webhook, sandbox",
-            "branding": "Logo, colore e piè di pagina dei report"
+            "branding": "Logo, colore e piè di pagina dei report",
+            "workspaceSettings": "Fuso orario e indirizzo postale"
         },
         "profile": "Impostazioni del profilo",
         "segments": "Segmenti",
         "domainStats": "Statistiche di invio",
         "infrastructure": "Infrastruttura di invio",
         "docs": "Documentazione sviluppatori",
-        "branding": "Branding"
+        "branding": "Branding",
+        "workspaceSettings": "Workspace"
     },
     "shell": {
         "workspace": "Workspace",
@@ -2078,7 +2080,8 @@
             "libraryEmpty": "La libreria dei modelli è ancora vuota — crea il contenuto qui.",
             "draftOnly": "La fonte del contenuto si può cambiare solo con la campagna in bozza. Prima annulla la programmazione."
         },
-        "ownContent": "Contenuto proprio"
+        "ownContent": "Contenuto proprio",
+        "setAddress": "Imposta indirizzo postale"
     },
     "journeyCanvas": {
         "top": {
@@ -2841,5 +2844,21 @@
         "branding": {
             "lead": "Logo, colori e piè di pagina per report e pagine ospitate."
         }
+    },
+    "workspaceSettings": {
+        "title": "Impostazioni del workspace",
+        "lead": "Dati comuni del workspace {name}, usati da campagne e modelli.",
+        "save": "Salva",
+        "saveFailed": "Salvataggio non riuscito — controlla i campi.",
+        "addressMissing": "Nessun indirizzo postale impostato. Finché manca, i nuovi modelli ricevono un indirizzo segnaposto e le campagne non possono partire.",
+        "timezone": "Fuso orario",
+        "timezoneNone": "Non impostato (fuso di ciascun utente)",
+        "timezoneHint": "Usato per pianificare le nuove campagne, per i dati giornalieri della panoramica e per i journey basati su date. Le campagne già pianificate mantengono l’orario.",
+        "address": "Indirizzo postale",
+        "addressHint": "Compare nel piè di pagina obbligatorio delle e-mail di marketing. Inserisci l’indirizzo reale dell’azienda, massimo 5 righe.",
+        "applyTitle": "Indirizzo segnaposto nei modelli esistenti",
+        "applyText": "Modelli con l’indirizzo segnaposto nel piè di pagina: {count}. La sostituzione crea una nuova versione del modello; gli indirizzi inseriti a mano restano invariati. Verrà usato questo indirizzo:",
+        "apply": "Sostituisci con l’indirizzo reale",
+        "applyDirty": "Salva prima l’indirizzo modificato."
     }
 }

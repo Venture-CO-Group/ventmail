@@ -87,13 +87,13 @@ test('a csoportok nyitnak-zárnak, az állapot megmarad, és az aktív pont csop
     await expect(page.locator('.vt-topbar [aria-current="page"]')).not.toBeEmpty();
 });
 
-test('a Beállítások csoport a Figma szerint: számlázás, bejövő útvonalak, címellenőrzés, tagok, branding', async ({ page }) => {
+test('a Beállítások csoport sorrendje: workspace, számlázás, bejövő útvonalak, címellenőrzés, tagok, branding', async ({ page }) => {
     await page.goto('/dashboard');
     await openNavGroup(page, 'settings');
 
     const group = page.getByTestId('nav-settings');
     const order = await group.locator('[data-testid^="nav-"]').evaluateAll((items) => items.map((item) => item.getAttribute('data-testid')));
-    expect(order.filter((id) => id !== 'nav-settings')).toEqual(['nav-billing', 'nav-inbound', 'nav-validation', 'nav-members', 'nav-branding']);
+    expect(order.filter((id) => id !== 'nav-settings')).toEqual(['nav-workspace-settings', 'nav-billing', 'nav-inbound', 'nav-validation', 'nav-members', 'nav-branding']);
     // Nincs „hamarosan" jelvény: a képernyők élnek.
     await expect(group.locator('.vt-badge')).toHaveCount(0);
 

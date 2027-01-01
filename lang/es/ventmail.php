@@ -271,4 +271,18 @@ return [
             'processing' => 'No se pudo procesar la imagen: prueba con otro archivo.',
         ],
     ],
+    // v1.12 — workspace-beállítások (időzóna, postai cím).
+    'workspaceSettings' => [
+        'saved' => 'Ajustes guardados.',
+        'applied' => 'Dirección de ejemplo sustituida en :count plantillas.',
+        'appliedPartly' => 'Sustituidas: :count. Plantillas omitidas (:skipped): :names. Ábrelas en el editor y corrige su contenido.',
+        'addressMissing' => 'Guarda primero la dirección postal.',
+        'validation' => [
+            'timezone' => 'Elige una zona horaria válida.',
+            'length' => 'La dirección debe tener entre :min y :max caracteres.',
+            'lines' => 'La dirección puede tener como máximo :max líneas.',
+            'characters' => 'La dirección no puede contener caracteres de control ni etiquetas de combinación.',
+            'placeholder' => 'No es una dirección postal real: indica la dirección real de la empresa.',
+        ],
+    ],
 ];

@@ -271,4 +271,18 @@ return [
             'processing' => 'A képet nem sikerült feldolgozni — próbálj egy másik fájlt.',
         ],
     ],
+    // v1.12 — workspace-beállítások (időzóna, postai cím).
+    'workspaceSettings' => [
+        'saved' => 'A beállítások mentve.',
+        'applied' => 'A helyőrző címet :count sablonban cseréltük ki.',
+        'appliedPartly' => 'A cserék száma: :count. Kimaradt sablonok (:skipped): :names. Nyisd meg őket a szerkesztőben, és javítsd a tartalmukat.',
+        'addressMissing' => 'Előbb mentsd el a postai címet.',
+        'validation' => [
+            'timezone' => 'Válassz érvényes időzónát.',
+            'length' => 'A cím :min–:max karakter legyen.',
+            'lines' => 'A cím legfeljebb :max sor lehet.',
+            'characters' => 'A cím nem tartalmazhat vezérlőkaraktert vagy merge-taget.',
+            'placeholder' => 'Ez nem valódi postai cím — add meg a cég tényleges címét.',
+        ],
+    ],
 ];

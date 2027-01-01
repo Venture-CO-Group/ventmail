@@ -287,4 +287,18 @@ return [
             'processing' => 'The image could not be processed — try another file.',
         ],
     ],
+    // v1.12 — workspace-beállítások (időzóna, postai cím).
+    'workspaceSettings' => [
+        'saved' => 'Settings saved.',
+        'applied' => 'Placeholder address replaced in :count templates.',
+        'appliedPartly' => 'Replaced: :count. Skipped templates (:skipped): :names. Open them in the editor and fix their content.',
+        'addressMissing' => 'Save the postal address first.',
+        'validation' => [
+            'timezone' => 'Choose a valid time zone.',
+            'length' => 'The address must be :min–:max characters long.',
+            'lines' => 'The address can have at most :max lines.',
+            'characters' => 'The address cannot contain control characters or merge tags.',
+            'placeholder' => 'This is not a real postal address — enter your company’s actual address.',
+        ],
+    ],
 ];

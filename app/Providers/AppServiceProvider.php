@@ -405,6 +405,16 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(3)->by('user-min:'.(string) $request->user()?->getAuthIdentifier()),
         ]);
 
+        // v1.12: a workspace-beállítás mentése (audit-sor változásonként).
+        RateLimiter::for('workspace-settings', fn (Request $request) => [
+            Limit::perMinute(30)->by('ws:'.self::workspaceKey($request)),
+        ]);
+
+        // v1.12: a helyőrző postai cím cseréje (legfeljebb 200 sablon újrafordítása kérésenként).
+        RateLimiter::for('workspace-apply-address', fn (Request $request) => [
+            Limit::perMinute(6)->by('ws:'.self::workspaceKey($request)),
+        ]);
+
         RateLimiter::for('branding-logo', fn (Request $request) => [
             Limit::perHour(10)->by('ws-hour:'.self::workspaceKey($request)),
         ]);

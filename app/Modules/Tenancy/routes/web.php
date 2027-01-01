@@ -6,6 +6,7 @@ use App\Modules\Tenancy\Http\Controllers\DashboardController;
 use App\Modules\Tenancy\Http\Controllers\InvitationController;
 use App\Modules\Tenancy\Http\Controllers\MemberController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceCreateController;
+use App\Modules\Tenancy\Http\Controllers\WorkspaceSettingsController;
 use App\Modules\Tenancy\Http\Controllers\WorkspaceSwitchController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,15 @@ Route::post('/workspace/switch', WorkspaceSwitchController::class)->name('worksp
 // ÚJ WORKSPACE: a létrehozó tulajdonos lesz; plafonos és auditált (`CreateWorkspace`).
 Route::post('/workspaces', WorkspaceCreateController::class)
     ->middleware('throttle:workspace-create')->name('workspaces.store');
+
+// WORKSPACE-BEÁLLÍTÁSOK (v1.12): időzóna, postai cím — `workspace.manage`, a kontrollerben.
+Route::get('/settings/workspace', [WorkspaceSettingsController::class, 'show'])->name('workspace.settings');
+// Minden változás append-only audit-sort ír, ezért a mentés is plafonos.
+Route::put('/settings/workspace', [WorkspaceSettingsController::class, 'update'])
+    ->middleware('throttle:workspace-settings')->name('workspace.settings.update');
+// A csere sablononként újrafordít: percenként legfeljebb néhányszor.
+Route::post('/settings/workspace/apply-address', [WorkspaceSettingsController::class, 'applyAddress'])
+    ->middleware('throttle:workspace-apply-address')->name('workspace.settings.applyAddress');
 
 /*
  | TAGOK, MEGHÍVÓK, SUB-ACCOUNTOK.

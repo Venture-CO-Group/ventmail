@@ -59,14 +59,16 @@
             "domainStats": "Sent, delivered, bounces, complaints, opens, clicks per domain",
             "infrastructure": "IP pools, reputation, blocklists, rate limits",
             "docs": "API reference with code samples, webhook payloads, sandbox",
-            "branding": "Report logo, colour, footer"
+            "branding": "Report logo, colour, footer",
+            "workspaceSettings": "Time zone and postal address"
         },
         "profile": "Profile settings",
         "segments": "Segments",
         "domainStats": "Sending statistics",
         "infrastructure": "Sending infrastructure",
         "docs": "Developer docs",
-        "branding": "Branding"
+        "branding": "Branding",
+        "workspaceSettings": "Workspace"
     },
     "shell": {
         "workspace": "Workspace",
@@ -2078,7 +2080,8 @@
             "libraryEmpty": "The template library is still empty — build the content right here.",
             "draftOnly": "The content source can only be changed while the campaign is a draft. Unschedule a scheduled campaign first."
         },
-        "ownContent": "Own content"
+        "ownContent": "Own content",
+        "setAddress": "Set postal address"
     },
     "journeyCanvas": {
         "top": {
@@ -2841,5 +2844,21 @@
         "branding": {
             "lead": "Report logo, colours and footer for reports and hosted pages."
         }
+    },
+    "workspaceSettings": {
+        "title": "Workspace settings",
+        "lead": "Shared details of the {name} workspace, used by campaigns and templates.",
+        "save": "Save",
+        "saveFailed": "Could not save — check the fields.",
+        "addressMissing": "No postal address is set. Until it is, new templates get a placeholder address and campaigns cannot be started.",
+        "timezone": "Time zone",
+        "timezoneNone": "Not set (each user’s own time zone)",
+        "timezoneHint": "Used for scheduling new campaigns, the daily breakdown on the overview and date-based journeys. Campaigns already scheduled keep their time.",
+        "address": "Postal address",
+        "addressHint": "Goes into the required footer of marketing emails. Use the company’s real address, at most 5 lines.",
+        "applyTitle": "Placeholder address in existing templates",
+        "applyText": "Templates whose footer still has the placeholder address: {count}. Replacing it creates a new template version; addresses typed by hand are left alone. This address will be used:",
+        "apply": "Replace with the real address",
+        "applyDirty": "Save the changed address first."
     }
 }

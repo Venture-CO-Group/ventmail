@@ -59,14 +59,16 @@
             "domainStats": "Gesendet, zugestellt, Bounces, Beschwerden, Öffnungen, Klicks je Domain",
             "infrastructure": "IP-Pools, Reputation, Blocklisten, Ratenlimits",
             "docs": "API-Referenz mit Codebeispielen, Webhook-Payloads, Sandbox",
-            "branding": "Berichtslogo, Farbe, Fußzeile"
+            "branding": "Berichtslogo, Farbe, Fußzeile",
+            "workspaceSettings": "Zeitzone und Postanschrift"
         },
         "profile": "Profileinstellungen",
         "segments": "Segmente",
         "domainStats": "Versandstatistik",
         "infrastructure": "Versandinfrastruktur",
         "docs": "Entwicklerdoku",
-        "branding": "Branding"
+        "branding": "Branding",
+        "workspaceSettings": "Workspace"
     },
     "shell": {
         "workspace": "Workspace",
@@ -2078,7 +2080,8 @@
             "libraryEmpty": "Die Vorlagenbibliothek ist noch leer — erstelle den Inhalt direkt hier.",
             "draftOnly": "Die Inhaltsquelle lässt sich nur im Entwurf ändern. Nimm eine geplante Kampagne zuerst aus der Planung."
         },
-        "ownContent": "Eigener Inhalt"
+        "ownContent": "Eigener Inhalt",
+        "setAddress": "Postanschrift festlegen"
     },
     "journeyCanvas": {
         "top": {
@@ -2841,5 +2844,21 @@
         "branding": {
             "lead": "Logo, Farben und Fußzeile für Berichte und gehostete Seiten."
         }
+    },
+    "workspaceSettings": {
+        "title": "Workspace-Einstellungen",
+        "lead": "Gemeinsame Angaben des Workspace {name}, die Kampagnen und Vorlagen verwenden.",
+        "save": "Speichern",
+        "saveFailed": "Speichern fehlgeschlagen — prüfe die Felder.",
+        "addressMissing": "Es ist keine Postanschrift hinterlegt. Solange sie fehlt, erhalten neue Vorlagen eine Platzhalteradresse und Kampagnen lassen sich nicht starten.",
+        "timezone": "Zeitzone",
+        "timezoneNone": "Nicht festgelegt (eigene Zeitzone der Person)",
+        "timezoneHint": "Gilt für die Planung neuer Kampagnen, die Tageswerte der Übersicht und datumsbasierte Journeys. Bereits geplante Kampagnen behalten ihren Zeitpunkt.",
+        "address": "Postanschrift",
+        "addressHint": "Erscheint in der vorgeschriebenen Fußzeile von Marketing-E-Mails. Gib die echte Firmenadresse an, höchstens 5 Zeilen.",
+        "applyTitle": "Platzhalteradresse in bestehenden Vorlagen",
+        "applyText": "Vorlagen, in deren Fußzeile noch die Platzhalteradresse steht: {count}. Das Ersetzen erzeugt eine neue Vorlagenversion; von Hand eingetragene Adressen bleiben unverändert. Diese Adresse wird eingesetzt:",
+        "apply": "Durch echte Adresse ersetzen",
+        "applyDirty": "Speichere zuerst die geänderte Adresse."
     }
 }

@@ -52,6 +52,7 @@ const STATIC_PAGES = [
     // v1.1 · 8. modul: a teljes analitika 90 napos ablakkal (minden kártya, hosszú kampánynév) és a branding.
     '/analytics?range=90',
     '/settings/branding',
+    '/settings/workspace',
     '/domains',
     '/domains/wizard',
     '/api-keys',

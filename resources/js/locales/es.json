@@ -59,14 +59,16 @@
             "domainStats": "Enviados, entregados, rebotes, quejas, aperturas, clics por dominio",
             "infrastructure": "Pools de IP, reputación, listas de bloqueo, límites de tasa",
             "docs": "Referencia de la API con ejemplos de código, payloads de webhook, sandbox",
-            "branding": "Logotipo, color y pie de los informes"
+            "branding": "Logotipo, color y pie de los informes",
+            "workspaceSettings": "Zona horaria y dirección postal"
         },
         "profile": "Ajustes del perfil",
         "segments": "Segmentos",
         "domainStats": "Estadísticas de envío",
         "infrastructure": "Infraestructura de envío",
         "docs": "Documentación para desarrolladores",
-        "branding": "Marca"
+        "branding": "Marca",
+        "workspaceSettings": "Espacio de trabajo"
     },
     "shell": {
         "workspace": "Workspace",
@@ -2078,7 +2080,8 @@
             "libraryEmpty": "La biblioteca de plantillas aún está vacía: crea el contenido aquí.",
             "draftOnly": "El origen del contenido solo se puede cambiar con la campaña en borrador. Primero desprograma la campaña."
         },
-        "ownContent": "Contenido propio"
+        "ownContent": "Contenido propio",
+        "setAddress": "Definir dirección postal"
     },
     "journeyCanvas": {
         "top": {
@@ -2841,5 +2844,21 @@
         "branding": {
             "lead": "Logotipo, colores y pie de página para informes y páginas alojadas."
         }
+    },
+    "workspaceSettings": {
+        "title": "Ajustes del espacio de trabajo",
+        "lead": "Datos comunes del espacio {name}, usados por las campañas y las plantillas.",
+        "save": "Guardar",
+        "saveFailed": "No se pudo guardar: revisa los campos.",
+        "addressMissing": "No hay dirección postal. Mientras falte, las plantillas nuevas reciben una dirección de ejemplo y las campañas no se pueden iniciar.",
+        "timezone": "Zona horaria",
+        "timezoneNone": "Sin definir (la zona de cada usuario)",
+        "timezoneHint": "Se usa para programar campañas nuevas, para el desglose diario del resumen y para los journeys basados en fechas. Las campañas ya programadas conservan su hora.",
+        "address": "Dirección postal",
+        "addressHint": "Aparece en el pie obligatorio de los correos de marketing. Indica la dirección real de la empresa, 5 líneas como máximo.",
+        "applyTitle": "Dirección de ejemplo en plantillas existentes",
+        "applyText": "Plantillas cuyo pie aún tiene la dirección de ejemplo: {count}. Al sustituirla se crea una nueva versión de la plantilla; las direcciones escritas a mano no cambian. Se usará esta dirección:",
+        "apply": "Sustituir por la dirección real",
+        "applyDirty": "Guarda primero la dirección modificada."
     }
 }
