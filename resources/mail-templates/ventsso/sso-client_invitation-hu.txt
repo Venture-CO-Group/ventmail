@@ -2,7 +2,7 @@
 
 Meghívást kaptál egy alkalmazásba
 
-Meghívtak a(z) {{ app_name || Venture }} alkalmazásba. A lenti linken jelentkezz be, vagy hozz létre fiókot ezzel az e-mail-címmel, és megkapod a hozzáférést.
+Meghívtak a(z) {{ app_name || Venture }} alkalmazásba. A lenti linken jelentkezz be, vagy hozz létre fiókot ezzel az e-mail-címmel, majd fogadd el a meghívást.
 
 Alkalmazás: {{ app_name || Venture }}
 Szerepkör: {{ role || – }}

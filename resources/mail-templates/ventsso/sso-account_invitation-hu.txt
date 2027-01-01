@@ -5,7 +5,7 @@ Kedves {{ name || Felhasználó }}! Egy rendszergazda fiókot hozott létre neke
 Jelszó beállítása:
 {{ url }}
 
-A link egyszer használható, és korlátozott ideig érvényes. Ha lejárt, a bejelentkező oldalon az „Elfelejtett jelszó” lehetőséggel kérhetsz újat.
+A link egyszer használható, és korlátozott ideig érvényes. Ha lejárt, kérj új linket a rendszergazdától.
 
 A jelszavadat senki más nem látja, és soha nem kérjük el levélben.
 

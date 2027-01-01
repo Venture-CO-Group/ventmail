@@ -5,7 +5,7 @@ Hello {{ name || there }}! An administrator created an account for you on {{ bra
 Set your password:
 {{ url }}
 
-The link can be used once and is valid for a limited time. If it has expired, use “Forgot password” on the sign-in page to get a new one.
+The link can be used once and is valid for a limited time. If it has expired, ask your administrator for a new link.
 
 Nobody else can see your password, and we never ask for it by email.
 
