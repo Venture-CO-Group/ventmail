@@ -48,6 +48,7 @@ interface Variant {
     fromName: string | null;
     template: string | null;
     weight: number;
+    templateUsage: TemplateUsage | null;
     winner: boolean;
     sent: number;
     opened: number;
@@ -617,7 +618,7 @@ const sectionTitle = (key: string): string => t(`checklist.section.${key}`);
                                 </div>
                             </template>
 
-                            <template v-if="campaign.templateUsage">
+                            <template v-if="campaign.templateUsage && form.templateUuid === campaign.templateUuid">
                                 <TemplateUsageBadge :usage="campaign.templateUsage" />
                                 <p v-if="campaign.templateUsage.locked" class="vm-cl-hint" role="note" data-testid="content-template-locked">{{ t('templateUsage.lockedHint') }}</p>
                             </template>
@@ -673,6 +674,7 @@ const sectionTitle = (key: string): string => t(`checklist.section.${key}`);
                                     <span class="vm-truncate">
                                         {{ variant.subject ?? variant.template ?? variant.fromEmail ?? '—' }}
                                     </span>
+                                    <TemplateUsageBadge v-if="variant.templateUsage" :usage="variant.templateUsage" />
                                     <span>{{ variant.weight }}%</span>
                                     <span :data-testid="`variant-stats-${variant.label}`">{{ variant.sent }} / {{ variant.opened }} / {{ variant.clicked }}</span>
                                     <span v-if="variant.winner" :data-testid="`winner-${variant.uuid}`">{{ t('campaigns.winner') }}</span>

@@ -2875,9 +2875,10 @@
         "locked": "Sola lettura",
         "active": "In uso",
         "usedBy": "Usato da: {names}",
-        "usedByMore": "Usato da: {names} e altri {count}",
+        "usedByMore": "Usato da: {names} (+{count})",
         "noDelete": "Una campagna o una journey attiva lo usa, quindi non può essere eliminato.",
         "lockedHint": "Finché una campagna o una journey attiva usa questo modello, solo chi può pubblicare può modificarne il contenuto. Crea una copia per modificarlo.",
-        "editHint": "Una campagna o una journey attiva usa questo modello ({names}). Le modifiche non incidono sugli invii già attivati: ripianifica la campagna o ripubblica la journey per usare il nuovo contenuto."
+        "editHint": "Una campagna o una journey attiva usa questo modello ({names}). Le modifiche non incidono sugli invii già attivati. Per usare il nuovo contenuto, ripianifica una campagna pianificata o ripubblica la journey; una campagna già in invio mantiene la sua versione.",
+        "editHintLive": "Una campagna o una journey attiva usa questo modello ({names}) e almeno una è partita prima che le versioni venissero fissate. Lì le modifiche hanno effetto subito: il prossimo destinatario riceverà il nuovo contenuto."
     }
 }

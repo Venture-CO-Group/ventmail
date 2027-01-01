@@ -153,6 +153,8 @@ final class CampaignUiController
 
         $campaign = Campaign::query()->with(['template', 'variants.template'])->where('uuid', $uuid)->firstOrFail();
 
+        $usage = app(TemplateUsage::class)->activeUses(collect([$campaign->template, ...$campaign->variants->map(static fn ($variant) => $variant->template)->all()])->filter());
+
         return Inertia::render('Campaign/Edit', [
             'campaign' => [
                 'uuid' => (string) $campaign->uuid,
@@ -168,8 +170,7 @@ final class CampaignUiController
                 // v1.12: a rögzített verzió óta átírták-e a sablont (a rögzített megy ki).
                 'templateChanged' => in_array((string) $campaign->status, ['scheduled', 'sending', 'paused'], true) && $this->templateChanged($campaign),
                 // v1.12: a sablon aktív használói (ez a kampány is), és hogy írásvédett-e a felhasználónak.
-                'templateUsage' => $campaign->template === null ? null
-                    : (app(TemplateUsage::class)->activeUses([$campaign->template])[(int) $campaign->template_id] ?? null),
+                'templateUsage' => $usage[(int) $campaign->template_id] ?? null,
                 // UI-polírozás · 6: a tartalom-választó ága. „new" = a kampány SAJÁT, helyben készült
                 // tartalma (alapértelmezett), „existing" = könyvtári sablon.
                 'contentMode' => $campaign->template !== null && $campaign->template->owner_campaign_id === null ? 'existing' : 'new',
@@ -199,6 +200,7 @@ final class CampaignUiController
                     'template' => $variant->template?->name,
                     // A SÚLY SZÁZALÉK, és az összegüknek PONTOSAN 100-nak kell lennie.
                     'weight' => (int) $variant->weight,
+                    'templateUsage' => $usage[(int) $variant->template_id] ?? null,
                     'winner' => (bool) $variant->is_winner,
                     'sent' => (int) $variant->sent_count,
                     'opened' => (int) $variant->opened_count,
