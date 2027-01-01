@@ -72,7 +72,7 @@ final class TemplateUsage
      * A v1.12 óta nem megosztott: az élesítés verziót is rögzíthet (`TemplatePins`), és két megosztott
      * zár egyidejű bővítése holtpont.
      *
-     * @param  list<int>  $ids  sablon-id-k
+     * @param  list<int|null>  $ids  sablon-id-k
      */
     public function lockForActivation(array $ids): void
     {

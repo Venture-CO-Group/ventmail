@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Support\ConcurrentIndex;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /*
@@ -24,10 +25,12 @@ return new class extends Migration
     public function up(): void
     {
         foreach (self::TABLES as $name) {
+            // Az oszlop és az idegen kulcs EGYÜTT jön létre vagy egyik sem — különben egy félbeszakadt
+            // futás után az oszlop megléte elrejtené a hiányzó kulcsot.
             if (! Schema::hasColumn($name, 'template_version_id')) {
-                Schema::table($name, function (Blueprint $table): void {
+                DB::transaction(static fn () => Schema::table($name, static function (Blueprint $table): void {
                     $table->foreignId('template_version_id')->nullable()->constrained('template_versions')->nullOnDelete();
-                });
+                }));
             }
 
             ConcurrentIndex::create("{$name}_template_version_idx", "on {$name} (template_version_id) where template_version_id is not null");
