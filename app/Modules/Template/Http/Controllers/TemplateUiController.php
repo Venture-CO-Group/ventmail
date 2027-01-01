@@ -203,7 +203,7 @@ final class TemplateUiController
         $template = Template::query()->where('uuid', $uuid)->firstOrFail();
 
         // A TÖRLÉS a sablon-sor ZÁRJA ALATT kérdezi a használatokat (review r5 N2): az élesítés
-        // (kampány-indítás / ütemezés, journey-publikálás) ugyanezt a sort `FOR SHARE` zárolja, tehát
+        // (kampány-indítás / ütemezés, journey-publikálás) ugyanezt a sort zárolja, tehát
         // egy közben élesített kampány sablonja nem csúszhat át a törlésen.
         DB::transaction(function () use ($template, $usage): void {
             $locked = Template::query()->whereKey($template->getKey())->lockForUpdate()->firstOrFail();

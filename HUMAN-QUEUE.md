@@ -117,9 +117,10 @@
       listára szól (D324). A deploy ELŐTT kimaradt kérések nem rögzítették a listát, ezért nem küldhetők újra: nekik új
       beiratkozás kell.
 - [x] **Sablon-pillanatkép / verzió-pin ütemezéskor:** kész (v1.12 · 4. csomag). *Javaslat szerint megvalósítva,
-      felülírható (D326–D329):* verzió-pin, mert a tartalom már verziózott, és így nincs HTML-másolat. A deploy előtt
+      felülírható (D326–D329, D332–D333):* verzió-pin, mert a tartalom már verziózott, és így nincs HTML-másolat. A deploy előtt
       közzétett journey-k az élő sablont küldik tovább: **kézi lépés** minden ilyen aktív journey-nél szüneteltetés, majd
-      folytatás, ez rögzíti a tartalmat.
+      folytatás, ez rögzíti a tartalmat (a régebbi verzión már futó kontaktok a kifutásukig az élő sablont kapják).
+      *Felülírható (D331):* A/B-változat csak vázlatban módosítható, mert ütemezés után a jóváhagyást kerülte volna meg.
 - [x] **Aktív sablon írásvédett jelzése:** kész a szerkesztőben, a sablonlistában és a kampánynézetben (v1.12 · 5. csomag).
       *Javaslat szerint megvalósítva, felülírható (D330):* az aktív sablon törlés-gombja le van tiltva, mert a szerver
       úgyis elutasítja.

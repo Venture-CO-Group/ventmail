@@ -865,7 +865,8 @@
             "failed": "Échouée"
         },
         "pinnedScheduled": "Le modèle a été modifié depuis la planification. La version planifiée sera envoyée ; pour utiliser le nouveau contenu, repassez la campagne en brouillon et planifiez-la à nouveau.",
-        "pinnedSending": "Le modèle a été modifié depuis le lancement. Tous les destinataires reçoivent la version figée au lancement."
+        "pinnedSending": "Le modèle a été modifié depuis le lancement. Tous les destinataires reçoivent la version figée au lancement.",
+        "variantDraftOnly": "Les variantes ne peuvent être ajoutées ou supprimées que dans un brouillon. Repassez d’abord la campagne planifiée en brouillon."
     },
     "journeys": {
         "title": "Parcours",
@@ -2059,7 +2060,8 @@
             "postal_address": "Une vraie adresse postale dans le pied de page (l'exemple ne suffit pas)",
             "unsubscribe": "Lien de désinscription",
             "preferences": "Lien des préférences",
-            "marketing_template": "Un modèle marketing (un modèle transactionnel ne convient pas)"
+            "marketing_template": "Un modèle marketing (un modèle transactionnel ne convient pas)",
+            "template": "La version figée du modèle est introuvable"
         },
         "check": {
             "domain": "Authentification du domaine",

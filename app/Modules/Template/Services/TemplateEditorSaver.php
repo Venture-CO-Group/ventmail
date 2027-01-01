@@ -77,7 +77,7 @@ final class TemplateEditorSaver
         return DB::transaction(function () use ($template, $data, $styles, $reason): ?TemplateVersion {
             // A PUBLIKÁLÁSI KAPU a sor ZÁRJA ALATT (review SEC4-S1): a kontroller előellenőrzése és
             // a mentés között egy publikáló ütemezhette a sablont használó kampányt. A kampány
-            // indítása / ütemezése és a journey publikálása ugyanezt a sort `FOR SHARE` zárolja,
+            // indítása / ütemezése és a journey publikálása ugyanezt a sort zárolja,
             // tehát a kettő sorban fut: vagy a mentés látja az aktív használatot, vagy az ütemezés
             // a már mentett (és a checklisten átvizsgált) tartalmat.
             $locked = Template::query()->whereKey($template->getKey())->lockForUpdate()->firstOrFail();

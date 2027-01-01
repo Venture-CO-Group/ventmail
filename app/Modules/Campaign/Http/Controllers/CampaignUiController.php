@@ -7,6 +7,7 @@ namespace App\Modules\Campaign\Http\Controllers;
 use App\Modules\Audience\Models\ContactList;
 use App\Modules\Audience\Models\Segment;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Campaign\Enums\CampaignStatus;
 use App\Modules\Campaign\Jobs\StartCampaignJob;
 use App\Modules\Campaign\Models\Campaign;
 use App\Modules\Campaign\Models\CampaignRecipient;
@@ -204,7 +205,7 @@ final class CampaignUiController
                     'clicked' => (int) $variant->clicked_count,
                 ])->values()->all(),
             ],
-            'checklist' => $state = $checklist->evaluate($campaign),
+            'checklist' => $state = $checklist->evaluate($campaign, pinned: $campaign->status !== 'draft'),
             // A KIMENET címzett-állapot + ok szerint: „miért nem ment ki?" — a PreSendGate
             // elutasításának kódjával (pl. NO_CONSENT, SENDING_RESTRICTED).
             'outcomes' => CampaignRecipient::query()
@@ -398,7 +399,7 @@ final class CampaignUiController
             // eredeti időpontban.
             $fresh = $campaign->fresh();
 
-            // Az ÚJRAÜTEMEZÉS is élesítés: a sablon-sorok megosztott zárja (SEC4-S1).
+            // Az ÚJRAÜTEMEZÉS is élesítés: a sablon-sorok zárja (SEC4-S1).
             app(TemplateUsage::class)->lockForActivation($fresh->templateIds());
 
             try {
@@ -433,7 +434,7 @@ final class CampaignUiController
 
         $campaign = Campaign::query()->where('uuid', $uuid)->firstOrFail();
 
-        if (! $campaign->statusEnum()->isEditable()) {
+        if ($campaign->statusEnum() !== CampaignStatus::Draft) {
             return back()->with('error', __('ventmail.campaigns.variantLocked'));
         }
 
@@ -456,19 +457,42 @@ final class CampaignUiController
             : $this->assignableTemplate($campaign, $validated['templateUuid'])->getKey();
 
         try {
-            $campaign->variants()->create([
+            $added = $this->onDraft($campaign, fn (Campaign $locked) => $locked->variants()->create([
                 'label' => $validated['label'],
                 'subject' => ($validated['subject'] ?? '') === '' ? null : $validated['subject'],
                 'template_id' => $templateId,
                 'from_email' => $validated['fromEmail'] ?? null,
                 'from_name' => $validated['fromName'] ?? null,
                 'weight' => (int) $validated['weight'],
-            ]);
+            ]));
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', __('ventmail.campaigns.variantAdded'));
+        return $added
+            ? back()->with('success', __('ventmail.campaigns.variantAdded'))
+            : back()->with('error', __('ventmail.campaigns.variantLocked'));
+    }
+
+    /**
+     * A VÁLTOZATOK csak VÁZLATBAN módosulnak (v1.12, D331), a kampány sorzárja alatt: az ütemezés a
+     * tartalmat jóváhagyja és rögzíti, egy később felvett változat ezt kerülné meg.
+     *
+     * @param  callable(Campaign): mixed  $change
+     */
+    private function onDraft(Campaign $campaign, callable $change): bool
+    {
+        return DB::transaction(function () use ($campaign, $change): bool {
+            $locked = Campaign::query()->whereKey($campaign->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->statusEnum() !== CampaignStatus::Draft) {
+                return false;
+            }
+
+            $change($locked);
+
+            return true;
+        });
     }
 
     /**
@@ -485,7 +509,7 @@ final class CampaignUiController
 
         $campaign = Campaign::query()->where('uuid', $uuid)->firstOrFail();
 
-        if (! $campaign->statusEnum()->isEditable()) {
+        if ($campaign->statusEnum() !== CampaignStatus::Draft) {
             return back()->with('error', __('ventmail.campaigns.variantLocked'));
         }
 
@@ -497,7 +521,9 @@ final class CampaignUiController
             return back()->with('error', __('ventmail.campaigns.variantMissing'));
         }
 
-        $target->delete();
+        if (! $this->onDraft($campaign, static fn () => $target->delete())) {
+            return back()->with('error', __('ventmail.campaigns.variantLocked'));
+        }
 
         return back()->with('success', __('ventmail.campaigns.variantRemoved'));
     }
@@ -560,7 +586,7 @@ final class CampaignUiController
                     // és a commit után a mentés már az aktív használatot (publikálási kaput) látja.
                     app(TemplateUsage::class)->lockForActivation($locked->templateIds());
 
-                    $state = $checklist->evaluate($locked);
+                    $state = $checklist->evaluate($locked, pinned: $action === 'start' && $locked->status !== 'draft');
 
                     if (! $state['ready']) {
                         return back()->with('error', __('studio.checklist.notReady', ['blockers' => implode(', ', $state['blockers'])]));

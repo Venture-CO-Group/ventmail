@@ -66,9 +66,11 @@ final class TemplateUsage
     }
 
     /**
-     * A KÜLDÉSRE ÉLESÍTETT sablon-sorok MEGOSZTOTT zárja (`FOR SHARE`, review SEC4-S1) — a kampány
+     * A KÜLDÉSRE ÉLESÍTETT sablon-sorok zárja (`FOR UPDATE`, id-sorrendben, review SEC4-S1) — a kampány
      * indítása / ütemezése és a journey publikálása hívja a SAJÁT tranzakciójában. A szerkesztő
      * mentése (`FOR UPDATE`) addig vár; utána a `writeDenial()` már az aktív használatot látja.
+     * A v1.12 óta nem megosztott: az élesítés verziót is rögzíthet (`TemplatePins`), és két megosztott
+     * zár egyidejű bővítése holtpont.
      *
      * @param  list<int>  $ids  sablon-id-k
      */
@@ -77,7 +79,7 @@ final class TemplateUsage
         $ids = array_values(array_unique(array_filter($ids, static fn ($id): bool => $id !== null)));
 
         if ($ids !== []) {
-            Template::query()->whereKey($ids)->orderBy('id')->sharedLock()->get(['id']);
+            Template::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get(['id']);
         }
     }
 
@@ -92,7 +94,7 @@ final class TemplateUsage
         )));
 
         if ($uuids !== []) {
-            Template::query()->whereIn('uuid', $uuids)->orderBy('id')->sharedLock()->get(['id']);
+            Template::query()->whereIn('uuid', $uuids)->orderBy('id')->lockForUpdate()->get(['id']);
         }
     }
 

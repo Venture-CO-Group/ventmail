@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Analytics\Services\HeatmapRenderer;
 use App\Modules\Audience\Models\Contact;
 use App\Modules\Audience\Models\ContactList;
 use App\Modules\Campaign\Actions\StartCampaign;
@@ -288,9 +289,94 @@ it('más sablonra írt lépésnél a régi rögzítés megszűnik', function () 
     expect($step->fresh()->template_version_id)->toBeNull();
 });
 
-it('idegen sablon verzióját nem küldi: az élő sablonra esik vissza', function () {
+it('feloldhatatlan (idegen) verziónál NEM küld mást: az élő sablonra sem esik vissza', function () {
     $other = Template::create(['name' => 'Másik', 'marketing' => true, 'blocks' => pinBlocks('MASIK')]);
     $foreign = app(TemplatePins::class)->pin((int) $other->getKey());
 
-    expect(app(TemplatePins::class)->resolve($foreign, $this->template->fresh())->html)->toContain('EREDETI');
+    expect(app(TemplatePins::class)->resolve($foreign, $this->template->fresh()))->toBeNull();
+
+    pinMember('anna@pelda.hu');
+    $campaign = pinSchedule(pinCampaign());
+    Campaign::query()->whereKey($campaign->getKey())->update(['template_version_id' => $foreign]);
+
+    expect(fn () => app(StartCampaign::class)($campaign->fresh()))->toThrow(InvalidArgumentException::class)
+        ->and(pinSent())->toBe([]);
+});
+
+/* ---------------------------------------------------------------- review-javítások */
+
+it('ütemezett kampányhoz nem vehető fel és nem törölhető változat — se szerzőnek, se publikálónak', function (string $role) {
+    pinMember('anna@pelda.hu');
+    $campaign = pinSchedule(pinCampaign());
+    $variant = CampaignVariant::create(['campaign_id' => $campaign->getKey(), 'label' => 'A', 'subject' => 'X', 'weight' => 50]);
+    $as = fn () => $this->actingAs(StudioFixtures::user($this->workspace, $role))->withSession(['workspace_uuid' => $this->workspace->uuid]);
+
+    $as()->post("/campaigns/{$campaign->uuid}/variants", ['label' => 'B', 'templateUuid' => (string) $this->template->uuid, 'weight' => 50])->assertSessionHas('error');
+    $as()->delete("/campaigns/{$campaign->uuid}/variants/{$variant->uuid}")->assertSessionHas('error');
+
+    app(WorkspaceContext::class)->set($this->workspace);
+    expect($campaign->variants()->pluck('label')->all())->toBe(['A'])
+        ->and($campaign->fresh()->status)->toBe('scheduled');
+})->with(['author', 'editor']);
+
+it('az ütemező a RÖGZÍTETT tartalmat ellenőrzi és küldi, nem az élő sablont', function () {
+    pinMember('anna@pelda.hu');
+    $campaign = pinSchedule(pinCampaign());
+    DB::table('templates')->where('id', $this->template->getKey())->update(['blocks' => json_encode(pinBlocks('ATIRT', 'Példa utca 1., 1011 Budapest'))]);
+    $this->travel(2)->days();
+
+    $this->artisan('campaigns:dispatch-scheduled')->assertSuccessful();
+
+    app(WorkspaceContext::class)->set($this->workspace);
+    expect($campaign->fresh()->status)->toBe('sent')
+        ->and(pinSent())->toHaveCount(1)
+        ->and(pinSent()[0])->toContain('EREDETI')->not->toContain('ATIRT');
+});
+
+it('a verzió kötegenként egyszer töltődik be, a címzettek számától függetlenül — változatlan sablonnál is', function (bool $edit) {
+    foreach (range(1, 5) as $n) {
+        pinMember("c{$n}@pelda.hu");
+    }
+    $campaign = app(CampaignLifecycle::class)->start(pinSchedule(pinCampaign()));
+    if ($edit) {
+        pinEdit('ATIRT');
+    }
+    $reads = 0;
+    DB::listen(function ($query) use (&$reads): void {
+        $reads += (int) str_starts_with($query->sql, 'select * from "template_versions"');
+    });
+
+    app(StartCampaign::class)->materialize($campaign);
+
+    expect(pinSent())->toHaveCount(5)->and($reads)->toBe(1);
+})->with([false, true]);
+
+it('a régi lánc újraaktiválása a mostani tartalmat rögzíti', function () {
+    $journey = Journey::create(['name' => 'Lánc', 'trigger_type' => TriggerType::FormSignup->value, 'trigger_config' => []]);
+    $step = JourneyStep::create(['journey_id' => $journey->getKey(), 'type' => 'send_email', 'config' => ['template' => (string) $this->template->uuid, 'from_email' => 'hirlevel@pelda.hu']]);
+    $journey->forceFill(['first_step_id' => $step->getKey()])->save();
+    $activate = fn () => $this->withSession(['workspace_uuid' => $this->workspace->uuid])->post("/journeys/{$journey->uuid}/activate")->assertSessionHas('success');
+
+    $activate();
+    app(WorkspaceContext::class)->set($this->workspace);
+    $first = $step->fresh()->template_version_id;
+    Journey::query()->whereKey($journey->getKey())->update(['status' => 'paused']);
+    pinEdit('ATIRT');
+    $activate();
+
+    app(WorkspaceContext::class)->set($this->workspace);
+    expect($first)->not->toBeNull()->and($step->fresh()->template_version_id)->not->toBe($first);
+});
+
+it('a hőtérkép a kiküldött, rögzített verziót mutatja', function () {
+    pinMember('anna@pelda.hu');
+    $campaign = pinSchedule(pinCampaign());
+    $this->travel(1)->hours();
+    pinEdit('ATIRT');
+    app(StartCampaign::class)($campaign->fresh());
+
+    $map = app(HeatmapRenderer::class)->render($campaign->fresh());
+
+    expect($map['html'])->toContain('EREDETI')->not->toContain('ATIRT')
+        ->and($map['versionNumber'])->toBe(1)->and($map['templateChanged'])->toBeTrue();
 });

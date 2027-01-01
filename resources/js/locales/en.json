@@ -865,7 +865,8 @@
             "failed": "Failed"
         },
         "pinnedScheduled": "The template has changed since this campaign was scheduled. The scheduled version will be sent; to use the new content, move the campaign back to draft and schedule it again.",
-        "pinnedSending": "The template has changed since this campaign started. Everyone receives the version that was fixed at launch."
+        "pinnedSending": "The template has changed since this campaign started. Everyone receives the version that was fixed at launch.",
+        "variantDraftOnly": "Variants can only be added or removed in a draft. Move a scheduled campaign back to draft first."
     },
     "journeys": {
         "title": "Journeys",
@@ -2059,7 +2060,8 @@
             "postal_address": "A real postal address in the footer (the placeholder is not enough)",
             "unsubscribe": "Unsubscribe link",
             "preferences": "Preferences link (preference center)",
-            "marketing_template": "A marketing template (a transactional template cannot be used)"
+            "marketing_template": "A marketing template (a transactional template cannot be used)",
+            "template": "The fixed template version cannot be found"
         },
         "check": {
             "domain": "Domain authentication",

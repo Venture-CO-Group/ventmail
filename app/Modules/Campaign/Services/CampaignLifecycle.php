@@ -12,6 +12,7 @@ use App\Modules\Campaign\Models\CampaignVariant;
 use App\Modules\Template\Models\Template;
 use App\Modules\Template\Services\TemplateCompliance;
 use App\Modules\Template\Services\TemplatePins;
+use App\Modules\Template\Services\TemplateUsage;
 use App\Support\QueryBudget;
 use App\Support\QueryTooExpensive;
 use Illuminate\Support\Carbon;
@@ -117,7 +118,7 @@ final class CampaignLifecycle
     {
         $from = $campaign->statusEnum();
 
-        $this->assertReady($campaign, pinned: $from === CampaignStatus::Scheduled);
+        $this->assertReady($campaign, pinned: $from !== CampaignStatus::Draft);
 
         if (! $from->canTransitionTo(CampaignStatus::Sending)) {
             $this->refuse($from, CampaignStatus::Sending);
@@ -152,6 +153,8 @@ final class CampaignLifecycle
         app(AuditLogger::class)->log('campaign.started', $campaign, context: [
             'actor' => Auth::check() ? 'user' : 'system',
             'from' => $from->value,
+            // A JÓVÁHAGYOTT tartalom bizonyítéka (v1.12).
+            'template_version_id' => $campaign->template_version_id,
         ]);
 
         return $campaign->fresh();
@@ -413,6 +416,9 @@ final class CampaignLifecycle
     /** A kampány és a változatai sablonjának rögzítése (`TemplatePins`); a kampány mentése a hívóé. */
     private function pinContent(Campaign $campaign, bool $overwrite): void
     {
+        // ELŐBB mindegyik zár, id-sorrendben: a sablononkénti zárolás két indításnál holtpont lehetne.
+        app(TemplateUsage::class)->lockForActivation($campaign->templateIds());
+
         if ($overwrite || $campaign->template_version_id === null) {
             $campaign->template_version_id = $this->pins->pin($campaign->template_id === null ? null : (int) $campaign->template_id);
         }
@@ -472,7 +478,14 @@ final class CampaignLifecycle
             : [];
 
         foreach ($templates as $template) {
+            $name = (string) $template->name;
             $template = $this->pins->resolve($versions[(int) $template->getKey()] ?? null, $template);
+
+            if ($template === null) {
+                $missing[] = 'a rögzített sablonverzió ('.$name.')';
+
+                continue;
+            }
 
             if ($template->marketing && app(TemplateCompliance::class)->hasPlaceholderAddress((array) $template->blocks)) {
                 $missing[] = 'valódi postai cím a láblécben ('.$template->name.')';

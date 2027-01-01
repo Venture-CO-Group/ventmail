@@ -89,7 +89,7 @@ return [
         'pause' => 'Kampagne pausiert.',
         'resume' => 'Kampagne fortgesetzt.',
         'variantAdded' => 'Variante angelegt.',
-        'variantLocked' => 'Während des Versands keine neue Variante: die Aufteilung wurde zu Sendebeginn festgelegt.',
+        'variantLocked' => 'Varianten können nur im Entwurf hinzugefügt oder entfernt werden. Setze eine geplante Kampagne zuerst auf Entwurf zurück.',
         'variantRemoved' => 'Variante gelöscht.',
         'variantMissing' => 'Diese Variante existiert nicht — lade die Seite neu.',
     ],

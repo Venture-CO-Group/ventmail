@@ -12,6 +12,7 @@ use App\Modules\Domains\Models\Domain;
 use App\Modules\Sending\Services\DomainNormalizer;
 use App\Modules\Template\Models\Template;
 use App\Modules\Template\Services\TemplateCompliance;
+use App\Modules\Template\Services\TemplatePins;
 use App\Support\QueryBudget;
 use App\Support\QueryTooExpensive;
 use Illuminate\Support\Carbon;
@@ -60,6 +61,7 @@ final class CampaignChecklist
         private readonly AudienceResolver $audience,
         private readonly TemplateCompliance $compliance,
         private readonly QueryBudget $budget,
+        private readonly TemplatePins $pins,
     ) {}
 
     /**
@@ -71,13 +73,13 @@ final class CampaignChecklist
      *     sendingMode: array<string, bool>
      * }
      */
-    public function evaluate(Campaign $campaign): array
+    public function evaluate(Campaign $campaign, bool $pinned = false): array
     {
         $campaign->loadMissing(['template', 'variants.template']);
 
         $estimate = $this->budgeted(fn (): int => $this->estimate($campaign));
         $domain = $this->domainCheck($campaign);
-        $compliance = $this->complianceCheck($campaign);
+        $compliance = $this->complianceCheck($campaign, $pinned);
         $consent = $this->consentCheck($campaign, $estimate, budgeted: true);
 
         $sections = [
@@ -246,16 +248,28 @@ final class CampaignChecklist
         ];
     }
 
-    /** @return array<string, mixed> */
-    private function complianceCheck(Campaign $campaign): array
+    /**
+     * @param  bool  $pinned  a RÖGZÍTETT tartalom számít-e (már ütemezett kampány indítása): az megy ki.
+     *                        Az (újra)ütemezés az élő sablont rögzíti, ott azt kell ellenőrizni.
+     * @return array<string, mixed>
+     */
+    private function complianceCheck(Campaign $campaign, bool $pinned = false): array
     {
-        $templates = collect([$campaign->template, ...$campaign->variants->map(fn ($variant) => $variant->template)->all()])
-            ->filter()
-            ->unique(fn (Template $template) => $template->getKey());
+        $templates = collect([$campaign, ...$campaign->variants->all()])
+            ->filter(static fn ($source): bool => $source->template !== null)
+            ->unique(static fn ($source): string => $source->template_id.':'.($pinned ? $source->template_version_id : ''))
+            ->map(fn ($source): ?Template => $pinned ? $this->pins->resolve($source->template_version_id, $source->template) : $source->template);
 
         $missing = [];
 
         foreach ($templates as $template) {
+            // FELOLDHATATLAN rögzített verzió: nincs mit kiküldeni.
+            if ($template === null) {
+                $missing[] = 'template';
+
+                continue;
+            }
+
             // A TRANZAKCIÓS sablon nem kampány-sablon: a kampány csak marketing lehet.
             if (! $template->marketing) {
                 $missing[] = 'marketing_template';
@@ -356,7 +370,7 @@ final class CampaignChecklist
 
         $checks = [
             $this->domainCheck($campaign),
-            $this->complianceCheck($campaign),
+            $this->complianceCheck($campaign, pinned: true),
             $this->consentCheck($campaign, $this->estimate($campaign)),
         ];
 

@@ -865,7 +865,8 @@
             "failed": "Non riuscita"
         },
         "pinnedScheduled": "Il modello è stato modificato dopo la pianificazione. Verrà inviata la versione pianificata; per usare il nuovo contenuto, riporta la campagna in bozza e pianificala di nuovo.",
-        "pinnedSending": "Il modello è stato modificato dopo l’avvio. Tutti ricevono la versione fissata all’avvio."
+        "pinnedSending": "Il modello è stato modificato dopo l’avvio. Tutti ricevono la versione fissata all’avvio.",
+        "variantDraftOnly": "Le varianti si possono aggiungere o rimuovere solo in bozza. Riporta prima in bozza la campagna pianificata."
     },
     "journeys": {
         "title": "Journey",
@@ -2059,7 +2060,8 @@
             "postal_address": "Un vero indirizzo postale nel piè di pagina (il segnaposto non basta)",
             "unsubscribe": "Link di disiscrizione",
             "preferences": "Link alle preferenze",
-            "marketing_template": "Un modello marketing (un modello transazionale non va bene)"
+            "marketing_template": "Un modello marketing (un modello transazionale non va bene)",
+            "template": "La versione fissata del modello non è stata trovata"
         },
         "check": {
             "domain": "Autenticazione del dominio",

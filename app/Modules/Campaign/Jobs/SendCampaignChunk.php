@@ -227,8 +227,11 @@ final class SendCampaignChunk implements ShouldQueue
         return $outcome;
     }
 
-    /** @var array<int, array{html: string, text: string}> sablon-id → a kampány-preheaderrel fordított törzs */
+    /** @var array<int, array{html: string, text: string}> objektum-azonosító → a kampány-preheaderrel fordított törzs */
     private array $bodies = [];
+
+    /** @var array<string, ?Template> „verzió:sablon” → a kimenő tartalom (v1.12) */
+    private array $contents = [];
 
     /**
      * v1.1 · A TÁRGY merge-tagjei címzettenként (`{{ contact.first_name || … }}`).
@@ -270,7 +273,7 @@ final class SendCampaignChunk implements ShouldQueue
             return ['html' => (string) $template->html, 'text' => (string) $template->text];
         }
 
-        return $this->bodies[(int) $template->getKey()] ??= (function () use ($template, $preheader): array {
+        return $this->bodies[spl_object_id($template)] ??= (function () use ($template, $preheader): array {
             $blocks = (array) $template->blocks;
             $styles = is_array($template->styles) ? $template->styles : null;
 
@@ -286,11 +289,21 @@ final class SendCampaignChunk implements ShouldQueue
     {
         $own = $recipient->variant?->template;
         $template = $own ?? $campaign->template;
+        $version = $own === null ? $campaign->template_version_id : $recipient->variant?->template_version_id;
 
-        return $template === null ? null : app(TemplatePins::class)->resolve(
-            $own === null ? $campaign->template_version_id : $recipient->variant?->template_version_id,
-            $template,
-        );
+        if ($template === null || $version === null) {
+            return $template;
+        }
+
+        // KÖTEGENKÉNT egyszer dől el (a „változatlan” eset is): címzettenként lekérdezés és teljes
+        // tartalom-összevetés volna. Kétszeres kötegben (`handle` + `sendTo`) is egyszer.
+        $key = $version.':'.$template->getKey();
+
+        if (! array_key_exists($key, $this->contents)) {
+            $this->contents[$key] = app(TemplatePins::class)->resolve((int) $version, $template);
+        }
+
+        return $this->contents[$key];
     }
 
     /** @return Collection<int, CampaignRecipient> */

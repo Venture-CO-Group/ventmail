@@ -121,7 +121,7 @@ final class DispatchScheduledCampaignsCommand extends Command
                                     return 'skipped';
                                 }
 
-                                // A hivatkozott sablonok megosztott zárja (SEC4-S1), mint a felületi indításnál.
+                                // A hivatkozott sablonok zárja (SEC4-S1), mint a felületi indításnál.
                                 app(TemplateUsage::class)->lockForActivation($locked->templateIds());
 
                                 // LEFOGLALÁS + háttér-materializálás (review RB1): az ütemező sem
