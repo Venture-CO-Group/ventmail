@@ -863,7 +863,9 @@
             "sent": "Inviata",
             "canceled": "Annullata",
             "failed": "Non riuscita"
-        }
+        },
+        "pinnedScheduled": "Il modello è stato modificato dopo la pianificazione. Verrà inviata la versione pianificata; per usare il nuovo contenuto, riporta la campagna in bozza e pianificala di nuovo.",
+        "pinnedSending": "Il modello è stato modificato dopo l’avvio. Tutti ricevono la versione fissata all’avvio."
     },
     "journeys": {
         "title": "Journey",
@@ -1727,7 +1729,8 @@
                 "save": "Salvataggio",
                 "autosave": "Salvataggio automatico",
                 "restore": "Ripristinata da v{from}",
-                "create": "Creazione"
+                "create": "Creazione",
+                "pin": "Fissata all’avvio"
             }
         },
         "save": {

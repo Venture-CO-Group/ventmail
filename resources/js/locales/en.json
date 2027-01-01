@@ -863,7 +863,9 @@
             "sent": "Sent",
             "canceled": "Canceled",
             "failed": "Failed"
-        }
+        },
+        "pinnedScheduled": "The template has changed since this campaign was scheduled. The scheduled version will be sent; to use the new content, move the campaign back to draft and schedule it again.",
+        "pinnedSending": "The template has changed since this campaign started. Everyone receives the version that was fixed at launch."
     },
     "journeys": {
         "title": "Journeys",
@@ -1727,7 +1729,8 @@
                 "save": "Saved",
                 "autosave": "Autosave",
                 "restore": "Restored from v{from}",
-                "create": "Created"
+                "create": "Created",
+                "pin": "Fixed at launch"
             }
         },
         "save": {

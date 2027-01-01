@@ -148,6 +148,7 @@ final class JourneyUiController
                 ->values()->all());
 
             $locked->forceFill(['status' => 'active'])->save();
+            app(JourneyPublisher::class)->pinSteps($locked, null);
 
             $audit->log('journey.activated', $locked, context: ['legacy_chain' => true]);
 

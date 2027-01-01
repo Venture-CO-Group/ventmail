@@ -34,8 +34,10 @@ final class TemplateUsage
      * felhasználónak szóló indoklás.
      *
      * Az AKTÍV kampányhoz (ütemezett / küldés alatti / szüneteltetett, változattal együtt) vagy
-     * aktív journey-hez kötött sablon tartalma a JÓVÁHAGYOTT, kiküldés előtt álló levél: a küldés
-     * az élő `template->html`-t használja (nincs pillanatkép). Írása ezért `template.publish`
+     * aktív journey-hez kötött sablon tartalma a JÓVÁHAGYOTT, kiküldés előtt álló levél. A
+     * v1.12 óta a küldés a RÖGZÍTETT verziót használja (`TemplatePins`), de a deploy előtt élesített
+     * soroknál nincs pin (ott az élő sablon megy ki), és a következő közzététel az új tartalmat
+     * viszi. Írása ezért `template.publish`
      * képességet kér — a `template.create` (szerző) ezt nem kerülheti meg. A kézi mentés, az
      * autosave és a verzió-visszaállítás egyaránt ezt kérdezi.
      *

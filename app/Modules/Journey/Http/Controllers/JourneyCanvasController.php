@@ -68,8 +68,9 @@ final class JourneyCanvasController
                 'name' => (string) $journey->name,
                 'status' => (string) $journey->status,
                 'version' => $journey->currentVersion?->number,
-                // VAN-E PUBLIKÁLATLAN változás az aktuális verzióhoz képest?
-                'dirty' => $journey->currentVersion === null || $journey->currentVersion->graph_hash !== $graph->hash(),
+                // VAN-E PUBLIKÁLATLAN változás az aktuális verzióhoz képest (gráf vagy sablontartalom)?
+                'dirty' => $journey->currentVersion === null || $journey->currentVersion->graph_hash !== $graph->hash()
+                    || app(JourneyPublisher::class)->templatesChanged($journey),
             ],
             'graph' => $graph->toArray(),
             'catalog' => NodeCatalog::forUi(),
@@ -127,7 +128,8 @@ final class JourneyCanvasController
 
         return response()->json([
             'issues' => $validator->validate($graph),
-            'dirty' => $journey->currentVersion === null || $journey->currentVersion->graph_hash !== $graph->hash(),
+            'dirty' => $journey->currentVersion === null || $journey->currentVersion->graph_hash !== $graph->hash()
+                    || app(JourneyPublisher::class)->templatesChanged($journey),
         ]);
     }
 

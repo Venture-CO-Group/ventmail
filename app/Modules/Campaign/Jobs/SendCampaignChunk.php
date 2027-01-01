@@ -18,6 +18,7 @@ use App\Modules\Template\Services\MergeVariables;
 use App\Modules\Template\Services\MjmlCompiler;
 use App\Modules\Template\Services\MjmlWriter;
 use App\Modules\Template\Services\PlainTextWriter;
+use App\Modules\Template\Services\TemplatePins;
 use App\Modules\Tenancy\Models\Workspace;
 use App\Modules\Tenancy\Services\WorkspaceContext;
 use Illuminate\Bus\Batchable;
@@ -146,7 +147,7 @@ final class SendCampaignChunk implements ShouldQueue
             // szegmensek tagsága) kötegenként EGYSZER készülnek elő.
             $variables = app(MergeVariables::class);
             $variables->prepare(
-                $recipients->map(fn (CampaignRecipient $r) => (string) (($r->variant?->template ?? $campaign->template)?->html ?? ''))
+                $recipients->map(fn (CampaignRecipient $r) => (string) ($this->templateFor($campaign, $r)?->html ?? ''))
                     ->unique()->values()->all(),
                 $recipients->pluck('contact_id')->filter()->map(fn ($id) => (int) $id)->values()->all(),
             );
@@ -280,6 +281,18 @@ final class SendCampaignChunk implements ShouldQueue
         })();
     }
 
+    /** A címzettnek KIMENŐ sablon: a variánsé, ha van — az élesítéskor rögzített verzióval (v1.12). */
+    private function templateFor(Campaign $campaign, CampaignRecipient $recipient): ?Template
+    {
+        $own = $recipient->variant?->template;
+        $template = $own ?? $campaign->template;
+
+        return $template === null ? null : app(TemplatePins::class)->resolve(
+            $own === null ? $campaign->template_version_id : $recipient->variant?->template_version_id,
+            $template,
+        );
+    }
+
     /** @return Collection<int, CampaignRecipient> */
     private function recipients(Campaign $campaign): Collection
     {
@@ -321,7 +334,7 @@ final class SendCampaignChunk implements ShouldQueue
     private function sendTo(Campaign $campaign, CampaignRecipient $recipient, SendMessage $send, array $renderVariables = []): string
     {
         $variant = $recipient->variant;
-        $template = $variant?->template ?? $campaign->template;
+        $template = $this->templateFor($campaign, $recipient);
 
         if ($template === null) {
             return $this->finalize($recipient, ['status' => 'failed', 'skip_reason' => 'no_template'], self::OUTCOME_FAILED);

@@ -12,8 +12,12 @@ use App\Modules\Journey\Graph\NodeCatalog;
 use App\Modules\Journey\Models\Journey;
 use App\Modules\Journey\Models\JourneyStep;
 use App\Modules\Journey\Models\JourneyVersion;
+use App\Modules\Template\Models\Template;
+use App\Modules\Template\Services\TemplatePins;
 use App\Modules\Template\Services\TemplateUsage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * A VÁSZON PUBLIKÁLÁSA (v1.1 · 6. modul, D5): validált gráf → megváltoztathatatlan verzió +
@@ -40,6 +44,7 @@ final class JourneyPublisher
     public function __construct(
         private readonly JourneyGraphValidator $validator,
         private readonly AuditLogger $audit,
+        private readonly TemplatePins $pins,
     ) {}
 
     /**
@@ -71,14 +76,18 @@ final class JourneyPublisher
             $current = $locked->currentVersion;
             $previousStatus = (string) $locked->status;
 
+            // A SABLONOK tartalma is része a verziónak (v1.12, D328): ha a rögzítés óta változtak, az
+            // újbóli közzététel új verziót hoz az új tartalommal — ez az út, amin egy javítás kimegy.
+            //
             // VÁLTOZATLAN gráf: nincs új verzió — a szüneteltetett journey folytatása. Az AKTÍV,
             // változatlan journey újrapublikálása no-op: se állapotváltás, se audit-sor (review NIT).
-            if ($current !== null && $current->graph_hash === $hash) {
+            if ($current !== null && $current->graph_hash === $hash && ! $this->templatesChanged($locked)) {
                 if ($previousStatus === 'active') {
                     return $current;
                 }
 
                 $locked->forceFill(['status' => 'active'])->save();
+                $this->pinSteps($locked, $current);
 
                 $this->audit->log('journey.resumed', $locked, context: [
                     'version' => (int) $current->number,
@@ -108,6 +117,7 @@ final class JourneyPublisher
             ]);
 
             $steps = $this->materialize($locked, $version, $graph);
+            $this->pinSteps($locked, $version);
 
             $trigger = $graph->triggers()[0];
             $entryNode = $graph->target($trigger['id'], 'out');
@@ -159,6 +169,48 @@ final class JourneyPublisher
 
             return $version;
         });
+    }
+
+    /** Változott-e valamelyik `send_email` lépés sablonja a közzététel óta? (A rögzítetlen lépés nem számít.) */
+    public function templatesChanged(Journey $journey): bool
+    {
+        $steps = $journey->current_version_id === null ? collect() : $this->sendSteps($journey, (int) $journey->current_version_id)
+            ->whereNotNull('template_version_id')->get();
+
+        if ($steps->isEmpty()) {
+            return false;
+        }
+
+        $templates = Template::query()->whereIn('uuid', $steps->map(static fn (JourneyStep $step) => (string) $step->config['template'])->unique()->all())
+            ->get()->keyBy('uuid');
+
+        return $steps->unique('template_version_id')->contains(fn (JourneyStep $step): bool => $this->pins->changed(
+            (int) $step->template_version_id,
+            $templates->get((string) $step->config['template']),
+        ));
+    }
+
+    /**
+     * A még rögzítetlen `send_email` lépések a sablonjuk MOSTANI tartalmához kötve. A `null` verzió a
+     * v1.1 előtti, verzió nélküli lánc.
+     */
+    public function pinSteps(Journey $journey, ?JourneyVersion $version): void
+    {
+        foreach ($this->sendSteps($journey, $version === null ? null : (int) $version->getKey())->whereNull('template_version_id')->get() as $step) {
+            $uuid = (string) ($step->config['template'] ?? '');
+            $id = Str::isUuid($uuid) ? Template::query()->library()->where('uuid', $uuid)->value('id') : null;
+
+            $step->forceFill(['template_version_id' => $this->pins->pin($id === null ? null : (int) $id)])->save();
+        }
+    }
+
+    /** @return Builder<JourneyStep> */
+    private function sendSteps(Journey $journey, ?int $versionId): Builder
+    {
+        return JourneyStep::query()
+            ->where('journey_id', $journey->getKey())
+            ->where('journey_version_id', $versionId)
+            ->where('type', 'send_email');
     }
 
     /**

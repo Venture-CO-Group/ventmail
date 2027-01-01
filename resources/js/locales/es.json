@@ -863,7 +863,9 @@
             "sent": "Enviada",
             "canceled": "Cancelada",
             "failed": "Fallida"
-        }
+        },
+        "pinnedScheduled": "La plantilla ha cambiado desde que se programó la campaña. Se enviará la versión programada; para usar el contenido nuevo, devuelve la campaña a borrador y prográmala de nuevo.",
+        "pinnedSending": "La plantilla ha cambiado desde el inicio. Todos reciben la versión fijada al iniciar."
     },
     "journeys": {
         "title": "Journeys",
@@ -1727,7 +1729,8 @@
                 "save": "Guardado",
                 "autosave": "Guardado automático",
                 "restore": "Restaurada desde v{from}",
-                "create": "Creación"
+                "create": "Creación",
+                "pin": "Fijada al iniciar"
             }
         },
         "save": {

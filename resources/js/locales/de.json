@@ -863,7 +863,9 @@
             "sent": "Gesendet",
             "canceled": "Abgebrochen",
             "failed": "Fehlgeschlagen"
-        }
+        },
+        "pinnedScheduled": "Die Vorlage wurde seit der Planung geändert. Gesendet wird die geplante Version; für den neuen Inhalt setze die Kampagne auf Entwurf zurück und plane sie erneut.",
+        "pinnedSending": "Die Vorlage wurde seit dem Start geändert. Alle erhalten die beim Start festgelegte Version."
     },
     "journeys": {
         "title": "Journeys",
@@ -1727,7 +1729,8 @@
                 "save": "Gespeichert",
                 "autosave": "Automatisch gespeichert",
                 "restore": "Wiederhergestellt aus v{from}",
-                "create": "Erstellt"
+                "create": "Erstellt",
+                "pin": "Beim Start festgelegt"
             }
         },
         "save": {

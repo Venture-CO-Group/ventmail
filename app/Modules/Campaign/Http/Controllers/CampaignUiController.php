@@ -17,6 +17,7 @@ use App\Modules\Campaign\Services\CampaignStateChanged;
 use App\Modules\Domains\Models\Domain;
 use App\Modules\Template\Data\EditorCatalog;
 use App\Modules\Template\Models\Template;
+use App\Modules\Template\Services\TemplatePins;
 use App\Modules\Template\Services\TemplateUsage;
 use App\Modules\Tenancy\Services\WorkspaceContext;
 use App\Support\Paged;
@@ -120,6 +121,14 @@ final class CampaignUiController
         ]);
     }
 
+    private function templateChanged(Campaign $campaign): bool
+    {
+        $pins = app(TemplatePins::class);
+
+        return $pins->changed($campaign->template_version_id, $campaign->template)
+            || $campaign->variants->contains(static fn ($variant): bool => $pins->changed($variant->template_version_id, $variant->template));
+    }
+
     /** @param Builder<Campaign> $query */
     private function failedScope(Builder $query): Builder
     {
@@ -155,6 +164,8 @@ final class CampaignUiController
                 'displayStatus' => $this->displayStatus($campaign),
                 'editable' => $campaign->statusEnum()->isEditable(),
                 'templateUuid' => $campaign->template?->uuid,
+                // v1.12: a rögzített verzió óta átírták-e a sablont (a rögzített megy ki).
+                'templateChanged' => in_array((string) $campaign->status, ['scheduled', 'sending', 'paused'], true) && $this->templateChanged($campaign),
                 // UI-polírozás · 6: a tartalom-választó ága. „new" = a kampány SAJÁT, helyben készült
                 // tartalma (alapértelmezett), „existing" = könyvtári sablon.
                 'contentMode' => $campaign->template !== null && $campaign->template->owner_campaign_id === null ? 'existing' : 'new',

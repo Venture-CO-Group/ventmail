@@ -65,6 +65,7 @@ const props = defineProps<{
         displayStatus: string;
         editable: boolean;
         templateUuid: string | null;
+        templateChanged: boolean;
         /** UI-polírozás · 6: „new" = a kampány saját, helyben készült tartalma; „existing" = könyvtári sablon. */
         contentMode: 'new' | 'existing';
         ownTemplateUuid: string | null;
@@ -392,6 +393,7 @@ const sectionTitle = (key: string): string => t(`checklist.section.${key}`);
         </header>
 
         <VtBanner v-if="readonly" tone="warning" role="status" data-testid="campaign-locked">{{ t('campaigns.lockedReason') }}</VtBanner>
+        <VtBanner v-if="campaign.templateChanged" tone="info" role="status" data-testid="campaign-template-pinned">{{ t(campaign.status === 'scheduled' ? 'campaigns.pinnedScheduled' : 'campaigns.pinnedSending') }}</VtBanner>
 
         <div class="vm-cl-layout">
             <VmCard class="vm-cl-main">

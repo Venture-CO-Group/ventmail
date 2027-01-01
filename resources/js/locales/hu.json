@@ -863,7 +863,9 @@
             "sent": "Elküldve",
             "canceled": "Megszakítva",
             "failed": "Sikertelen"
-        }
+        },
+        "pinnedScheduled": "A sablont az ütemezés óta módosították. Az ütemezéskori változat megy ki; az új tartalomhoz vedd vissza vázlatba, és ütemezd újra.",
+        "pinnedSending": "A sablont az indítás óta módosították. Mindenki az élesítéskori változatot kapja."
     },
     "journeys": {
         "title": "Journey-k",
@@ -1727,7 +1729,8 @@
                 "save": "Mentés",
                 "autosave": "Automatikus mentés",
                 "restore": "Visszaállítva a v{from} verzióból",
-                "create": "Létrehozva"
+                "create": "Létrehozva",
+                "pin": "Élesítéskor rögzítve"
             }
         },
         "save": {
