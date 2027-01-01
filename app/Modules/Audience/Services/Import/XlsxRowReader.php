@@ -37,7 +37,14 @@ final class XlsxRowReader implements ImportRowReader
         $maxCell = $this->maxCell ?? (int) config('audience.import.max_cell_length');
         $maxRows = $this->maxRows ?? (int) config('audience.import.max_rows');
 
-        $reader = new Reader(new Options(SHOULD_PRESERVE_EMPTY_ROWS: true, tempFolder: $this->tempFolder));
+        $options = new Options;
+        $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
+
+        if ($this->tempFolder !== null) {
+            $options->setTempFolder($this->tempFolder);
+        }
+
+        $reader = new Reader($options);
         $reader->open($this->path);
 
         try {
@@ -58,7 +65,7 @@ final class XlsxRowReader implements ImportRowReader
                     // A cellák TÖMBJE lyukas lehet (kihagyott oszlopok): pozíció szerint töltjük.
                     $cells = array_fill(0, $row->getNumCells(), '');
 
-                    foreach ($row->cells as $position => $cell) {
+                    foreach ($row->getCells() as $position => $cell) {
                         $cells[$position] = $this->text($cell->getValue());
                     }
 
