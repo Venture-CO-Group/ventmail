@@ -23,6 +23,7 @@ use App\Modules\Sending\Models\Message;
 use App\Modules\Suppression\Models\Suppression;
 use App\Modules\Template\Models\Template;
 use App\Modules\Template\Services\MergeVariables;
+use App\Modules\Template\Services\TemplatePins;
 use App\Modules\Tenancy\Models\Workspace;
 use App\Modules\Tenancy\Services\WorkspaceContext;
 use App\Modules\Webhooks\Jobs\DeliverWebhook;
@@ -896,6 +897,15 @@ final class JourneyEngine
         $template = Str::isUuid($uuid)
             ? Template::query()->library()->where('uuid', $uuid)->first()
             : null;
+
+        if ($template === null) {
+            $this->finish($run, 'failed', 'template_missing');
+
+            return false;
+        }
+
+        // A KÖZZÉTÉTELKOR rögzített verzió megy ki, nem az azóta átírt sablon (v1.12).
+        $template = app(TemplatePins::class)->resolve($step->template_version_id, $template);
 
         if ($template === null) {
             $this->finish($run, 'failed', 'template_missing');

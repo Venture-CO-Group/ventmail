@@ -16,8 +16,13 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 ### Changed
 - **ventTask-meghívó, `recipient`:** a szerződés szövege pontosítva (`docs/integration/manifests/venttask.json`): a meghívott címe az 1.6.1 óta külön sorban áll a gomb fölött, `recipient`-tel és nélküle is, az `intro`-nak már nem kell ismételnie. Új teszt a valódi `/v1/messages` `template=` úton (régi küldő, M8.0 küldő, eltérő `recipient`). A sablon törzse nem változott.
 
+- **Verzió-pin:** az ütemezett kampány (az A/B-változatokkal) az ütemezéskori, a közzétett journey a közzétételkori sablonverziót küldi, nem az élő sablont. A kampányoldal jelzi, ha a sablont azóta átírták; az új tartalomhoz újra kell ütemezni, journey-nél újra közzétenni. A rögzített verziót a 100-as verziókorlát nem törli. A deploy előtt már futó kampány és journey a korábbi módon megy tovább. Migráció: `template_version_id` a `campaigns`, `campaign_variants`, `journey_steps` táblán (expand-only).
+
 ### Fixed
 - **Sorba tett levél csak commit után indul** (`DeliverMessage`): a tranzakcióból küldött levelet (pl. az űrlap megerősítő levele) a worker a commit előtt felvehette, nem találta, és a levél `accepted` állapotban ragadt.
+
+- **A/B-változat ütemezett kampányon:** közzétételi jog nélkül is hozzáadható vagy törölhető volt, így a jóváhagyott tartalom megváltozhatott. Változat mostantól csak vázlatban módosítható.
+- **Kampány-hőtérkép:** a ténylegesen kiküldött sablonverziót mutatja, nem az indításkori legutolsót.
 
 ### Security
 - Függőségek új biztonsági figyelmeztetések miatt (a CI auditja a `main`-en is elbukna): `egulias/email-validator` 4.0.7 (CRLF → SMTP-parancsinjektálás), `league/commonmark` 2.13.2, `nette/utils` 4.1.7, `ws` 8.23.4 (fejlesztői).

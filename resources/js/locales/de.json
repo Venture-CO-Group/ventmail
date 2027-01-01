@@ -863,7 +863,10 @@
             "sent": "Gesendet",
             "canceled": "Abgebrochen",
             "failed": "Fehlgeschlagen"
-        }
+        },
+        "pinnedScheduled": "Die Vorlage wurde seit der Planung geändert. Gesendet wird die geplante Version; für den neuen Inhalt setze die Kampagne auf Entwurf zurück und plane sie erneut.",
+        "pinnedSending": "Die Vorlage wurde seit dem Start geändert. Alle erhalten die beim Start festgelegte Version.",
+        "variantDraftOnly": "Varianten können nur im Entwurf hinzugefügt oder entfernt werden. Setze eine geplante Kampagne zuerst auf Entwurf zurück."
     },
     "journeys": {
         "title": "Journeys",
@@ -1727,7 +1730,8 @@
                 "save": "Gespeichert",
                 "autosave": "Automatisch gespeichert",
                 "restore": "Wiederhergestellt aus v{from}",
-                "create": "Erstellt"
+                "create": "Erstellt",
+                "pin": "Beim Start festgelegt"
             }
         },
         "save": {
@@ -2056,7 +2060,8 @@
             "postal_address": "Eine echte Postanschrift in der Fußzeile (der Platzhalter reicht nicht)",
             "unsubscribe": "Abmeldelink",
             "preferences": "Einstellungslink (Preference Center)",
-            "marketing_template": "Eine Marketing-Vorlage (Transaktionsvorlagen sind nicht zulässig)"
+            "marketing_template": "Eine Marketing-Vorlage (Transaktionsvorlagen sind nicht zulässig)",
+            "template": "Die festgelegte Vorlagenversion wurde nicht gefunden"
         },
         "check": {
             "domain": "Domain-Authentifizierung",

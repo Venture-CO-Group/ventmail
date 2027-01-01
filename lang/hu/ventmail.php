@@ -89,7 +89,7 @@ return [
         'pause' => 'A kampány szüneteltetve.',
         'resume' => 'A kampány folytatódik.',
         'variantAdded' => 'A változat létrejött.',
-        'variantLocked' => 'Küldés közben nem vehető fel új változat: a kiosztás a küldés elején eldőlt.',
+        'variantLocked' => 'Változatot csak vázlatban lehet felvenni vagy törölni. Az ütemezett kampányt előbb vedd vissza vázlatba.',
         'variantRemoved' => 'A változat törölve.',
         'variantMissing' => 'Nincs ilyen változat — frissítsd az oldalt.',
     ],

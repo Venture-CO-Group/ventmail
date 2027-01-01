@@ -9,6 +9,7 @@ use App\Modules\Template\Console\PurgeTemplateAssetsCommand;
 use App\Modules\Template\Contracts\AssetStore;
 use App\Modules\Template\Services\Assets\LocalPublicAssetStore;
 use App\Modules\Template\Services\Assets\NullAssetStore;
+use App\Modules\Template\Services\TemplatePins;
 
 /**
  * Template modul — Studio block-tree (közös JSON Schema) → MJML → reszponzív HTML + plaintext.
@@ -25,6 +26,9 @@ final class TemplateServiceProvider extends ModuleServiceProvider
 
     public function register(): void
     {
+        // Kérésenként / jobonként egy példány: a rögzített verzió kötegenként egyszer fordul.
+        $this->app->scoped(TemplatePins::class);
+
         /*
          | A KÉPTÁR a konfigurációból (D10). A ventVault driver itt kerül majd be — a hívók
          | (feltöltő, szerkesztő) az interfészt kérik, a cseréről nem tudnak.

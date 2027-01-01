@@ -11,6 +11,8 @@ use App\Modules\Campaign\Models\Campaign;
 use App\Modules\Campaign\Models\CampaignVariant;
 use App\Modules\Template\Models\Template;
 use App\Modules\Template\Services\TemplateCompliance;
+use App\Modules\Template\Services\TemplatePins;
+use App\Modules\Template\Services\TemplateUsage;
 use App\Support\QueryBudget;
 use App\Support\QueryTooExpensive;
 use Illuminate\Support\Carbon;
@@ -37,6 +39,7 @@ final class CampaignLifecycle
     public function __construct(
         private readonly AudienceResolver $audience,
         private readonly CampaignBatchDispatcher $batches,
+        private readonly TemplatePins $pins,
     ) {}
 
     /** ÜTEMEZÉS — jövőbeli időpontra, a tenant időzónájában értelmezve. */
@@ -63,11 +66,13 @@ final class CampaignLifecycle
 
         // A `scheduled_at` UTC-ben (a `timestamptz` amúgy is azt tesz), a `timezone` a
         // MEGJELENÍTÉSHEZ és a nyári időszámítás miatti újraszámításhoz.
-        return $this->change($campaign, CampaignStatus::Scheduled, static function (Campaign $locked) use ($at, $timezone): void {
+        return $this->change($campaign, CampaignStatus::Scheduled, function (Campaign $locked) use ($at, $timezone): void {
             $locked->forceFill([
                 'scheduled_at' => $at->utc(),
                 'timezone' => $timezone,
             ]);
+            // A MOSTANI tartalom rögzül — az újraütemezés az akkorit rögzíti újra (D326).
+            $this->pinContent($locked, overwrite: true);
         }, allowSame: true);
     }
 
@@ -80,15 +85,17 @@ final class CampaignLifecycle
      */
     public function unscheduleTracked(Campaign $campaign): array
     {
-        return $this->changeTracked($campaign, CampaignStatus::Draft, static function (Campaign $locked): void {
-            $locked->forceFill(['scheduled_at' => null]);
+        return $this->changeTracked($campaign, CampaignStatus::Draft, function (Campaign $locked): void {
+            $locked->forceFill(['scheduled_at' => null, 'template_version_id' => null]);
+            $locked->variants()->whereNotNull('template_version_id')->update(['template_version_id' => null]);
         });
     }
 
     public function unschedule(Campaign $campaign): Campaign
     {
-        return $this->change($campaign, CampaignStatus::Draft, static function (Campaign $locked): void {
-            $locked->forceFill(['scheduled_at' => null]);
+        return $this->change($campaign, CampaignStatus::Draft, function (Campaign $locked): void {
+            $locked->forceFill(['scheduled_at' => null, 'template_version_id' => null]);
+            $locked->variants()->whereNotNull('template_version_id')->update(['template_version_id' => null]);
         });
     }
 
@@ -109,29 +116,36 @@ final class CampaignLifecycle
      */
     public function start(Campaign $campaign): Campaign
     {
-        $this->assertReady($campaign);
-
         $from = $campaign->statusEnum();
+
+        $this->assertReady($campaign, pinned: $from !== CampaignStatus::Draft);
 
         if (! $from->canTransitionTo(CampaignStatus::Sending)) {
             $this->refuse($from, CampaignStatus::Sending);
         }
 
-        $claimed = Campaign::query()
-            ->whereKey($campaign->getKey())
-            ->where('status', $from->value)
-            ->update([
-                'status' => CampaignStatus::Sending->value,
-                'started_at' => $campaign->started_at ?? now(),
-                'updated_at' => now(),
-            ]);
+        DB::transaction(function () use ($campaign, $from): void {
+            $claimed = Campaign::query()
+                ->whereKey($campaign->getKey())
+                ->where('status', $from->value)
+                ->update([
+                    'status' => CampaignStatus::Sending->value,
+                    'started_at' => $campaign->started_at ?? now(),
+                    'updated_at' => now(),
+                ]);
 
-        if ($claimed === 0) {
-            throw new RuntimeException(
-                'A kampányt közben már elindította valaki más (vagy megváltozott az állapota). '
-                .'Egy második indítás dupla számlálókat és második köteget adna.'
-            );
-        }
+            if ($claimed === 0) {
+                throw new RuntimeException(
+                    'A kampányt közben már elindította valaki más (vagy megváltozott az állapota). '
+                    .'Egy második indítás dupla számlálókat és második köteget adna.'
+                );
+            }
+
+            // Az ütemezett kampány az ütemezéskori verziót tartja; a vázlatból indított (és a v1.12
+            // előtt ütemezett) most rögzíti a tartalmat.
+            $this->pinContent($campaign, overwrite: $from === CampaignStatus::Draft);
+            Campaign::query()->whereKey($campaign->getKey())->update(['template_version_id' => $campaign->template_version_id]);
+        });
 
         // EXPLICIT AUDIT (review S3): a feltételes UPDATE megkerüli a modell Auditable hookját,
         // pedig az indítás a legsúlyosabb kampány-művelet. Felületről a bejelentkezett
@@ -139,6 +153,9 @@ final class CampaignLifecycle
         app(AuditLogger::class)->log('campaign.started', $campaign, context: [
             'actor' => Auth::check() ? 'user' : 'system',
             'from' => $from->value,
+            // A JÓVÁHAGYOTT tartalom bizonyítéka (v1.12).
+            'template_version_id' => $campaign->template_version_id,
+            'variant_template_versions' => $campaign->variants()->whereNotNull('template_version_id')->pluck('template_version_id', 'label')->all(),
         ]);
 
         return $campaign->fresh();
@@ -397,6 +414,23 @@ final class CampaignLifecycle
         $campaign->status = $target->value;
     }
 
+    /** A kampány és a változatai sablonjának rögzítése (`TemplatePins`); a kampány mentése a hívóé. */
+    private function pinContent(Campaign $campaign, bool $overwrite): void
+    {
+        // ELŐBB mindegyik zár, id-sorrendben: a sablononkénti zárolás két indításnál holtpont lehetne.
+        app(TemplateUsage::class)->lockForActivation($campaign->templateIds());
+
+        if ($overwrite || $campaign->template_version_id === null) {
+            $campaign->template_version_id = $this->pins->pin($campaign->template_id === null ? null : (int) $campaign->template_id);
+        }
+
+        foreach ($campaign->variants()->get() as $variant) {
+            if ($variant->template_id !== null && ($overwrite || $variant->template_version_id === null)) {
+                $variant->forceFill(['template_version_id' => $this->pins->pin((int) $variant->template_id)])->save();
+            }
+        }
+    }
+
     private function refuse(CampaignStatus $current, CampaignStatus $target): never
     {
         throw new RuntimeException(sprintf(
@@ -413,7 +447,7 @@ final class CampaignLifecycle
      * Ez a lista szándékosan ITT van, nem a hívóknál: az „elfelejtett feltétel" a
      * legdrágább hiba egy kampánynál — egy tárgy nélküli levél a teljes közönségnek megy ki.
      */
-    private function assertReady(Campaign $campaign): void
+    private function assertReady(Campaign $campaign, bool $pinned = false): void
     {
         $missing = [];
 
@@ -439,7 +473,21 @@ final class CampaignLifecycle
             ->whereKey(array_filter([$campaign->template_id, ...$campaign->variants()->pluck('template_id')->all()]))
             ->get();
 
+        // ÜTEMEZETT kampánynál a RÖGZÍTETT tartalom számít: az megy ki, nem az azóta átírt sablon.
+        $versions = $pinned
+            ? [(int) $campaign->template_id => $campaign->template_version_id] + $campaign->variants()->pluck('template_version_id', 'template_id')->all()
+            : [];
+
         foreach ($templates as $template) {
+            $name = (string) $template->name;
+            $template = $this->pins->resolve($versions[(int) $template->getKey()] ?? null, $template);
+
+            if ($template === null) {
+                $missing[] = 'a rögzített sablonverzió ('.$name.')';
+
+                continue;
+            }
+
             if ($template->marketing && app(TemplateCompliance::class)->hasPlaceholderAddress((array) $template->blocks)) {
                 $missing[] = 'valódi postai cím a láblécben ('.$template->name.')';
             }

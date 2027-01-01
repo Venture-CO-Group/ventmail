@@ -89,7 +89,7 @@ return [
         'pause' => 'Campaña pausada.',
         'resume' => 'Campaña reanudada.',
         'variantAdded' => 'Variante creada.',
-        'variantLocked' => 'No se añaden variantes durante el envío: el reparto se decidió al empezar.',
+        'variantLocked' => 'Las variantes solo se pueden añadir o quitar en un borrador. Devuelve primero la campaña programada a borrador.',
         'variantRemoved' => 'Variante eliminada.',
         'variantMissing' => 'No existe esa variante — recarga la página.',
     ],

@@ -34,8 +34,10 @@ final class TemplateUsage
      * felhasználónak szóló indoklás.
      *
      * Az AKTÍV kampányhoz (ütemezett / küldés alatti / szüneteltetett, változattal együtt) vagy
-     * aktív journey-hez kötött sablon tartalma a JÓVÁHAGYOTT, kiküldés előtt álló levél: a küldés
-     * az élő `template->html`-t használja (nincs pillanatkép). Írása ezért `template.publish`
+     * aktív journey-hez kötött sablon tartalma a JÓVÁHAGYOTT, kiküldés előtt álló levél. A
+     * v1.12 óta a küldés a RÖGZÍTETT verziót használja (`TemplatePins`), de a deploy előtt élesített
+     * soroknál nincs pin (ott az élő sablon megy ki), és a következő közzététel az új tartalmat
+     * viszi. Írása ezért `template.publish`
      * képességet kér — a `template.create` (szerző) ezt nem kerülheti meg. A kézi mentés, az
      * autosave és a verzió-visszaállítás egyaránt ezt kérdezi.
      *
@@ -64,18 +66,20 @@ final class TemplateUsage
     }
 
     /**
-     * A KÜLDÉSRE ÉLESÍTETT sablon-sorok MEGOSZTOTT zárja (`FOR SHARE`, review SEC4-S1) — a kampány
+     * A KÜLDÉSRE ÉLESÍTETT sablon-sorok zárja (`FOR UPDATE`, id-sorrendben, review SEC4-S1) — a kampány
      * indítása / ütemezése és a journey publikálása hívja a SAJÁT tranzakciójában. A szerkesztő
      * mentése (`FOR UPDATE`) addig vár; utána a `writeDenial()` már az aktív használatot látja.
+     * A v1.12 óta nem megosztott: az élesítés verziót is rögzíthet (`TemplatePins`), és két megosztott
+     * zár egyidejű bővítése holtpont.
      *
-     * @param  list<int>  $ids  sablon-id-k
+     * @param  list<int|null>  $ids  sablon-id-k
      */
     public function lockForActivation(array $ids): void
     {
         $ids = array_values(array_unique(array_filter($ids, static fn ($id): bool => $id !== null)));
 
         if ($ids !== []) {
-            Template::query()->whereKey($ids)->orderBy('id')->sharedLock()->get(['id']);
+            Template::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get(['id']);
         }
     }
 
@@ -90,7 +94,7 @@ final class TemplateUsage
         )));
 
         if ($uuids !== []) {
-            Template::query()->whereIn('uuid', $uuids)->orderBy('id')->sharedLock()->get(['id']);
+            Template::query()->whereIn('uuid', $uuids)->orderBy('id')->lockForUpdate()->get(['id']);
         }
     }
 

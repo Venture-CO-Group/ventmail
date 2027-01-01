@@ -863,7 +863,10 @@
             "sent": "Elküldve",
             "canceled": "Megszakítva",
             "failed": "Sikertelen"
-        }
+        },
+        "pinnedScheduled": "A sablont az ütemezés óta módosították. Az ütemezéskori változat megy ki; az új tartalomhoz vedd vissza vázlatba, és ütemezd újra.",
+        "pinnedSending": "A sablont az indítás óta módosították. Mindenki az élesítéskori változatot kapja.",
+        "variantDraftOnly": "Változatot csak vázlatban lehet felvenni vagy törölni. Az ütemezett kampányt előbb vedd vissza vázlatba."
     },
     "journeys": {
         "title": "Journey-k",
@@ -1727,7 +1730,8 @@
                 "save": "Mentés",
                 "autosave": "Automatikus mentés",
                 "restore": "Visszaállítva a v{from} verzióból",
-                "create": "Létrehozva"
+                "create": "Létrehozva",
+                "pin": "Élesítéskor rögzítve"
             }
         },
         "save": {
@@ -2056,7 +2060,8 @@
             "postal_address": "Valódi postai cím a láblécben (a helyőrző cím nem elég)",
             "unsubscribe": "Leiratkozó link",
             "preferences": "Beállítás-link (preference center)",
-            "marketing_template": "Marketing sablon (a tranzakciós sablon nem kampány-sablon)"
+            "marketing_template": "Marketing sablon (a tranzakciós sablon nem kampány-sablon)",
+            "template": "A rögzített sablonverzió nem található"
         },
         "check": {
             "domain": "Domain-hitelesítés",

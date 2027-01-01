@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Template\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Campaign\Models\Campaign;
+use App\Modules\Campaign\Models\CampaignVariant;
+use App\Modules\Journey\Models\JourneyStep;
 use App\Modules\Template\Models\Template;
 use App\Modules\Template\Models\TemplateVersion;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +19,7 @@ use Illuminate\Support\Facades\DB;
  * ## Mikor születik verzió
  *
  * - KÉZI mentésnél (`save`), létrehozáskor (`create`) és visszaállításnál (`restore`) mindig;
+ * - ÉLESÍTÉSKOR (`pin`), ha a mostani tartalom még nem verzió (`TemplatePins`);
  * - AUTOMATIKUS mentésnél csak akkor, ha az utolsó verzió régebbi, mint `AUTOSAVE_INTERVAL`.
  *   A debounce-olt autosave másodpercenként írhat — ha mindegyik verzió lenne, a történet
  *   egy olvashatatlan, ezersoros lista lenne, ami épp a visszaállítást tenné használhatatlanná.
@@ -134,6 +138,10 @@ final class TemplateVersions
         TemplateVersion::query()
             ->where('template_id', $template->getKey())
             ->whereNotIn('id', $keep)
+            // A RÖGZÍTETT verzió nem eshet ki (v1.12): egy ütemezett kampány vagy futó journey ezt küldi.
+            ->whereNotIn('id', Campaign::query()->withTrashed()->whereNotNull('template_version_id')->select('template_version_id'))
+            ->whereNotIn('id', CampaignVariant::query()->whereNotNull('template_version_id')->select('template_version_id'))
+            ->whereNotIn('id', JourneyStep::query()->whereNotNull('template_version_id')->select('template_version_id'))
             ->get()
             ->each->delete();
     }

@@ -18,6 +18,7 @@ use App\Modules\Template\Services\MergeVariables;
 use App\Modules\Template\Services\MjmlCompiler;
 use App\Modules\Template\Services\MjmlWriter;
 use App\Modules\Template\Services\PlainTextWriter;
+use App\Modules\Template\Services\TemplatePins;
 use App\Modules\Tenancy\Models\Workspace;
 use App\Modules\Tenancy\Services\WorkspaceContext;
 use Illuminate\Bus\Batchable;
@@ -146,7 +147,7 @@ final class SendCampaignChunk implements ShouldQueue
             // szegmensek tagsága) kötegenként EGYSZER készülnek elő.
             $variables = app(MergeVariables::class);
             $variables->prepare(
-                $recipients->map(fn (CampaignRecipient $r) => (string) (($r->variant?->template ?? $campaign->template)?->html ?? ''))
+                $recipients->map(fn (CampaignRecipient $r) => (string) ($this->templateFor($campaign, $r)?->html ?? ''))
                     ->unique()->values()->all(),
                 $recipients->pluck('contact_id')->filter()->map(fn ($id) => (int) $id)->values()->all(),
             );
@@ -226,8 +227,11 @@ final class SendCampaignChunk implements ShouldQueue
         return $outcome;
     }
 
-    /** @var array<int, array{html: string, text: string}> sablon-id → a kampány-preheaderrel fordított törzs */
+    /** @var array<int, array{html: string, text: string}> objektum-azonosító → a kampány-preheaderrel fordított törzs */
     private array $bodies = [];
+
+    /** @var array<string, ?Template> „verzió:sablon” → a kimenő tartalom (v1.12) */
+    private array $contents = [];
 
     /**
      * v1.1 · A TÁRGY merge-tagjei címzettenként (`{{ contact.first_name || … }}`).
@@ -269,7 +273,7 @@ final class SendCampaignChunk implements ShouldQueue
             return ['html' => (string) $template->html, 'text' => (string) $template->text];
         }
 
-        return $this->bodies[(int) $template->getKey()] ??= (function () use ($template, $preheader): array {
+        return $this->bodies[spl_object_id($template)] ??= (function () use ($template, $preheader): array {
             $blocks = (array) $template->blocks;
             $styles = is_array($template->styles) ? $template->styles : null;
 
@@ -278,6 +282,28 @@ final class SendCampaignChunk implements ShouldQueue
                 'text' => app(PlainTextWriter::class)->write($blocks, $preheader),
             ];
         })();
+    }
+
+    /** A címzettnek KIMENŐ sablon: a variánsé, ha van — az élesítéskor rögzített verzióval (v1.12). */
+    private function templateFor(Campaign $campaign, CampaignRecipient $recipient): ?Template
+    {
+        $own = $recipient->variant?->template;
+        $template = $own ?? $campaign->template;
+        $version = $own === null ? $campaign->template_version_id : $recipient->variant?->template_version_id;
+
+        if ($template === null || $version === null) {
+            return $template;
+        }
+
+        // KÖTEGENKÉNT egyszer dől el (a „változatlan” eset is): címzettenként lekérdezés és teljes
+        // tartalom-összevetés volna. Kétszeres kötegben (`handle` + `sendTo`) is egyszer.
+        $key = $version.':'.$template->getKey();
+
+        if (! array_key_exists($key, $this->contents)) {
+            $this->contents[$key] = app(TemplatePins::class)->resolve((int) $version, $template);
+        }
+
+        return $this->contents[$key];
     }
 
     /** @return Collection<int, CampaignRecipient> */
@@ -321,7 +347,7 @@ final class SendCampaignChunk implements ShouldQueue
     private function sendTo(Campaign $campaign, CampaignRecipient $recipient, SendMessage $send, array $renderVariables = []): string
     {
         $variant = $recipient->variant;
-        $template = $variant?->template ?? $campaign->template;
+        $template = $this->templateFor($campaign, $recipient);
 
         if ($template === null) {
             return $this->finalize($recipient, ['status' => 'failed', 'skip_reason' => 'no_template'], self::OUTCOME_FAILED);

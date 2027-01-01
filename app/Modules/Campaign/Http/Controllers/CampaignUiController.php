@@ -7,6 +7,7 @@ namespace App\Modules\Campaign\Http\Controllers;
 use App\Modules\Audience\Models\ContactList;
 use App\Modules\Audience\Models\Segment;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Campaign\Enums\CampaignStatus;
 use App\Modules\Campaign\Jobs\StartCampaignJob;
 use App\Modules\Campaign\Models\Campaign;
 use App\Modules\Campaign\Models\CampaignRecipient;
@@ -17,6 +18,7 @@ use App\Modules\Campaign\Services\CampaignStateChanged;
 use App\Modules\Domains\Models\Domain;
 use App\Modules\Template\Data\EditorCatalog;
 use App\Modules\Template\Models\Template;
+use App\Modules\Template\Services\TemplatePins;
 use App\Modules\Template\Services\TemplateUsage;
 use App\Modules\Tenancy\Services\WorkspaceContext;
 use App\Support\Paged;
@@ -120,6 +122,14 @@ final class CampaignUiController
         ]);
     }
 
+    private function templateChanged(Campaign $campaign): bool
+    {
+        $pins = app(TemplatePins::class);
+
+        return $pins->changed($campaign->template_version_id, $campaign->template)
+            || $campaign->variants->contains(static fn ($variant): bool => $pins->changed($variant->template_version_id, $variant->template));
+    }
+
     /** @param Builder<Campaign> $query */
     private function failedScope(Builder $query): Builder
     {
@@ -155,6 +165,8 @@ final class CampaignUiController
                 'displayStatus' => $this->displayStatus($campaign),
                 'editable' => $campaign->statusEnum()->isEditable(),
                 'templateUuid' => $campaign->template?->uuid,
+                // v1.12: a rögzített verzió óta átírták-e a sablont (a rögzített megy ki).
+                'templateChanged' => in_array((string) $campaign->status, ['scheduled', 'sending', 'paused'], true) && $this->templateChanged($campaign),
                 // UI-polírozás · 6: a tartalom-választó ága. „new" = a kampány SAJÁT, helyben készült
                 // tartalma (alapértelmezett), „existing" = könyvtári sablon.
                 'contentMode' => $campaign->template !== null && $campaign->template->owner_campaign_id === null ? 'existing' : 'new',
@@ -190,7 +202,7 @@ final class CampaignUiController
                     'clicked' => (int) $variant->clicked_count,
                 ])->values()->all(),
             ],
-            'checklist' => $state = $checklist->evaluate($campaign),
+            'checklist' => $state = $checklist->evaluate($campaign, pinned: $campaign->status !== 'draft'),
             // A KIMENET címzett-állapot + ok szerint: „miért nem ment ki?" — a PreSendGate
             // elutasításának kódjával (pl. NO_CONSENT, SENDING_RESTRICTED).
             'outcomes' => CampaignRecipient::query()
@@ -336,6 +348,13 @@ final class CampaignUiController
         return DB::transaction(function () use ($campaign, $validated, $templateId, $checklist, $lifecycle): RedirectResponse {
             $campaign = Campaign::query()->whereKey($campaign->getKey())->lockForUpdate()->firstOrFail();
 
+            // Ütemezettnél a mentés ÚJRAÜTEMEZ: a régi ÉS az új sablon zárja a mentés ELŐTT kell. A
+            // `template_id` átírása (FK) gyengébb zárat tenne az új sablonra, aminek a későbbi bővítése
+            // két egyidejű szerkesztésnél holtpont.
+            if ($campaign->status === 'scheduled') {
+                app(TemplateUsage::class)->lockForActivation([...$campaign->templateIds(), $templateId]);
+            }
+
             try {
                 $campaign->fill([
                     'name' => $validated['name'],
@@ -384,7 +403,7 @@ final class CampaignUiController
             // eredeti időpontban.
             $fresh = $campaign->fresh();
 
-            // Az ÚJRAÜTEMEZÉS is élesítés: a sablon-sorok megosztott zárja (SEC4-S1).
+            // Az ÚJRAÜTEMEZÉS is élesítés: a sablon-sorok zárja (SEC4-S1).
             app(TemplateUsage::class)->lockForActivation($fresh->templateIds());
 
             try {
@@ -419,7 +438,7 @@ final class CampaignUiController
 
         $campaign = Campaign::query()->where('uuid', $uuid)->firstOrFail();
 
-        if (! $campaign->statusEnum()->isEditable()) {
+        if ($campaign->statusEnum() !== CampaignStatus::Draft) {
             return back()->with('error', __('ventmail.campaigns.variantLocked'));
         }
 
@@ -442,19 +461,42 @@ final class CampaignUiController
             : $this->assignableTemplate($campaign, $validated['templateUuid'])->getKey();
 
         try {
-            $campaign->variants()->create([
+            $added = $this->onDraft($campaign, fn (Campaign $locked) => $locked->variants()->create([
                 'label' => $validated['label'],
                 'subject' => ($validated['subject'] ?? '') === '' ? null : $validated['subject'],
                 'template_id' => $templateId,
                 'from_email' => $validated['fromEmail'] ?? null,
                 'from_name' => $validated['fromName'] ?? null,
                 'weight' => (int) $validated['weight'],
-            ]);
+            ]));
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', __('ventmail.campaigns.variantAdded'));
+        return $added
+            ? back()->with('success', __('ventmail.campaigns.variantAdded'))
+            : back()->with('error', __('ventmail.campaigns.variantLocked'));
+    }
+
+    /**
+     * A VÁLTOZATOK csak VÁZLATBAN módosulnak (v1.12, D331), a kampány sorzárja alatt: az ütemezés a
+     * tartalmat jóváhagyja és rögzíti, egy később felvett változat ezt kerülné meg.
+     *
+     * @param  callable(Campaign): mixed  $change
+     */
+    private function onDraft(Campaign $campaign, callable $change): bool
+    {
+        return DB::transaction(function () use ($campaign, $change): bool {
+            $locked = Campaign::query()->whereKey($campaign->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->statusEnum() !== CampaignStatus::Draft) {
+                return false;
+            }
+
+            $change($locked);
+
+            return true;
+        });
     }
 
     /**
@@ -471,7 +513,7 @@ final class CampaignUiController
 
         $campaign = Campaign::query()->where('uuid', $uuid)->firstOrFail();
 
-        if (! $campaign->statusEnum()->isEditable()) {
+        if ($campaign->statusEnum() !== CampaignStatus::Draft) {
             return back()->with('error', __('ventmail.campaigns.variantLocked'));
         }
 
@@ -483,7 +525,9 @@ final class CampaignUiController
             return back()->with('error', __('ventmail.campaigns.variantMissing'));
         }
 
-        $target->delete();
+        if (! $this->onDraft($campaign, static fn () => $target->delete())) {
+            return back()->with('error', __('ventmail.campaigns.variantLocked'));
+        }
 
         return back()->with('success', __('ventmail.campaigns.variantRemoved'));
     }
@@ -546,7 +590,7 @@ final class CampaignUiController
                     // és a commit után a mentés már az aktív használatot (publikálási kaput) látja.
                     app(TemplateUsage::class)->lockForActivation($locked->templateIds());
 
-                    $state = $checklist->evaluate($locked);
+                    $state = $checklist->evaluate($locked, pinned: $action === 'start' && $locked->status !== 'draft');
 
                     if (! $state['ready']) {
                         return back()->with('error', __('studio.checklist.notReady', ['blockers' => implode(', ', $state['blockers'])]));

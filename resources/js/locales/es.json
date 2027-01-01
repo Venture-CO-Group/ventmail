@@ -863,7 +863,10 @@
             "sent": "Enviada",
             "canceled": "Cancelada",
             "failed": "Fallida"
-        }
+        },
+        "pinnedScheduled": "La plantilla ha cambiado desde que se programó la campaña. Se enviará la versión programada; para usar el contenido nuevo, devuelve la campaña a borrador y prográmala de nuevo.",
+        "pinnedSending": "La plantilla ha cambiado desde el inicio. Todos reciben la versión fijada al iniciar.",
+        "variantDraftOnly": "Las variantes solo se pueden añadir o quitar en un borrador. Devuelve primero la campaña programada a borrador."
     },
     "journeys": {
         "title": "Journeys",
@@ -1727,7 +1730,8 @@
                 "save": "Guardado",
                 "autosave": "Guardado automático",
                 "restore": "Restaurada desde v{from}",
-                "create": "Creación"
+                "create": "Creación",
+                "pin": "Fijada al iniciar"
             }
         },
         "save": {
@@ -2056,7 +2060,8 @@
             "postal_address": "Una dirección postal real en el pie (el marcador no basta)",
             "unsubscribe": "Enlace de baja",
             "preferences": "Enlace de preferencias",
-            "marketing_template": "Una plantilla de marketing (no sirve una transaccional)"
+            "marketing_template": "Una plantilla de marketing (no sirve una transaccional)",
+            "template": "No se encuentra la versión fijada de la plantilla"
         },
         "check": {
             "domain": "Autenticación del dominio",

@@ -54,6 +54,12 @@ final class JourneyStep extends Model
          | konfigurációt nem menteni kell, hanem el nem fogadni.
          */
         self::saving(function (self $step): void {
+            // MÁSIK sablonra írt lépésnél a régi rögzítés érvénytelen (v1.12).
+            if ($step->exists && $step->isDirty('config') && ! $step->isDirty('template_version_id')
+                && ($step->config['template'] ?? null) !== ($step->getOriginal('config')['template'] ?? null)) {
+                $step->template_version_id = null;
+            }
+
             app(JourneyValidator::class)->validateStep($step);
         });
 
