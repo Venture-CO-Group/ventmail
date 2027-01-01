@@ -163,7 +163,7 @@ final class OptInMailer
             if ($result === OptInMailResult::Sent) {
                 $consent->confirmation_sent_at = now();
             }
-        } elseif ($consent->confirmation_missed_at === null
+        } elseif (($consent->confirmation_missed_at === null || $consent->confirmation_missed_at->lt(now()->subDays(OptInResender::MAX_REQUEST_AGE_DAYS)))
             && $consent->status === 'pending'
             && $consent->revoked_at === null
             && ! $this->hasLiveMail($consent)) {

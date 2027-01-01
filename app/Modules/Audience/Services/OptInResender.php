@@ -167,7 +167,7 @@ final class OptInResender
      */
     private function requestedList(Contact $contact, Consent $consent): ContactList|null|false
     {
-        if ((string) $contact->status !== 'pending' || $this->suppressed((string) $contact->email_hash)) {
+        if ((string) $contact->status !== 'pending' || $this->suppressed($contact)) {
             return false;
         }
 
@@ -194,9 +194,11 @@ final class OptInResender
         return $contact->lists()->wherePivot('status', 'pending')->where('contact_lists.uuid', $uuid)->first() ?? false;
     }
 
-    private function suppressed(string $emailHash): bool
+    /** Cím VAGY hash szerint: a redaktált sorban csak a hash él, pepper-váltás után csak a cím egyezik. */
+    private function suppressed(Contact $contact): bool
     {
-        return Suppression::query()->where('email_hash', $emailHash)->get()
+        return Suppression::query()->where(fn (Builder $query) => $query
+            ->where('email', (string) $contact->email)->orWhere('email_hash', (string) $contact->email_hash))->get()
             ->contains(fn (Suppression $suppression) => $suppression->isActive());
     }
 }

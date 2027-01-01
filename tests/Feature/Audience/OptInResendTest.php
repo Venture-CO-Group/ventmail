@@ -182,6 +182,12 @@ it('a plafont ostromló beküldés nem ír soronként új jelölést', function 
     signup('gabi@pelda.hu');
 
     expect(missedAt('gabi@pelda.hu')->equalTo($first))->toBeTrue();
+
+    // Az elavult jelölő viszont megújul: a friss kérés újra a sávban van.
+    $this->travel(40)->days();
+    fillCap('gabi@pelda.hu');
+    signup('gabi@pelda.hu');
+    expect(missedAt('gabi@pelda.hu')->gt($first))->toBeTrue();
 });
 
 it('az ismételt beküldés ugyanabban az órában nem számít levél nélkül maradtnak', function () {
