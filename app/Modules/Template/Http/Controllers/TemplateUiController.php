@@ -46,13 +46,16 @@ use Inertia\Response;
  */
 final class TemplateUiController
 {
-    public function index(WorkspaceContext $context): Response
+    public function index(WorkspaceContext $context, TemplateUsage $usage): Response
     {
         Gate::authorize('template.create');
 
+        $templates = Template::query()->library()->withMax('versions', 'number')->orderByDesc('updated_at')->get();
+        $uses = $usage->activeUses($templates);
+
         return Inertia::render('Template/Index', [
             // CSAK az önálló sablonok: a kampány helyben készült tartalma nem könyvtári (UI-polírozás · 6).
-            'templates' => Template::query()->library()->withMax('versions', 'number')->orderByDesc('updated_at')->get()->map(fn (Template $template) => [
+            'templates' => $templates->map(fn (Template $template) => [
                 'uuid' => (string) $template->uuid,
                 'name' => (string) $template->name,
                 'subject' => (string) $template->subject,
@@ -61,6 +64,8 @@ final class TemplateUiController
                 'version' => (int) $template->versions_max_number,
                 'thumb' => self::thumb((array) $template->blocks),
                 'updatedAt' => $template->updated_at?->toIso8601String(),
+                // v1.12: aktív kampány / journey használja-e, és ettől írásvédett-e (D143 mintájára).
+                'usage' => $uses[(int) $template->getKey()] ?? null,
             ])->values()->all(),
             'savedBlocks' => self::savedBlocks(),
             'starters' => StarterTemplates::catalog(),
@@ -94,6 +99,8 @@ final class TemplateUiController
             // felhasználónak nincs publikálási joga, a szerkesztő ezt az okot mutatja, és csak
             // másolatot enged — nem engedi szerkeszteni azt, amit úgysem menthet el.
             'writeDenial' => $usage->writeDenial($template),
+            // v1.12: publikálási joggal írható, de a már élesített küldés a rögzített verziót viszi.
+            'usage' => $usage->activeUses([$template])[(int) $template->getKey()] ?? null,
         ]);
     }
 

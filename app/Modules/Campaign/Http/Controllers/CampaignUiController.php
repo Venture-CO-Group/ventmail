@@ -166,6 +166,9 @@ final class CampaignUiController
                 'templateUuid' => $campaign->template?->uuid,
                 // v1.12: a rögzített verzió óta átírták-e a sablont (a rögzített megy ki).
                 'templateChanged' => in_array((string) $campaign->status, ['scheduled', 'sending', 'paused'], true) && $this->templateChanged($campaign),
+                // v1.12: a sablon aktív használói (ez a kampány is), és hogy írásvédett-e a felhasználónak.
+                'templateUsage' => $campaign->template === null ? null
+                    : (app(TemplateUsage::class)->activeUses([$campaign->template])[(int) $campaign->template_id] ?? null),
                 // UI-polírozás · 6: a tartalom-választó ága. „new" = a kampány SAJÁT, helyben készült
                 // tartalma (alapértelmezett), „existing" = könyvtári sablon.
                 'contentMode' => $campaign->template !== null && $campaign->template->owner_campaign_id === null ? 'existing' : 'new',

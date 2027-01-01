@@ -2867,5 +2867,14 @@
         "applyText": "Modelli con l’indirizzo segnaposto nel piè di pagina: {count}. La sostituzione crea una nuova versione del modello; gli indirizzi inseriti a mano restano invariati. Verrà usato questo indirizzo:",
         "apply": "Sostituisci con l’indirizzo reale",
         "applyDirty": "Salva prima l’indirizzo modificato."
+    },
+    "templateUsage": {
+        "locked": "Sola lettura",
+        "active": "In uso",
+        "usedBy": "Usato da: {names}",
+        "usedByMore": "Usato da: {names} e altri {count}",
+        "noDelete": "Una campagna o una journey attiva lo usa, quindi non può essere eliminato.",
+        "lockedHint": "Finché una campagna o una journey attiva usa questo modello, solo chi può pubblicare può modificarne il contenuto. Crea una copia per modificarlo.",
+        "editHint": "Una campagna o una journey attiva usa questo modello ({names}). Le modifiche non incidono sugli invii già attivati: ripianifica la campagna o ripubblica la journey per usare il nuovo contenuto."
     }
 }

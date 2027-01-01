@@ -2867,5 +2867,14 @@
         "applyText": "Plantillas cuyo pie aún tiene la dirección de ejemplo: {count}. Al sustituirla se crea una nueva versión de la plantilla; las direcciones escritas a mano no cambian. Se usará esta dirección:",
         "apply": "Sustituir por la dirección real",
         "applyDirty": "Guarda primero la dirección modificada."
+    },
+    "templateUsage": {
+        "locked": "Solo lectura",
+        "active": "En uso",
+        "usedBy": "Usada por: {names}",
+        "usedByMore": "Usada por: {names} y {count} más",
+        "noDelete": "Una campaña o una journey activa la usa, por lo que no se puede eliminar.",
+        "lockedHint": "Mientras una campaña o una journey activa use esta plantilla, solo quienes pueden publicar pueden cambiar su contenido. Haz una copia para editarla.",
+        "editHint": "Una campaña o una journey activa usa esta plantilla ({names}). Los cambios no afectan a los envíos ya activados: reprograma la campaña o vuelve a publicar la journey para usar el contenido nuevo."
     }
 }

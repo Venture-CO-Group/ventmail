@@ -120,8 +120,9 @@
       felülírható (D326–D329):* verzió-pin, mert a tartalom már verziózott, és így nincs HTML-másolat. A deploy előtt
       közzétett journey-k az élő sablont küldik tovább: **kézi lépés** minden ilyen aktív journey-nél szüneteltetés, majd
       folytatás, ez rögzíti a tartalmat.
-- [ ] **Aktív sablon írásvédett jelzése a szerkesztőben:** a D143 sáv megvan; a jelzés a sablonlistában /
-      kampányon még nincs.
+- [x] **Aktív sablon írásvédett jelzése:** kész a szerkesztőben, a sablonlistában és a kampánynézetben (v1.12 · 5. csomag).
+      *Javaslat szerint megvalósítva, felülírható (D330):* az aktív sablon törlés-gombja le van tiltva, mert a szerver
+      úgyis elutasítja.
 - [x] **Workspace-beállítás oldal:** kész (v1.12 · 1. csomag): `/settings/workspace`, időzóna és postai cím.
       **Kézi lépés a deploy után (owner vagy admin):** Beállítások → Workspace → valódi postai cím + időzóna →
       Mentés → „Csere a valódi címre” (a meglévő sablonok helyőrző címe).

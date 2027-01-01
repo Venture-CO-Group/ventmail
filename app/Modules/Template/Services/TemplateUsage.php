@@ -96,6 +96,53 @@ final class TemplateUsage
         }
     }
 
+    /**
+     * AKTÍV HASZNÁLAT több sablonra egyszerre (v1.12 · 5. csomag) — ugyanaz a szabály, mint a
+     * `blockers()`-é, de a sablonok számától FÜGGETLENÜL négy lekérdezéssel (sablonlista).
+     *
+     * @param  iterable<Template>  $templates
+     * @return array<int, array{names: list<string>, locked: bool}> sablon-id → a használók neve, és hogy
+     *                                                              a mostani felhasználónak írásvédett-e
+     */
+    public function activeUses(iterable $templates): array
+    {
+        $ids = [];
+
+        foreach ($templates as $template) {
+            $ids[(string) $template->uuid] = (int) $template->getKey();
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $names = [];
+        $active = Campaign::query()->whereIn('status', self::ACTIVE_CAMPAIGN)->get(['id', 'name', 'template_id']);
+        $campaigns = $active->pluck('name', 'id');
+
+        foreach ($active->whereIn('template_id', $ids) as $campaign) {
+            $names[(int) $campaign->template_id]['c'.$campaign->getKey()] = (string) $campaign->name;
+        }
+
+        foreach (CampaignVariant::query()->whereIn('campaign_id', $campaigns->keys())->whereIn('template_id', $ids)->get(['campaign_id', 'template_id']) as $variant) {
+            $names[(int) $variant->template_id]['c'.$variant->campaign_id] = (string) $campaigns[$variant->campaign_id];
+        }
+
+        $journeys = Journey::query()->whereIn('status', self::ACTIVE_JOURNEY)->pluck('name', 'id');
+
+        foreach (JourneyStep::query()->where('type', 'send_email')->whereIn('journey_id', $journeys->keys())->whereIn('config->template', array_keys($ids))->get(['journey_id', 'config']) as $step) {
+            $names[$ids[(string) $step->config['template']]]['j'.$step->journey_id] = (string) $journeys[$step->journey_id];
+        }
+
+        $locked = ! Gate::allows('template.publish');
+
+        return array_map(static function (array $uses) use ($locked): array {
+            sort($uses);
+
+            return ['names' => array_values($uses), 'locked' => $locked];
+        }, $names);
+    }
+
     /** @return array{campaigns: list<string>, journeys: list<string>} a blokkoló hivatkozások nevei */
     public function blockers(Template $template): array
     {

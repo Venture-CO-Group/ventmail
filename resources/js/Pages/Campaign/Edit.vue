@@ -4,6 +4,7 @@ import { VtBanner, VtButton, VtEmptyState, VtField, VtInput, VtRadio, VtSelect }
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import MergeTagPicker from '../../Components/Editor/MergeTagPicker.vue';
+import TemplateUsageBadge, { type TemplateUsage } from '../../Components/Editor/TemplateUsageBadge.vue';
 import type { MergeTagDef } from '../../Components/Editor/types';
 import VmCard from '../../Components/Form/VmCard.vue';
 import VmFieldGroup from '../../Components/Form/VmFieldGroup.vue';
@@ -66,6 +67,7 @@ const props = defineProps<{
         editable: boolean;
         templateUuid: string | null;
         templateChanged: boolean;
+        templateUsage: TemplateUsage | null;
         /** UI-polírozás · 6: „new" = a kampány saját, helyben készült tartalma; „existing" = könyvtári sablon. */
         contentMode: 'new' | 'existing';
         ownTemplateUuid: string | null;
@@ -613,6 +615,11 @@ const sectionTitle = (key: string): string => t(`checklist.section.${key}`);
                                     </Link>
                                     <Link href="/templates" data-testid="content-new-template">{{ t('checklist.newTemplate') }}</Link>
                                 </div>
+                            </template>
+
+                            <template v-if="campaign.templateUsage">
+                                <TemplateUsageBadge :usage="campaign.templateUsage" />
+                                <p v-if="campaign.templateUsage.locked" class="vm-cl-hint" role="note" data-testid="content-template-locked">{{ t('templateUsage.lockedHint') }}</p>
                             </template>
 
                             <ul v-if="(item.missing as string[]).length && item.template" class="vm-cl-missing" data-testid="content-missing">

@@ -2867,5 +2867,14 @@
         "applyText": "Ennyi sablon láblécében áll még a helyőrző cím: {count}. A csere új sablonverziót készít; a kézzel beírt címekhez nem nyúl. Ez a cím kerül be:",
         "apply": "Csere a valódi címre",
         "applyDirty": "Előbb mentsd el a módosított címet."
+    },
+    "templateUsage": {
+        "locked": "Írásvédett",
+        "active": "Használatban",
+        "usedBy": "Használja: {names}",
+        "usedByMore": "Használja: {names} és még {count}",
+        "noDelete": "Aktív kampány vagy journey használja, ezért nem törölhető.",
+        "lockedHint": "A sablon tartalmát csak közzétételi joggal lehet módosítani, amíg aktív kampány vagy journey használja. Készíts másolatot, ha változtatnál rajta.",
+        "editHint": "Aktív kampány vagy journey használja ({names}). A módosítás a már élesített küldésekre nem hat: az új tartalomhoz ütemezd újra a kampányt, illetve tedd közzé újra a journey-t."
     }
 }

@@ -2867,5 +2867,14 @@
         "applyText": "Templates whose footer still has the placeholder address: {count}. Replacing it creates a new template version; addresses typed by hand are left alone. This address will be used:",
         "apply": "Replace with the real address",
         "applyDirty": "Save the changed address first."
+    },
+    "templateUsage": {
+        "locked": "Read-only",
+        "active": "In use",
+        "usedBy": "Used by: {names}",
+        "usedByMore": "Used by: {names} and {count} more",
+        "noDelete": "An active campaign or journey uses it, so it cannot be deleted.",
+        "lockedHint": "While an active campaign or journey uses this template, only people with publishing rights can change its content. Make a copy if you want to edit it.",
+        "editHint": "An active campaign or journey uses this template ({names}). Your changes do not affect sends that are already live: reschedule the campaign or republish the journey to use the new content."
     }
 }
