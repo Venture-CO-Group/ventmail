@@ -5,7 +5,10 @@ declare(strict_types=1);
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Campaign\Models\Campaign;
 use App\Modules\Campaign\Services\CampaignChecklist;
+use App\Modules\StoredTemplates\Models\StoredTemplate;
+use App\Modules\StoredTemplates\Models\StoredTemplateVersion;
 use App\Modules\Template\Data\EditorCatalog;
+use App\Modules\Template\Models\SavedBlock;
 use App\Modules\Template\Models\Template;
 use App\Modules\Template\Models\TemplateVersion;
 use App\Modules\Template\Services\PlaceholderAddresses;
@@ -195,6 +198,11 @@ it('D318: a csere után SEMELYIK audit-sorban nincs ott a postai cím', function
     wsTemplate('Helyőrző', (string) __('editor.defaults.footerAddress'));
     wsAs($this)->put('/settings/workspace', ['timezone' => '', 'postal_address' => WS_ADDRESS]);
     wsAs($this)->post('/settings/workspace/apply-address')->assertSessionHas('success');
+
+    // Az elmentett lábléc-blokk és a tárolt sablon ugyanezt a címet viszi.
+    SavedBlock::create(['name' => 'Lábléc', 'kind' => 'block', 'block' => ['type' => 'footer', 'attrs' => ['address' => WS_ADDRESS]]]);
+    $stored = StoredTemplate::create(['name' => 'kozos']);
+    StoredTemplateVersion::create(['stored_template_id' => $stored->getKey(), 'version' => 1, 'body' => '<p>'.WS_ADDRESS.'</p>', 'body_text' => WS_ADDRESS, 'is_active' => true]);
 
     $all = AuditLog::query()->get()->map(fn (AuditLog $row) => json_encode([$row->before, $row->after, $row->context], JSON_UNESCAPED_UNICODE))->implode("\n");
 

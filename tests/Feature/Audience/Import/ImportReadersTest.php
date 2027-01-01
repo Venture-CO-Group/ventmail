@@ -50,7 +50,7 @@ function makeXlsx(array $sheets): string
         foreach ($rows as $row) {
             // A dátum-cella csak DÁTUM-FORMÁTUMMAL olvasható vissza dátumként (mint az Excelben).
             $writer->addRow(new Row(array_map(
-                static fn ($value) => Cell::fromValue($value, $value instanceof DateTimeInterface ? (new Style)->withFormat('yyyy-mm-dd') : null),
+                static fn ($value) => Cell::fromValue($value, $value instanceof DateTimeInterface ? (new Style)->setFormat('yyyy-mm-dd') : null),
                 $row,
             )));
         }

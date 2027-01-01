@@ -277,7 +277,7 @@ return [
     'workspaceSettings' => [
         'saved' => 'Paramètres enregistrés.',
         'applied' => 'Adresse fictive remplacée dans :count modèles.',
-        'appliedPartly' => 'Remplacés : :count. Modèles ignorés (:skipped) : :names. Ouvrez-les dans l’éditeur : soit une campagne ou un parcours actif les utilise, soit leur contenu comporte une erreur.',
+        'appliedPartly' => 'Remplacés : :count. Modèles ignorés (:skipped) : :names. Ouvrez-les dans l’éditeur et corrigez leur contenu.',
         'addressMissing' => 'Enregistrez d’abord l’adresse postale.',
         'validation' => [
             'timezone' => 'Choisissez un fuseau horaire valide.',
