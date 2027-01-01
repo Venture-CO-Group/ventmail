@@ -10,6 +10,8 @@ import { useI18n } from 'vue-i18n';
 export interface TemplateUsage {
     names: string[];
     locked: boolean;
+    /** Van rögzítetlen (v1.12 előtt élesített) küldés: arra a módosítás azonnal hat. */
+    live: boolean;
 }
 
 const props = defineProps<{ usage: TemplateUsage }>();

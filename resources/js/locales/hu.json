@@ -2875,9 +2875,10 @@
         "locked": "Írásvédett",
         "active": "Használatban",
         "usedBy": "Használja: {names}",
-        "usedByMore": "Használja: {names} és még {count}",
+        "usedByMore": "Használja: {names} (+{count})",
         "noDelete": "Aktív kampány vagy journey használja, ezért nem törölhető.",
         "lockedHint": "A sablon tartalmát csak közzétételi joggal lehet módosítani, amíg aktív kampány vagy journey használja. Készíts másolatot, ha változtatnál rajta.",
-        "editHint": "Aktív kampány vagy journey használja ({names}). A módosítás a már élesített küldésekre nem hat: az új tartalomhoz ütemezd újra a kampányt, illetve tedd közzé újra a journey-t."
+        "editHint": "Aktív kampány vagy journey használja ({names}). A módosítás a már élesített küldésekre nem hat. Ütemezett kampányt ütemezz újra, journey-t tegyél közzé újra, hogy az új tartalom menjen ki; futó kampányon ez már nem változtat.",
+        "editHintLive": "Aktív kampány vagy journey használja ({names}), és van köztük olyan, amely még a sablonverzió rögzítése előtt indult. Arra a módosítás azonnal hat: a következő címzett már az új tartalmat kapja."
     }
 }

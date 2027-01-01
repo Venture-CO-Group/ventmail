@@ -2875,9 +2875,10 @@
         "locked": "Solo lectura",
         "active": "En uso",
         "usedBy": "Usada por: {names}",
-        "usedByMore": "Usada por: {names} y {count} más",
+        "usedByMore": "Usada por: {names} (+{count})",
         "noDelete": "Una campaña o una journey activa la usa, por lo que no se puede eliminar.",
         "lockedHint": "Mientras una campaña o una journey activa use esta plantilla, solo quienes pueden publicar pueden cambiar su contenido. Haz una copia para editarla.",
-        "editHint": "Una campaña o una journey activa usa esta plantilla ({names}). Los cambios no afectan a los envíos ya activados: reprograma la campaña o vuelve a publicar la journey para usar el contenido nuevo."
+        "editHint": "Una campaña o una journey activa usa esta plantilla ({names}). Los cambios no afectan a los envíos ya activados. Para usar el contenido nuevo, reprograma una campaña programada o vuelve a publicar la journey; una campaña que ya se está enviando conserva su versión.",
+        "editHintLive": "Una campaña o una journey activa usa esta plantilla ({names}) y al menos una se activó antes de que se fijaran las versiones. Ahí los cambios se aplican de inmediato: el siguiente destinatario recibirá el contenido nuevo."
     }
 }
