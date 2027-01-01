@@ -80,7 +80,8 @@
       sidecart (`deploy/compose.render.yml`) és létrehozza a `ventmail-storage` / `ventmail-storage-public`
       volume-okat. A boxra a `compose.render.yml`-t is fel kell másolni (a `deploy/` mellé), és a meglévő
       `.env`-be `set-env.sh`-val: `ANALYTICS_PDF_RENDERER=gotenberg`, `GOTENBERG_URL=http://gotenberg:3000`,
-      `ANALYTICS_PDF_TIMEOUT=60`. Deploy után: `php artisan analytics:render-smoke` (ops) → `OK … oldal`.
+      `ANALYTICS_PDF_TIMEOUT=60`. Deploy után: `docker exec ventmail-<szín>-worker-1 php artisan
+      analytics:render-smoke` → `OK … oldal` (az `ops` konténer nincs a render-hálón, onnan mindig elbukik).
 - [ ] **RUNBOOK-mail „Első telepítés" fájllistájába felvenni a `compose.render.yml`-t** (venture-infra repó;
       a `compose.data.yml` mellé). Rollback-jegyzet is: régebbi tagre visszalépéskor is a mostani
       `compose.prod.yml` / `compose.data.yml` / `compose.render.yml` maradjon a boxon (különben a fájlok

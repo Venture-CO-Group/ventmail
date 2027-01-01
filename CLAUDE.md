@@ -131,7 +131,7 @@ CI: pint, vue-tsc, build, `composer audit`, `npm audit` (high), `gotenberg-contr
 - **Render sidecar:** `deploy/compose.render.yml` (projekt `ventmail-render`, színfüggetlen Gotenberg
   `-chromium`, tag + digest pin, `internal` háló = nincs egress, read-only, `mem_limit 1g`); csak
   app + worker éri el. Env: `ANALYTICS_PDF_RENDERER=gotenberg`, `GOTENBERG_URL`, `ANALYTICS_PDF_TIMEOUT`.
-  Deploy után: `php artisan analytics:render-smoke`.
+  Deploy után az `app` vagy a `worker` konténerből: `php artisan analytics:render-smoke` (az `ops` nincs a render-hálón).
 - **Worker-konténerek:** `worker` (küldő, 2g) és külön **`worker-imports`** (3g, `horizon --environment=imports`;
   az XLSX-olvasás izolált gyerekfolyamatban: AS 448 MB, falióra-timeout). Egy szín 7,75g, blue/green alatt
   +7,75g, + Gotenberg 1g (D252, jóváhagyva).

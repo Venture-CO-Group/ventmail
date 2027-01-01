@@ -623,8 +623,8 @@ final class ImportFileInspector
 
         $workbookSheets = XlsxStructure::sheetsFrom($workbookXml);
 
-        // Legfeljebb 255 munkalap (review r10 S1, D225): az openspout munkalaponként újraolvassa a rels-t
-        // és objektumot épít — a korlátlan szám (1 MB-os workbook ≈ 37 k munkalap) ~306 MB volt.
+        // Legfeljebb 255 munkalap (review r10 S1, D225): az openspout munkalaponként objektumot épít.
+        // A 4.33.3 már egyszer olvassa a rels-t, és maga is korlátoz, de a mi plafonunk szűkebb és előbb dönt.
         if (count($workbookSheets) > (int) config('audience.import.xlsx_max_sheets')) {
             throw new ImportLimitExceeded('format');
         }
@@ -709,7 +709,7 @@ final class ImportFileInspector
     /**
      * A munkalap fájlja a neve alapján — UGYANAZZAL a feloldással, mint az openspout (review r7 N1):
      * a `sheet` csomópontok (bármely előtag) `r:id`-ja, és a `workbook.xml.rels` `Relationship`-jei
-     * (bármely mélység / előtag) az openspout ciklus-szemantikájával.
+     * (bármely mélység / előtag). Az ismételt `Id`-t a `relationshipsFrom()` elutasítja.
      */
     private function sheetFile(string $path, string $name): string
     {
