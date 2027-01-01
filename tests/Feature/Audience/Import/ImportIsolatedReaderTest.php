@@ -144,14 +144,23 @@ it('D220 · a gyerek memória-fatalja elegáns elutasítás, a szülő él tová
 
 it('B2(r10) · a hatalmas egyetlen cella (libxml expand(), a memory_limit-en kívül) elutasítva — Linuxon a címtér-limit, máshol az időkeret', function () {
     // 2 M csomópontos egyetlen <is>: a libxml saját memóriája nő. A 4.33.3 takarékosabb (192 MB-ban már
-    // elolvassa), ezért a címtér-limitet szűkebb kerettel bizonyítjuk.
+    // elolvassa), ezért a címtér-limitet a lehető legszűkebb kerettel bizonyítjuk.
     $cell = isoBook('<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is>'.str_repeat('<r><t>x</t></r>', 700_000).'</is></c></row></sheetData></worksheet>');
 
     if (IsolatedXlsxRowReader::addressSpaceLimitSupported()) {
-        config()->set('audience.import.xlsx_child_address_space_mb', 112);
+        // A PHP indulási címtere gépenként más (bővítmények, libc): a LEGKISEBB keretet keressük, amelyben
+        // a legitim fájl még olvasható. Így a cella elutasítása biztosan a cella miatt van.
+        $fits = collect(range(64, 448, 16))->first(function (int $mb): bool {
+            config()->set('audience.import.xlsx_child_address_space_mb', $mb);
 
-        // Ellenpróba: ennyi címtérben a gyerek elindul és a legitim fájlt elolvassa — a hiba a cella miatt van.
-        expect(isoRows((new IsolatedXlsxRowReader(isoLegit(), 'Kontaktok', sys_get_temp_dir(), 30))->rows()))->toHaveCount(5);
+            try {
+                return count(isoRows((new IsolatedXlsxRowReader(isoLegit(), 'Kontaktok', sys_get_temp_dir(), 30))->rows())) === 5;
+            } catch (ImportLimitExceeded) {
+                return false;
+            }
+        });
+
+        expect($fits)->not->toBeNull();
 
         expect(fn () => isoRows((new IsolatedXlsxRowReader($cell, null, sys_get_temp_dir(), 60))->rows()))
             ->toThrow(fn (ImportLimitExceeded $e) => expect($e->reason)->toBe('resources'));
