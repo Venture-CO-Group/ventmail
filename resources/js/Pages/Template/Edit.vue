@@ -5,6 +5,7 @@ import axios, { AxiosError } from 'axios';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EdSegment from '../../Components/Editor/EdSegment.vue';
+import { type TemplateUsage } from '../../Components/Editor/TemplateUsageBadge.vue';
 import EditorCanvas from '../../Components/Editor/EditorCanvas.vue';
 import NameModal from '../../Components/Editor/NameModal.vue';
 import OptimizePanel from '../../Components/Editor/OptimizePanel.vue';
@@ -65,6 +66,7 @@ const props = defineProps<{
     senderDomains: string[];
     /** CSAK OLVASHATÓ MÓD oka (review R4-S3): aktív kampány / journey sablonja, publikálási jog nélkül. */
     writeDenial: string | null;
+    usage: TemplateUsage | null;
     /** UI-polírozás · 6: a KAMPÁNY saját tartalma — ugyanez a szerkesztő, kampány-kontextusban. */
     campaign?: { uuid: string; name: string } | null;
 }>();
@@ -583,6 +585,7 @@ function openTest(): void {
                         <VtButton variant="ghost" size="sm" data-testid="editor-copy-banner" @click="openName('saveAs')">{{ t('editor.locked.copy') }}</VtButton>
                     </template>
                 </VtBanner>
+                <VtBanner v-else-if="usage" :tone="usage.live ? 'warning' : 'info'" class="vm-ed-locked" role="status" :title="t('templateUsage.active')" :description="t(usage.live ? 'templateUsage.editHintLive' : 'templateUsage.editHint', { names: usage.names.join(', ') })" data-testid="template-active" />
                 <VtBanner v-if="editor.saveState.value === 'error' && editor.saveError.value" tone="danger" class="vm-ed-error" role="alert" data-testid="save-error">
                     {{ editor.saveError.value }}
                 </VtBanner>

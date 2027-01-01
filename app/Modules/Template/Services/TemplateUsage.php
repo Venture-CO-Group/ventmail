@@ -7,6 +7,7 @@ namespace App\Modules\Template\Services;
 use App\Modules\Campaign\Models\Campaign;
 use App\Modules\Campaign\Models\CampaignVariant;
 use App\Modules\Journey\Models\Journey;
+use App\Modules\Journey\Models\JourneyRun;
 use App\Modules\Journey\Models\JourneyStep;
 use App\Modules\Template\Models\Template;
 use Illuminate\Support\Facades\Gate;
@@ -96,6 +97,74 @@ final class TemplateUsage
         if ($uuids !== []) {
             Template::query()->whereIn('uuid', $uuids)->orderBy('id')->lockForUpdate()->get(['id']);
         }
+    }
+
+    /**
+     * AKTÍV HASZNÁLAT több sablonra egyszerre (v1.12 · 5. csomag) — ugyanaz a szabály, mint a
+     * `blockers()`-é (paritásteszt őrzi), de a sablonok számától FÜGGETLEN számú lekérdezéssel.
+     *
+     * - `locked`: a mostani felhasználónak írásvédett-e;
+     * - `live`: van-e köztük olyan küldés, amely NEM rögzített verziót visz (a v1.12 előtt élesített
+     *   sor) — arra a sablon módosítása azonnal hat.
+     *
+     * @param  iterable<Template>  $templates
+     * @return array<int, array{names: list<string>, locked: bool, live: bool}> sablon-id → használat
+     */
+    public function activeUses(iterable $templates): array
+    {
+        $ids = [];
+
+        foreach ($templates as $template) {
+            $ids[(string) $template->uuid] = (int) $template->getKey();
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $names = [];
+        $live = [];
+        $active = Campaign::query()->whereIn('status', self::ACTIVE_CAMPAIGN)->get(['id', 'name', 'template_id', 'template_version_id']);
+        $campaigns = $active->pluck('name', 'id');
+
+        foreach ($active->whereIn('template_id', $ids) as $campaign) {
+            $names[(int) $campaign->template_id]['c'.$campaign->getKey()] = (string) $campaign->name;
+            $live[(int) $campaign->template_id] = ($live[(int) $campaign->template_id] ?? false) || $campaign->template_version_id === null;
+        }
+
+        foreach (CampaignVariant::query()->whereIn('campaign_id', $campaigns->keys())->whereIn('template_id', $ids)->get(['campaign_id', 'template_id', 'template_version_id']) as $variant) {
+            $names[(int) $variant->template_id]['c'.$variant->campaign_id] = (string) $campaigns[$variant->campaign_id];
+            $live[(int) $variant->template_id] = ($live[(int) $variant->template_id] ?? false) || $variant->template_version_id === null;
+        }
+
+        $journeys = Journey::query()->whereIn('status', self::ACTIVE_JOURNEY)->get(['id', 'name', 'current_version_id'])->keyBy('id');
+        // Egy KORÁBBI verzió lépése csak akkor küld, ha van még rajta futó kontakt.
+        $running = JourneyRun::query()->whereIn('journey_id', $journeys->keys())->whereIn('status', ['active', 'waiting'])
+            ->distinct()->get(['journey_id', 'journey_version_id'])
+            ->map(static fn (JourneyRun $run): string => $run->journey_id.':'.$run->journey_version_id)->flip();
+
+        $steps = JourneyStep::query()->where('type', 'send_email')->whereIn('journey_id', $journeys->keys())
+            ->whereIn('config->template', array_keys($ids))
+            ->get(['journey_id', 'journey_version_id', 'config', 'template_version_id']);
+
+        foreach ($steps as $step) {
+            $id = $ids[(string) $step->config['template']];
+            $journey = $journeys[$step->journey_id];
+            $sends = $step->journey_version_id === $journey->current_version_id || $running->has($step->journey_id.':'.$step->journey_version_id);
+
+            $names[$id]['j'.$step->journey_id] = (string) $journey->name;
+            $live[$id] = ($live[$id] ?? false) || ($sends && $step->template_version_id === null);
+        }
+
+        $locked = ! Gate::allows('template.publish');
+        $result = [];
+
+        foreach ($names as $id => $uses) {
+            sort($uses);
+            $result[$id] = ['names' => array_values($uses), 'locked' => $locked, 'live' => $live[$id]];
+        }
+
+        return $result;
     }
 
     /** @return array{campaigns: list<string>, journeys: list<string>} a blokkoló hivatkozások nevei */

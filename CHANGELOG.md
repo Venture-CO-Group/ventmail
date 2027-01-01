@@ -13,6 +13,8 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 - **Megerősítő levél újraküldése (double opt-in):** a napi plafon (D117, D123), elutasított küldés vagy hiányzó feladó miatt levél nélkül maradt beiratkozás jelölést kap; a Közönség oldalon kötegben, a kontakt adatlapján egyenként küldhető újra, ugyanazzal a plafonnal. Csak friss (30 napon belüli), űrlapról kért, függő hozzájárulásra; importált, megerősített, visszavont vagy tiltólistás címre nem. A link arra a listára szól, amelyet az érintett az űrlapon kért. Auditált, cím nélkül. Migráció: `consents.confirmation_missed_at`, `consents.confirmation_sent_at` + részleges index (expand-only).
 
+- **Aktív sablon jelzése:** a sablonlista és a kampány tartalom-szakasza mutatja, ha egy sablont aktív kampány vagy journey használ, és hogy a felhasználónak írásvédett-e. A szerkesztő a közzétevőknek is jelzi, hogy a módosítás a már élesített küldésekre nem hat; az ilyen sablon törlés-gombja le van tiltva.
+
 ### Changed
 - **ventTask-meghívó, `recipient`:** a szerződés szövege pontosítva (`docs/integration/manifests/venttask.json`): a meghívott címe az 1.6.1 óta külön sorban áll a gomb fölött, `recipient`-tel és nélküle is, az `intro`-nak már nem kell ismételnie. Új teszt a valódi `/v1/messages` `template=` úton (régi küldő, M8.0 küldő, eltérő `recipient`). A sablon törzse nem változott.
 

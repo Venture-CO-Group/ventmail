@@ -2869,5 +2869,15 @@
         "applyText": "Vorlagen, in deren Fußzeile noch die Platzhalteradresse steht: {count}. Das Ersetzen erzeugt eine neue Vorlagenversion; von Hand eingetragene Adressen bleiben unverändert. Diese Adresse wird eingesetzt:",
         "apply": "Durch echte Adresse ersetzen",
         "applyDirty": "Speichere zuerst die geänderte Adresse."
+    },
+    "templateUsage": {
+        "locked": "Schreibgeschützt",
+        "active": "In Verwendung",
+        "usedBy": "Verwendet von: {names}",
+        "usedByMore": "Verwendet von: {names} (+{count})",
+        "noDelete": "Eine aktive Kampagne oder Journey verwendet sie, daher kann sie nicht gelöscht werden.",
+        "lockedHint": "Solange eine aktive Kampagne oder Journey diese Vorlage verwendet, können nur Personen mit Veröffentlichungsrecht den Inhalt ändern. Erstelle eine Kopie, um sie zu bearbeiten.",
+        "editHint": "Eine aktive Kampagne oder Journey verwendet diese Vorlage ({names}). Änderungen wirken sich nicht auf bereits aktivierte Sendungen aus. Für den neuen Inhalt plane eine geplante Kampagne neu oder veröffentliche die Journey erneut; eine laufende Kampagne behält ihre Version.",
+        "editHintLive": "Eine aktive Kampagne oder Journey verwendet diese Vorlage ({names}), und mindestens eine wurde vor der Festlegung von Vorlagenversionen gestartet. Änderungen wirken dort sofort: Die nächste Person erhält den neuen Inhalt."
     }
 }

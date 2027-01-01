@@ -31,6 +31,7 @@ use App\Modules\Template\Models\TemplateAsset;
 use App\Modules\Template\Models\TemplateVersion;
 use App\Modules\Template\Services\TemplateEditorSaver;
 use App\Modules\Template\Services\TemplatePublishLocked;
+use App\Modules\Template\Services\TemplateUsage;
 use App\Modules\Template\Services\TemplateVersions;
 use App\Modules\Tenancy\Models\Workspace;
 use App\Modules\Tenancy\Services\WorkspaceContext;
@@ -845,6 +846,119 @@ it('R4-S3 · a zárolt sablon szerkesztője a tiltás okát kapja (csak olvashat
 
     r3As($this, 'editor')->get('/templates/'.$this->template->uuid)->assertOk()
         ->assertInertia(fn ($page) => $page->where('writeDenial', null));
+});
+
+it('v1.12 · a sablonlista, a kampányoldal és a szerkesztő jelzi az aktív sablont: szerzőnek írásvédett, publikálónak használatban', function () {
+    hardMember('a@pelda.hu');
+    $campaign = r3Scheduled();
+    $free = hardTemplate('Szabad', 'Nádor utca 1., 1051 Budapest');
+    hardCampaign(['template_id' => $free->getKey()]); // vázlat: nem aktív használat
+
+    foreach (['author' => true, 'editor' => false] as $role => $locked) {
+        $usage = ['names' => [$campaign->name], 'locked' => $locked, 'live' => false];
+
+        r3As($this, $role)->get('/templates')->assertInertia(fn ($page) => $page->where('templates', function ($rows) use ($usage, $free) {
+            $rows = collect($rows)->keyBy('uuid');
+
+            return collect($rows[(string) $this->template->uuid]['usage'])->all() === $usage && $rows[(string) $free->uuid]['usage'] === null;
+        }));
+        r3As($this, $role)->get('/campaigns/'.$campaign->uuid)->assertInertia(fn ($page) => $page->where('campaign.templateUsage', $usage));
+        r3As($this, $role)->get('/templates/'.$this->template->uuid)->assertInertia(fn ($page) => $page->where('usage', $usage));
+        r3As($this, $role)->get('/templates/'.$free->uuid)->assertInertia(fn ($page) => $page->where('usage', null));
+    }
+});
+
+it('v1.12 · az aktív használat változatból és journey-ből is látszik, és a lekérdezésszám nem nő a sablonokkal', function () {
+    hardMember('a@pelda.hu');
+    $variant = hardTemplate('Változat', 'Nádor utca 1., 1051 Budapest');
+    $mailed = hardTemplate('Journey-levél', 'Nádor utca 1., 1051 Budapest');
+    $campaign = r3Scheduled();
+    $campaign->variants()->create(['label' => 'B', 'weight' => 50, 'template_id' => $variant->getKey()]);
+    $journey = Journey::create(['name' => 'Üdvözlő', 'trigger_type' => TriggerType::FormSignup->value, 'trigger_config' => []]);
+    JourneyStep::create(['journey_id' => $journey->getKey(), 'type' => 'send_email', 'config' => ['template' => (string) $mailed->uuid]]);
+    $usage = app(TemplateUsage::class);
+
+    expect($usage->activeUses([$mailed]))->toBe([]); // vázlat journey
+    $journey->forceFill(['status' => 'active'])->save();
+
+    $count = function (array $templates) use ($usage): array {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $uses = $usage->activeUses($templates);
+
+        return [$uses, count(DB::getQueryLog())];
+    };
+    [$one, $queriesOne] = $count([$mailed]);
+    [$all, $queriesAll] = $count([$this->template, $variant, $mailed]);
+
+    expect($one[(int) $mailed->getKey()]['names'])->toBe(['Üdvözlő'])
+        ->and($all[(int) $variant->getKey()]['names'])->toBe([$campaign->name])
+        ->and($all[(int) $this->template->getKey()]['names'])->toBe([$campaign->name])
+        ->and($queriesAll)->toBe($queriesOne);
+});
+
+it('v1.12 · a lista jelzése és az írási kapu UGYANAZT mondja minden állapotban', function () {
+    $usage = app(TemplateUsage::class);
+    $variantTemplate = hardTemplate('Változat', 'Nádor utca 1., 1051 Budapest');
+    $mailed = hardTemplate('Journey-levél', 'Nádor utca 1., 1051 Budapest');
+    $campaign = hardCampaign();
+    $campaign->variants()->create(['label' => 'B', 'weight' => 50, 'template_id' => $variantTemplate->getKey()]);
+    $journey = Journey::create(['name' => 'Üdvözlő', 'trigger_type' => TriggerType::FormSignup->value, 'trigger_config' => []]);
+    JourneyStep::create(['journey_id' => $journey->getKey(), 'type' => 'send_email', 'config' => ['template' => (string) $mailed->uuid]]);
+    $templates = [$this->template, $variantTemplate, $mailed];
+
+    $compare = function () use ($usage, $templates): int {
+        $uses = $usage->activeUses($templates);
+
+        foreach ($templates as $template) {
+            $blockers = $usage->blockers($template);
+            expect($uses[(int) $template->getKey()]['names'] ?? [])->toBe([...$blockers['campaigns'], ...$blockers['journeys']]);
+        }
+
+        return count($uses);
+    };
+
+    $seen = [];
+    foreach (['draft', 'scheduled', 'sending', 'paused', 'sent', 'canceled'] as $status) {
+        DB::table('campaigns')->where('id', $campaign->getKey())->update(['status' => $status]);
+        $seen[$status] = $compare();
+    }
+    expect($seen)->toMatchArray(['draft' => 0, 'scheduled' => 2, 'sending' => 2, 'paused' => 2, 'sent' => 0]);
+
+    foreach (['draft', 'active', 'paused'] as $status) {
+        DB::table('journeys')->where('id', $journey->getKey())->update(['status' => $status]);
+        $compare();
+    }
+});
+
+it('v1.12 · a rögzítetlen (régi) küldés külön látszik: arra a módosítás azonnal hat', function () {
+    hardMember('a@pelda.hu');
+    $campaign = r3Scheduled();
+    $uses = fn () => app(TemplateUsage::class)->activeUses([$this->template])[(int) $this->template->getKey()];
+    expect($uses()['live'])->toBeFalse();
+
+    DB::table('campaigns')->where('id', $campaign->getKey())->update(['template_version_id' => null]);
+    expect($uses()['live'])->toBeTrue();
+    DB::table('campaigns')->where('id', $campaign->getKey())->update(['status' => 'sent']);
+
+    $journey = Journey::create(['name' => 'Üdvözlő', 'trigger_type' => TriggerType::FormSignup->value, 'trigger_config' => []]);
+    $step = JourneyStep::create(['journey_id' => $journey->getKey(), 'type' => 'send_email', 'config' => ['template' => (string) $this->template->uuid]]);
+    DB::table('journeys')->where('id', $journey->getKey())->update(['status' => 'active']);
+    expect($uses()['live'])->toBeTrue();
+
+    app(JourneyPublisher::class)->pinSteps($journey->fresh(), null);
+    expect($step->fresh()->template_version_id)->not->toBeNull()->and($uses()['live'])->toBeFalse();
+});
+
+it('v1.12 · a kampányoldal a VÁLTOZAT sablonjának használatát is jelzi', function () {
+    hardMember('a@pelda.hu');
+    $other = r3Scheduled();
+    $draft = hardCampaign(['template_id' => hardTemplate('Saját', 'Nádor utca 1., 1051 Budapest')->getKey()]);
+    $draft->variants()->create(['label' => 'B', 'weight' => 50, 'template_id' => $this->template->getKey()]);
+
+    r3As($this, 'author')->get('/campaigns/'.$draft->uuid)->assertInertia(fn ($page) => $page
+        ->where('campaign.templateUsage', null)
+        ->where('campaign.variants.0.templateUsage', ['names' => [$other->name], 'locked' => true, 'live' => false]));
 });
 
 /* ---------------------------------------------------------------- 5. review-kör */

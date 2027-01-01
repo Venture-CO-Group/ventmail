@@ -2869,5 +2869,15 @@
         "applyText": "Modèles dont le pied de page contient encore l’adresse fictive : {count}. Le remplacement crée une nouvelle version du modèle ; les adresses saisies à la main ne changent pas. Adresse utilisée :",
         "apply": "Remplacer par l’adresse réelle",
         "applyDirty": "Enregistrez d’abord l’adresse modifiée."
+    },
+    "templateUsage": {
+        "locked": "Lecture seule",
+        "active": "En cours d’utilisation",
+        "usedBy": "Utilisé par : {names}",
+        "usedByMore": "Utilisé par : {names} (+{count})",
+        "noDelete": "Une campagne ou un parcours actif l’utilise : suppression impossible.",
+        "lockedHint": "Tant qu’une campagne ou un parcours actif utilise ce modèle, seules les personnes autorisées à publier peuvent en modifier le contenu. Faites une copie pour le modifier.",
+        "editHint": "Une campagne ou un parcours actif utilise ce modèle ({names}). Vos modifications n’affectent pas les envois déjà lancés. Pour utiliser le nouveau contenu, replanifiez une campagne planifiée ou republiez le parcours ; une campagne en cours d’envoi garde sa version.",
+        "editHintLive": "Une campagne ou un parcours actif utilise ce modèle ({names}), et au moins un envoi a été lancé avant le figeage des versions. Vos modifications s’y appliquent immédiatement : le prochain destinataire recevra le nouveau contenu."
     }
 }

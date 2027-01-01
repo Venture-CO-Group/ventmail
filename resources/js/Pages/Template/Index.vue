@@ -4,6 +4,7 @@ import { VtBanner, VtButton, VtCheckbox, VtChip, VtEmptyState, VtField, VtInput,
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import TemplateThumb from '../../Components/Editor/TemplateThumb.vue';
+import TemplateUsageBadge, { type TemplateUsage } from '../../Components/Editor/TemplateUsageBadge.vue';
 import VmForm from '../../Components/Form/VmForm.vue';
 import VmFormActions from '../../Components/Form/VmFormActions.vue';
 import VmFormSection from '../../Components/Form/VmFormSection.vue';
@@ -26,6 +27,7 @@ interface TemplateRow {
     version: number;
     thumb: Array<{ background: string | null; columns: number; kinds: string[] }>;
     updatedAt: string | null;
+    usage: TemplateUsage | null;
 }
 
 const props = defineProps<{
@@ -158,9 +160,13 @@ const blockIcon: Record<string, string> = {
                         <small>
                             {{ template.marketing ? t('library.marketing') : t('library.transactional') }} · v{{ template.version || 1 }} · {{ updated(template.updatedAt) }}
                         </small>
+                        <template v-if="template.usage">
+                            <TemplateUsageBadge :usage="template.usage" />
+                            <small :id="`no-delete-${template.uuid}`">{{ t('templateUsage.noDelete') }}</small>
+                        </template>
                         <div class="vm-cluster">
                             <VtButton size="sm" variant="ghost" :data-testid="`copy-${template.uuid}`" @click="openCreate({ kind: 'copy', uuid: template.uuid })">{{ t('library.duplicate') }}</VtButton>
-                            <VtButton size="sm" variant="ghost" :data-testid="`delete-${template.uuid}`" @click="deleting = template">{{ t('library.delete') }}</VtButton>
+                            <VtButton size="sm" variant="ghost" :disabled="template.usage !== null" :aria-describedby="template.usage ? `no-delete-${template.uuid}` : undefined" :data-testid="`delete-${template.uuid}`" @click="deleting = template">{{ t('library.delete') }}</VtButton>
                         </div>
                     </div>
                 </article>
