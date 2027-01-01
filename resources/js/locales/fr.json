@@ -2853,11 +2853,12 @@
         "addressMissing": "Aucune adresse postale n’est définie. Tant qu’elle manque, les nouveaux modèles reçoivent une adresse fictive et les campagnes ne peuvent pas démarrer.",
         "timezone": "Fuseau horaire",
         "timezoneNone": "Non défini (fuseau de chaque utilisateur)",
-        "timezoneHint": "Utilisé pour planifier les nouvelles campagnes et pour le détail quotidien de la vue d’ensemble. Les campagnes déjà planifiées conservent leur horaire.",
+        "timezoneHint": "Utilisé pour planifier les nouvelles campagnes, pour le détail quotidien de la vue d’ensemble et pour les parcours liés à une date. Les campagnes déjà planifiées conservent leur horaire.",
         "address": "Adresse postale",
         "addressHint": "Figure dans le pied de page obligatoire des e-mails marketing. Indiquez l’adresse réelle de l’entreprise, 5 lignes au maximum.",
         "applyTitle": "Adresse fictive dans les modèles existants",
-        "applyText": "{count} modèles contiennent encore l’adresse fictive dans leur pied de page. Le remplacement crée une nouvelle version du modèle ; les adresses saisies à la main ne changent pas.",
-        "apply": "Remplacer par l’adresse réelle"
+        "applyText": "Modèles dont le pied de page contient encore l’adresse fictive : {count}. Le remplacement crée une nouvelle version du modèle ; les adresses saisies à la main ne changent pas. Adresse utilisée :",
+        "apply": "Remplacer par l’adresse réelle",
+        "applyDirty": "Enregistrez d’abord l’adresse modifiée."
     }
 }

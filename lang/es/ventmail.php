@@ -275,6 +275,7 @@ return [
     'workspaceSettings' => [
         'saved' => 'Ajustes guardados.',
         'applied' => 'Dirección de ejemplo sustituida en :count plantillas.',
+        'appliedPartly' => 'Sustituidas: :count. Plantillas omitidas (:skipped): :names. Ábrelas en el editor: o las usa una campaña o un journey activo, o su contenido tiene un error.',
         'addressMissing' => 'Guarda primero la dirección postal.',
         'validation' => [
             'timezone' => 'Elige una zona horaria válida.',

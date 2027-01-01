@@ -275,6 +275,7 @@ return [
     'workspaceSettings' => [
         'saved' => 'Einstellungen gespeichert.',
         'applied' => 'Platzhalteradresse in :count Vorlagen ersetzt.',
+        'appliedPartly' => 'Ersetzt: :count. Übersprungene Vorlagen (:skipped): :names. Öffne sie im Editor: Entweder nutzt sie eine aktive Kampagne oder Journey, oder ihr Inhalt ist fehlerhaft.',
         'addressMissing' => 'Speichere zuerst die Postanschrift.',
         'validation' => [
             'timezone' => 'Wähle eine gültige Zeitzone.',

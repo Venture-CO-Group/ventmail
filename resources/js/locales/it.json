@@ -2853,11 +2853,12 @@
         "addressMissing": "Nessun indirizzo postale impostato. Finché manca, i nuovi modelli ricevono un indirizzo segnaposto e le campagne non possono partire.",
         "timezone": "Fuso orario",
         "timezoneNone": "Non impostato (fuso di ciascun utente)",
-        "timezoneHint": "Usato per pianificare le nuove campagne e per i dati giornalieri della panoramica. Le campagne già pianificate mantengono l’orario.",
+        "timezoneHint": "Usato per pianificare le nuove campagne, per i dati giornalieri della panoramica e per i journey basati su date. Le campagne già pianificate mantengono l’orario.",
         "address": "Indirizzo postale",
         "addressHint": "Compare nel piè di pagina obbligatorio delle e-mail di marketing. Inserisci l’indirizzo reale dell’azienda, massimo 5 righe.",
         "applyTitle": "Indirizzo segnaposto nei modelli esistenti",
-        "applyText": "{count} modelli hanno ancora l’indirizzo segnaposto nel piè di pagina. La sostituzione crea una nuova versione del modello; gli indirizzi inseriti a mano restano invariati.",
-        "apply": "Sostituisci con l’indirizzo reale"
+        "applyText": "Modelli con l’indirizzo segnaposto nel piè di pagina: {count}. La sostituzione crea una nuova versione del modello; gli indirizzi inseriti a mano restano invariati. Verrà usato questo indirizzo:",
+        "apply": "Sostituisci con l’indirizzo reale",
+        "applyDirty": "Salva prima l’indirizzo modificato."
     }
 }

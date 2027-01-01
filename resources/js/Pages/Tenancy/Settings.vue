@@ -33,6 +33,9 @@ const saving = ref(false);
 const applying = ref(false);
 const errors = computed(() => page.props.errors ?? {});
 
+// A csere a MENTETT címet írja be: mentetlen módosításnál tiltva, különben a régi cím kerülne a sablonokba.
+const dirty = computed(() => form.postal_address !== props.settings.postalAddress);
+
 const timezoneOptions = computed(() => [
     { value: '', label: t('workspaceSettings.timezoneNone') },
     ...props.timezones.map((zone) => ({ value: zone, label: zone })),
@@ -82,9 +85,20 @@ function applyAddress(): void {
 
         <VmCard v-if="placeholderTemplates > 0 && settings.postalAddress !== ''" :title="t('workspaceSettings.applyTitle')" data-testid="workspace-apply-card">
             <p>{{ t('workspaceSettings.applyText', { count: format.number(placeholderTemplates) }) }}</p>
+            <address class="vm-ws-address" data-testid="workspace-apply-preview">{{ settings.postalAddress }}</address>
+            <p v-if="dirty" data-testid="workspace-apply-dirty">{{ t('workspaceSettings.applyDirty') }}</p>
             <div class="vm-cluster">
-                <VtButton variant="secondary" :loading="applying" :disabled="applying" data-testid="workspace-apply-address" @click="applyAddress">{{ t('workspaceSettings.apply') }}</VtButton>
+                <VtButton variant="secondary" :loading="applying" :disabled="applying || dirty" data-testid="workspace-apply-address" @click="applyAddress">{{ t('workspaceSettings.apply') }}</VtButton>
             </div>
         </VmCard>
     </AppLayout>
 </template>
+
+<style scoped>
+.vm-ws-address {
+    margin: var(--vt-space-2) 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    color: var(--vt-text-secondary);
+}
+</style>

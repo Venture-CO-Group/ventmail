@@ -46,11 +46,12 @@ final class Template extends Model
 
     /**
      * Az AUDIT a fordítás gyorsítótárát nem viszi (S4): a `mjml`/`html`/`text` a `blocks`-ból
-     * származik, és soronként több tíz KB lenne — az igazság a fa (és a verziótörténet).
+     * származik, és soronként több tíz KB lenne. A `blocks` sem (D318): a lábléc postai címe egyéni
+     * vállalkozónál lakcím, az audit pedig append-only. A tartalom a verziótörténetben marad.
      *
      * @var list<string>
      */
-    public array $auditRedacted = ['mjml', 'html', 'text'];
+    public array $auditRedacted = ['mjml', 'html', 'text', 'blocks'];
 
     /** Az autosave a teljes diff helyett tömör `template.autosaved` sort ír (a saver). */
     public bool $compactAudit = false;

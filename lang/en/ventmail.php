@@ -291,6 +291,7 @@ return [
     'workspaceSettings' => [
         'saved' => 'Settings saved.',
         'applied' => 'Placeholder address replaced in :count templates.',
+        'appliedPartly' => 'Replaced: :count. Skipped templates (:skipped): :names. Open them in the editor: either an active campaign or journey uses them, or their content has an error.',
         'addressMissing' => 'Save the postal address first.',
         'validation' => [
             'timezone' => 'Choose a valid time zone.',

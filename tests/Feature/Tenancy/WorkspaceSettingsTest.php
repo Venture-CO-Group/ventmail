@@ -8,11 +8,13 @@ use App\Modules\Campaign\Services\CampaignChecklist;
 use App\Modules\Template\Data\EditorCatalog;
 use App\Modules\Template\Models\Template;
 use App\Modules\Template\Models\TemplateVersion;
+use App\Modules\Template\Services\PlaceholderAddresses;
 use App\Modules\Template\Services\TemplateCompliance;
 use App\Modules\Tenancy\Models\Workspace;
 use App\Modules\Tenancy\Services\WorkspaceContext;
 use App\Support\WorkspaceTimezone;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\StudioFixtures;
 
 uses(RefreshDatabase::class);
@@ -105,6 +107,11 @@ it('érvénytelen érték elutasítva, semmi nem íródik', function (array $inp
     'merge-tag' => [['postal_address' => 'Nádor utca {{ contact.email }}'], 'postal_address'],
     'iránykarakter' => [['postal_address' => "Nádor utca \u{202E}1., Budapest"], 'postal_address'],
     'nullbájt' => [['postal_address' => "Nádor utca\x00 1., Budapest"], 'postal_address'],
+    'tömb címként' => [['postal_address' => ['Nádor utca 1.']], 'postal_address'],
+    'kódolt merge-tag' => [['postal_address' => 'Nádor utca %7B%7b contact.email %7D%7D'], 'postal_address'],
+    'címzett-változó' => [['postal_address' => 'Nádor utca %recipient_email%'], 'postal_address'],
+    'XML-ben tiltott kódpont' => [['postal_address' => "Nádor utca \u{FFFE}1., Budapest"], 'postal_address'],
+    'C1 vezérlő' => [['postal_address' => "Nádor utca \u{0085}1., Budapest"], 'postal_address'],
     'betű nélkül' => [['postal_address' => '1234567890 11'], 'postal_address'],
 ]);
 
@@ -182,4 +189,38 @@ it('cím nélkül nincs mit cserélni: hibaüzenet, a sablon változatlan', func
     wsAs($this)->post('/settings/workspace/apply-address')->assertSessionHas('error');
 
     expect(app(TemplateCompliance::class)->hasPlaceholderAddress((array) $template->fresh()->blocks))->toBeTrue();
+});
+
+it('D318: a csere után SEMELYIK audit-sorban nincs ott a postai cím', function () {
+    wsTemplate('Helyőrző', (string) __('editor.defaults.footerAddress'));
+    wsAs($this)->put('/settings/workspace', ['timezone' => '', 'postal_address' => WS_ADDRESS]);
+    wsAs($this)->post('/settings/workspace/apply-address')->assertSessionHas('success');
+
+    $all = AuditLog::query()->get()->map(fn (AuditLog $row) => json_encode([$row->before, $row->after, $row->context], JSON_UNESCAPED_UNICODE))->implode("\n");
+
+    expect(AuditLog::query()->where('action', 'workspace.address_applied')->sole()->context['templates'])->toBe(1)
+        ->and($all)->not->toContain('Nádor');
+});
+
+it('a más írásmódú és a tördelt helyőrzőt is megtalálja, mint a kampánykapu', function () {
+    wsTemplate('Nagybetűs', "1  EXAMPLE Street,\n1000 Example City");
+    wsTemplate('Orosz', mb_strtoupper((string) __('editor.defaults.footerAddress', [], 'ru')));
+    $this->workspace->update(['settings' => ['postal_address' => WS_ADDRESS]]);
+
+    expect(app(PlaceholderAddresses::class)->replace($this->workspace))->toBe(['replaced' => 2, 'skipped' => []])
+        ->and(app(PlaceholderAddresses::class)->count())->toBe(0);
+});
+
+it('egy nem menthető sablon nem állítja meg a többit, nem fogyaszt keretet, és név szerint megjelenik', function () {
+    $broken = wsTemplate('Hibás', (string) __('editor.defaults.footerAddress'));
+    $blocks = (array) $broken->blocks;
+    $blocks[0]['children'][0]['children'][] = ['type' => 'nincs-ilyen'];
+    DB::table('templates')->where('id', $broken->getKey())->update(['blocks' => json_encode($blocks)]);
+    $good = wsTemplate('Jó', (string) __('editor.defaults.footerAddress'));
+    $this->workspace->update(['settings' => ['postal_address' => WS_ADDRESS]]);
+
+    expect(app(PlaceholderAddresses::class)->replace($this->workspace, batch: 1))->toBe(['replaced' => 1, 'skipped' => ['Hibás']])
+        ->and((string) $good->fresh()->html)->toContain('Nádor');
+
+    wsAs($this)->post('/settings/workspace/apply-address')->assertSessionHas('error', fn (string $message) => str_contains($message, 'Hibás'));
 });

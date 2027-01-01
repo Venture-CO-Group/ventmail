@@ -2853,11 +2853,12 @@
         "addressMissing": "No postal address is set. Until it is, new templates get a placeholder address and campaigns cannot be started.",
         "timezone": "Time zone",
         "timezoneNone": "Not set (each user’s own time zone)",
-        "timezoneHint": "Used for scheduling new campaigns and for the daily breakdown on the overview. Campaigns already scheduled keep their time.",
+        "timezoneHint": "Used for scheduling new campaigns, the daily breakdown on the overview and date-based journeys. Campaigns already scheduled keep their time.",
         "address": "Postal address",
         "addressHint": "Goes into the required footer of marketing emails. Use the company’s real address, at most 5 lines.",
         "applyTitle": "Placeholder address in existing templates",
-        "applyText": "{count} templates still have the placeholder address in their footer. Replacing it creates a new template version; addresses typed by hand are left alone.",
-        "apply": "Replace with the real address"
+        "applyText": "Templates whose footer still has the placeholder address: {count}. Replacing it creates a new template version; addresses typed by hand are left alone. This address will be used:",
+        "apply": "Replace with the real address",
+        "applyDirty": "Save the changed address first."
     }
 }

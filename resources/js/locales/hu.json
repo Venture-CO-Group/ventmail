@@ -2853,11 +2853,12 @@
         "addressMissing": "Nincs megadva postai cím. Amíg hiányzik, az új sablonok helyőrző címet kapnak, és a kampányok nem indíthatók.",
         "timezone": "Időzóna",
         "timezoneNone": "Nincs megadva (a felhasználó saját időzónája)",
-        "timezoneHint": "Az új kampányok ütemezése és az áttekintés napi bontása ezt használja. A már ütemezett kampányok időpontja nem változik.",
+        "timezoneHint": "Az új kampányok ütemezése, az áttekintés napi bontása és a dátumhoz kötött journey-k ezt használják. A már ütemezett kampányok időpontja nem változik.",
         "address": "Postai cím",
         "addressHint": "A marketing levelek kötelező láblécébe kerül. A cég valódi címe legyen, legfeljebb 5 sorban.",
         "applyTitle": "Helyőrző cím a meglévő sablonokban",
-        "applyText": "{count} sablon láblécében még a helyőrző cím áll. A csere új sablonverziót készít; a kézzel beírt címekhez nem nyúl.",
-        "apply": "Csere a valódi címre"
+        "applyText": "Ennyi sablon láblécében áll még a helyőrző cím: {count}. A csere új sablonverziót készít; a kézzel beírt címekhez nem nyúl. Ez a cím kerül be:",
+        "apply": "Csere a valódi címre",
+        "applyDirty": "Előbb mentsd el a módosított címet."
     }
 }
