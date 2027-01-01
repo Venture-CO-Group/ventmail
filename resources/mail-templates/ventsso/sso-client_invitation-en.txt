@@ -1,0 +1,20 @@
+{{ brand_name || Venture }}
+
+You have been invited to an app
+
+You have been invited to {{ app_name || Venture }}. Use the link below to sign in, or create an account with this email address, and you will get access.
+
+App: {{ app_name || Venture }}
+Role: {{ role || – }}
+
+Accept invitation:
+{{ url }}
+
+The link is for you only and is valid for a limited time. If it has expired, ask the person who invited you for a new one.
+
+If you were not expecting this invitation, you can safely ignore this email.
+
+-- 
+You received this email because someone invited this address to {{ app_name || Venture }}.
+This is an automated message, please do not reply.
+Venture co. group · ventSSO

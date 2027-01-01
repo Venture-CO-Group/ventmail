@@ -1,0 +1,20 @@
+{{ brand_name || Venture }}
+
+Meghívást kaptál egy alkalmazásba
+
+Meghívtak a(z) {{ app_name || Venture }} alkalmazásba. A lenti linken jelentkezz be, vagy hozz létre fiókot ezzel az e-mail-címmel, és megkapod a hozzáférést.
+
+Alkalmazás: {{ app_name || Venture }}
+Szerepkör: {{ role || – }}
+
+Meghívás elfogadása:
+{{ url }}
+
+A link csak neked szól, és korlátozott ideig érvényes. Ha lejárt, kérj új meghívót attól, aki meghívott.
+
+Ha nem számítottál a meghívásra, nyugodtan hagyd figyelmen kívül ezt a levelet.
+
+-- 
+Ezt a levelet azért kaptad, mert valaki ezt az e-mail-címet hívta meg a(z) {{ app_name || Venture }} alkalmazásba.
+Ez egy automatikus értesítés, kérjük, ne válaszolj rá.
+Venture co. group · ventSSO

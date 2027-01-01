@@ -169,6 +169,52 @@
           "purpose": "v1.13.1: someone had registered an account with this address before its owner and never confirmed it. The owner just proved the address, so the account is theirs now: the earlier password, second factor, passkeys, linked sign-ins, sessions, profile, legal acceptances and organization memberships were removed. The template says what happened and that if the owner registered the account themselves earlier, nothing is lost but those settings (set a password or passkey again in the account's security page); if not, nothing to do."
         }
       }
+    },
+    {
+      "key": "client_invitation",
+      "audience": "guest",
+      "channel": "transactional",
+      "purpose": "An app invited the person to one of its roles (v1.11). The link opens ventSSO: sign in or sign up with this address, verify it, and the role is granted. Sent once per invitation; it expires (default 14 days).",
+      "variables": {
+        "url": "string — invitation accept link (single use, expires)",
+        "app_name": "string — display name of the inviting app",
+        "role": "string — the app role the person is invited to (e.g. partner_viewer)",
+        "expires_at": "string — ISO 8601 UTC expiry of the invitation",
+        "brand_name": "string — display name of the inviting app",
+        "brand_logo_url": "string — https logo URL; absent when none is set",
+        "brand_accent_color": "string — #RRGGBB accent colour; absent when none is set",
+        "brand_client_id": "string — OAuth client id of the inviting app",
+        "locale": "string — hu|en, the recipient's language (same as the template locale suffix)"
+      },
+      "required_links": [
+        "url"
+      ],
+      "subject": {
+        "hu": "Meghívást kaptál egy alkalmazásba",
+        "en": "You have been invited to an app"
+      }
+    },
+    {
+      "key": "account_invitation",
+      "audience": "user",
+      "channel": "transactional",
+      "purpose": "An administrator created the person's account (v1.9.0). The link sets the first password; it expires.",
+      "variables": {
+        "url": "string — link that sets the first password (single use, expires)",
+        "name": "string — the person's name",
+        "expires_at": "string — ISO 8601 expiry of the link",
+        "brand_name": "string — display name of ventSSO (or of the app the administrator is in); may be absent",
+        "brand_logo_url": "string — https logo URL; absent when none is set",
+        "brand_accent_color": "string — #RRGGBB accent colour; absent when none is set",
+        "locale": "string — hu|en, the recipient's language (same as the template locale suffix)"
+      },
+      "required_links": [
+        "url"
+      ],
+      "subject": {
+        "hu": "Elkészült a fiókod — állítsd be a jelszavad",
+        "en": "Your account is ready — set your password"
+      }
     }
   ]
 }

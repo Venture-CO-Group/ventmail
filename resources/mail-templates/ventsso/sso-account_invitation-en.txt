@@ -1,0 +1,17 @@
+Your account is ready
+
+Hello {{ name || there }}! An administrator created an account for you on {{ brand_name || Venture }}. Set your password to sign in for the first time.
+
+Set your password:
+{{ url }}
+
+The link can be used once and is valid for a limited time. If it has expired, use “Forgot password” on the sign-in page to get a new one.
+
+Nobody else can see your password, and we never ask for it by email.
+
+If you were not expecting this account, ignore this email.
+
+-- 
+You received this email because an account was created for this address on {{ brand_name || Venture }}.
+This is an automated message, please do not reply.
+Venture co. group · ventSSO
