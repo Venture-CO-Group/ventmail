@@ -8,6 +8,8 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 ### Added
 - **Két új ventSSO-sablon (hu + en):** `sso-client_invitation` (meghívás egy alkalmazásba) és `sso-account_invitation` (rendszergazda által felvett fiók, első jelszó). A ventSSO v1.9 / v1.11 óta küldi ezeket a triggereket, sablon nélkül `UNKNOWN_TEMPLATE` volt a válasz. Import: `ops ventmail:templates:import venture ventsso` (a többi sablon változatlan).
 
+## [1.12.0] — 2027-01-01 (a tömeges küldés kódoldala)
+
 ### Added
 - **Workspace-beállítások oldal** (`/settings/workspace`, Beállítások → Workspace; `workspace.manage`): időzóna és postai cím felületről. A postai címet a szerver ellenőrzi (10–300 karakter, legfeljebb 5 sor, a katalógus helyőrző címe, vezérlőkarakter és merge-tag elutasítva); a mentés auditált (`workspace.settings_updated`), a cím értéke nélkül; a sablonok blokk-fája ezért már nem kerül az auditba (a verziótörténet őrzi). A helyőrző címmel már elkészült sablonok lábléce egy kattintással a valódi címre cserélhető (új sablonverzió, a kézzel beírt címek maradnak) — ezzel a D64 miatti kampányindítás-blokk feloldható. A kampány-checklist a hiányzó postai címnél ide linkel. Migráció nincs.
 

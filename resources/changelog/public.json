@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "id": "1.12.0",
+      "version": "1.12.0",
+      "title": "Newsletters send exactly what you scheduled",
+      "body": "A scheduled campaign now sends the template as it was when you scheduled it, and a published journey as it was when you published it. Workspace settings have a page for your time zone and postal address. Contacts who missed their confirmation email can get it again. Campaign journeys now start from clicks by default, because some mail apps open messages automatically.",
+      "kind": "feature",
+      "published_at": "2027-01-01T00:00:00Z"
+    },
+    {
       "id": "1.7.0",
       "version": "1.7.0",
       "title": "Conditional sections in stored templates",
