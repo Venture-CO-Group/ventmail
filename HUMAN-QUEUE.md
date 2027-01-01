@@ -104,6 +104,12 @@
       (tömeges beléptetés!) vagy csak egykontaktos szerkesztési útról.
 - [ ] **„Becslés nem elérhető" → consent-előellenőrzés kimarad (D119):** a checklist QueryBudget-túllépésnél
       nem blokkol (a PreSendGate dönt). Termékdöntés: elég-e, vagy blokkoljon / figyelmeztessen.
+- [ ] **ventTask-meghívó: az éles sablonverzió ellenőrzése** (v1.12 · 2. csomag; ventTask H87). A kód kész, a cím az
+      1.6.1 óta a gomb fölött áll. **Kézi lépés:** (1) az éles boxon `ops ventmail:templates:import venture venttask`
+      (idempotens: ha a sablon friss, nem ír új verziót); (2) próbameghívó magadnak: a cím külön, félkövér sorban látszik;
+      (3) ventTask `.env`: `VENTMAIL_INVITATION_ADDRESS_IN_INTRO=false`, majd `config:cache` és `horizon:terminate`.
+      *Javaslat szerint megvalósítva, felülírható (D321):* a sor a valódi To-címet mutatja, nem a küldő `recipient`
+      értékét, mert így nem hamisítható.
 - [ ] **Megerősítő levél újraküldése (DOI resend):** a DOI-plafon (D117/D123: cím-hash 3/nap, cím 10/nap)
       miatt levél nélkül maradt pending kontaktoknak ma nincs újraküldés-út. Kell egy „megerősítő levél
       újraküldése" művelet.

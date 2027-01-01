@@ -11,6 +11,9 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 ### Added
 - **Workspace-beállítások oldal** (`/settings/workspace`, Beállítások → Workspace; `workspace.manage`): időzóna és postai cím felületről. A postai címet a szerver ellenőrzi (10–300 karakter, legfeljebb 5 sor, a katalógus helyőrző címe, vezérlőkarakter és merge-tag elutasítva); a mentés auditált (`workspace.settings_updated`), a cím értéke nélkül; a sablonok blokk-fája ezért már nem kerül az auditba (a verziótörténet őrzi). A helyőrző címmel már elkészült sablonok lábléce egy kattintással a valódi címre cserélhető (új sablonverzió, a kézzel beírt címek maradnak) — ezzel a D64 miatti kampányindítás-blokk feloldható. A kampány-checklist a hiányzó postai címnél ide linkel. Migráció nincs.
 
+### Changed
+- **ventTask-meghívó, `recipient`:** a szerződés szövege pontosítva (`docs/integration/manifests/venttask.json`): a meghívott címe az 1.6.1 óta külön sorban áll a gomb fölött, `recipient`-tel és nélküle is, az `intro`-nak már nem kell ismételnie. Új teszt a valódi `/v1/messages` `template=` úton (régi küldő, M8.0 küldő, eltérő `recipient`). A sablon törzse nem változott.
+
 ### Security
 - Függőségek új biztonsági figyelmeztetések miatt (a CI auditja a `main`-en is elbukna): `egulias/email-validator` 4.0.7 (CRLF → SMTP-parancsinjektálás), `league/commonmark` 2.13.2, `nette/utils` 4.1.7, `ws` 8.23.4 (fejlesztői).
 - `openspout/openspout` 5.3.0 → **4.33.3**: a négy XLSX/ODS DoS-hiba javítása PHP 8.3-mal csak a 4.x ágon van; a `composer.json` audit-kivétele ezzel megszűnt. Az izolált gyerekfolyamat és korlátai (D220) maradnak. Az ismételt `Relationship Id`-t tartalmazó XLSX mostantól formátum-hiba, mert az olvasó-verziók más munkalapot választanának.
