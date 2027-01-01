@@ -23,6 +23,9 @@ final class SavedBlock extends Model
 
     protected $fillable = ['name', 'kind', 'block', 'created_by'];
 
+    /** @var list<string> D318: egy mentett lábléc-blokk a postai címet is viszi. */
+    public array $auditRedacted = ['block'];
+
     public function uniqueIds(): array
     {
         return ['uuid'];
