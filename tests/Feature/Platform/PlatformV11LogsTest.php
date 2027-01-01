@@ -97,7 +97,7 @@ it('az export alapból maszkolja a címzettet és kihagyja a tárgyat; kérésre
 
     expect($full)->toContain('anna.kovacs@example.test')->toContain('Titkos tárgy');
 
-    $audits = AuditLog::query()->withoutGlobalScopes()->where('action', 'logs.exported')->get();
+    $audits = AuditLog::query()->withoutGlobalScopes()->where('action', 'logs.exported')->orderBy('id')->get();
 
     expect($audits)->toHaveCount(2)
         ->and((bool) $audits->last()->context['pii'])->toBeTrue();
