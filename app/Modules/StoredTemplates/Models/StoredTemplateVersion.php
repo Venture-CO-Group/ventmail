@@ -22,6 +22,13 @@ final class StoredTemplateVersion extends Model
 
     protected $fillable = ['stored_template_id', 'version', 'body', 'body_text', 'subject', 'engine', 'is_active'];
 
+    /**
+     * D318: a törzsben benne lehet a lábléc postai címe; a verzió maga a megváltoztathatatlan tartalom.
+     *
+     * @var list<string>
+     */
+    public array $auditRedacted = ['body', 'body_text'];
+
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];
