@@ -275,6 +275,7 @@ return [
     'workspaceSettings' => [
         'saved' => 'Impostazioni salvate.',
         'applied' => 'Indirizzo segnaposto sostituito in :count modelli.',
+        'appliedPartly' => 'Sostituiti: :count. Modelli saltati (:skipped): :names. Aprili nell’editor: li usa una campagna o un journey attivo, oppure il contenuto contiene un errore.',
         'addressMissing' => 'Salva prima l’indirizzo postale.',
         'validation' => [
             'timezone' => 'Scegli un fuso orario valido.',

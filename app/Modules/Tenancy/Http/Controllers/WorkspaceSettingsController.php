@@ -63,7 +63,7 @@ final class WorkspaceSettingsController
         // `present`: egy hiányzó mező HIBA, nem törlés — az üres érték a tudatos törlés.
         $validated = $request->validate([
             'timezone' => ['present', 'nullable', 'string', Rule::in(DateTimeZone::listIdentifiers())],
-            'postal_address' => ['present', 'nullable', 'string', 'min:'.self::ADDRESS_MIN, 'max:'.self::ADDRESS_MAX, self::addressRule()],
+            'postal_address' => ['bail', 'present', 'nullable', 'string', 'min:'.self::ADDRESS_MIN, 'max:'.self::ADDRESS_MAX, self::addressRule()],
         ], [
             'timezone.in' => __('ventmail.workspaceSettings.validation.timezone'),
             'postal_address.min' => __('ventmail.workspaceSettings.validation.length', ['min' => self::ADDRESS_MIN, 'max' => self::ADDRESS_MAX]),
@@ -81,16 +81,24 @@ final class WorkspaceSettingsController
         Gate::authorize('workspace.manage');
         Gate::authorize('template.publish');
 
-        $address = WorkspaceSettings::postalAddress($context->workspace());
+        $workspace = $context->workspace();
 
-        if ($address === '') {
+        if (WorkspaceSettings::postalAddress($workspace) === '') {
             return back()->with('error', __('ventmail.workspaceSettings.addressMissing'));
         }
 
-        $replaced = $placeholders->replace($address);
+        ['replaced' => $replaced, 'skipped' => $skipped] = $placeholders->replace($workspace);
 
         if ($replaced > 0) {
-            $audit->log('workspace.address_applied', $context->workspace(), context: ['templates' => $replaced]);
+            $audit->log('workspace.address_applied', $workspace, context: ['templates' => $replaced]);
+        }
+
+        if ($skipped !== []) {
+            return back()->with('error', __('ventmail.workspaceSettings.appliedPartly', [
+                'count' => $replaced,
+                'skipped' => count($skipped),
+                'names' => implode(', ', array_slice($skipped, 0, 5)).(count($skipped) > 5 ? ', …' : ''),
+            ]));
         }
 
         return back()->with('success', __('ventmail.workspaceSettings.applied', ['count' => $replaced]));
@@ -109,10 +117,11 @@ final class WorkspaceSettingsController
         return static function (string $attribute, mixed $value, Closure $fail): void {
             $value = (string) $value;
 
-            // Vezérlő- és irány-felülíró karakter, illetve merge-tag: a cím a levél láblécébe íródik,
-            // és ott a `{{ … }}` címzettenként oldódna fel.
-            if (preg_match('/[\x00-\x09\x0B-\x1F\x7F\x{200B}-\x{200F}\x{2028}-\x{202E}\x{2066}-\x{2069}]/u', $value) !== 0
-                || str_contains($value, '{{') || str_contains($value, '}}')) {
+            // Vezérlő-, láthatatlan és irányjelző karakter, XML-ben tiltott kódpont (az MJML-fordító
+            // kivételt dob rá), illetve merge-tag bármelyik alakban: a cím a levél láblécébe íródik, és
+            // ott a `{{ … }}`, a `%7B%7B` és a `%recipient…%` címzettenként oldódna fel.
+            if (preg_match('/(?!\n)[\p{Cc}\p{Cf}\p{Cn}\p{Co}\x{2028}\x{2029}]/u', $value) !== 0
+                || preg_match('/\{\{|\}\}|%7B|%7D|%recipient/i', $value) === 1) {
                 $fail(__('ventmail.workspaceSettings.validation.characters'));
 
                 return;

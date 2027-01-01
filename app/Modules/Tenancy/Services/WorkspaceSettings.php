@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * A `workspaces.settings` ÍRÁSA (v1.12 · 1. csomag): időzóna és postai cím.
  *
- * Sor-zár alatt, KULCSONKÉNT összefésülve: a jsonb oszlop más kulcsai (pl. `locale`) és egy
- * párhuzamos mentés nem veszhetnek el. Az üres érték a kulcsot eltávolítja — a fogyasztók
+ * Sor-zár alatt, KULCSONKÉNT összefésülve: a jsonb oszlop más kulcsai (pl. `locale`) nem
+ * vesznek el. A két mező együtt mentődik; párhuzamos mentésnél az utolsó nyer. Az üres érték a kulcsot eltávolítja — a fogyasztók
  * (`WorkspaceTimezone`, `EditorCatalog`, `MergeVariables`) a hiányzó kulcsra esnek vissza.
  */
 final class WorkspaceSettings

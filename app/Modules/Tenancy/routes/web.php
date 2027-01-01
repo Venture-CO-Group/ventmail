@@ -29,7 +29,9 @@ Route::post('/workspaces', WorkspaceCreateController::class)
 
 // WORKSPACE-BEÁLLÍTÁSOK (v1.12): időzóna, postai cím — `workspace.manage`, a kontrollerben.
 Route::get('/settings/workspace', [WorkspaceSettingsController::class, 'show'])->name('workspace.settings');
-Route::put('/settings/workspace', [WorkspaceSettingsController::class, 'update'])->name('workspace.settings.update');
+// Minden változás append-only audit-sort ír, ezért a mentés is plafonos.
+Route::put('/settings/workspace', [WorkspaceSettingsController::class, 'update'])
+    ->middleware('throttle:workspace-settings')->name('workspace.settings.update');
 // A csere sablononként újrafordít: percenként legfeljebb néhányszor.
 Route::post('/settings/workspace/apply-address', [WorkspaceSettingsController::class, 'applyAddress'])
     ->middleware('throttle:workspace-apply-address')->name('workspace.settings.applyAddress');

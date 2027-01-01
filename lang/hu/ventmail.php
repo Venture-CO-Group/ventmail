@@ -275,6 +275,7 @@ return [
     'workspaceSettings' => [
         'saved' => 'A beállítások mentve.',
         'applied' => 'A helyőrző címet :count sablonban cseréltük ki.',
+        'appliedPartly' => 'A cserék száma: :count. Kimaradt sablonok (:skipped): :names. Nyisd meg őket a szerkesztőben: vagy aktív kampány vagy journey használja őket, vagy a tartalmuk hibás.',
         'addressMissing' => 'Előbb mentsd el a postai címet.',
         'validation' => [
             'timezone' => 'Válassz érvényes időzónát.',

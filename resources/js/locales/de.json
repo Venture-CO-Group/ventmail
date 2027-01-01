@@ -2853,11 +2853,12 @@
         "addressMissing": "Es ist keine Postanschrift hinterlegt. Solange sie fehlt, erhalten neue Vorlagen eine Platzhalteradresse und Kampagnen lassen sich nicht starten.",
         "timezone": "Zeitzone",
         "timezoneNone": "Nicht festgelegt (eigene Zeitzone der Person)",
-        "timezoneHint": "Gilt für die Planung neuer Kampagnen und die Tageswerte der Übersicht. Bereits geplante Kampagnen behalten ihren Zeitpunkt.",
+        "timezoneHint": "Gilt für die Planung neuer Kampagnen, die Tageswerte der Übersicht und datumsbasierte Journeys. Bereits geplante Kampagnen behalten ihren Zeitpunkt.",
         "address": "Postanschrift",
         "addressHint": "Erscheint in der vorgeschriebenen Fußzeile von Marketing-E-Mails. Gib die echte Firmenadresse an, höchstens 5 Zeilen.",
         "applyTitle": "Platzhalteradresse in bestehenden Vorlagen",
-        "applyText": "In {count} Vorlagen steht noch die Platzhalteradresse in der Fußzeile. Das Ersetzen erzeugt eine neue Vorlagenversion; von Hand eingetragene Adressen bleiben unverändert.",
-        "apply": "Durch echte Adresse ersetzen"
+        "applyText": "Vorlagen, in deren Fußzeile noch die Platzhalteradresse steht: {count}. Das Ersetzen erzeugt eine neue Vorlagenversion; von Hand eingetragene Adressen bleiben unverändert. Diese Adresse wird eingesetzt:",
+        "apply": "Durch echte Adresse ersetzen",
+        "applyDirty": "Speichere zuerst die geänderte Adresse."
     }
 }

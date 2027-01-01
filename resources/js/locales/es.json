@@ -2853,11 +2853,12 @@
         "addressMissing": "No hay dirección postal. Mientras falte, las plantillas nuevas reciben una dirección de ejemplo y las campañas no se pueden iniciar.",
         "timezone": "Zona horaria",
         "timezoneNone": "Sin definir (la zona de cada usuario)",
-        "timezoneHint": "Se usa para programar campañas nuevas y para el desglose diario del resumen. Las campañas ya programadas conservan su hora.",
+        "timezoneHint": "Se usa para programar campañas nuevas, para el desglose diario del resumen y para los journeys basados en fechas. Las campañas ya programadas conservan su hora.",
         "address": "Dirección postal",
         "addressHint": "Aparece en el pie obligatorio de los correos de marketing. Indica la dirección real de la empresa, 5 líneas como máximo.",
         "applyTitle": "Dirección de ejemplo en plantillas existentes",
-        "applyText": "{count} plantillas aún tienen la dirección de ejemplo en el pie. Al sustituirla se crea una nueva versión de la plantilla; las direcciones escritas a mano no cambian.",
-        "apply": "Sustituir por la dirección real"
+        "applyText": "Plantillas cuyo pie aún tiene la dirección de ejemplo: {count}. Al sustituirla se crea una nueva versión de la plantilla; las direcciones escritas a mano no cambian. Se usará esta dirección:",
+        "apply": "Sustituir por la dirección real",
+        "applyDirty": "Guarda primero la dirección modificada."
     }
 }
