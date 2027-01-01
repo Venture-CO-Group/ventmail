@@ -7,8 +7,12 @@ namespace App\Modules\Audience\Http\Controllers;
 use App\Modules\Audience\Models\Contact;
 use App\Modules\Audience\Models\ContactField;
 use App\Modules\Audience\Models\ContactTag;
+use App\Modules\Audience\Services\OptInResender;
+use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Consent\Models\Consent;
 use App\Modules\Consent\Models\ConsentEvent;
+use App\Modules\Tenancy\Services\WorkspaceContext;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,7 +27,7 @@ use Inertia\Response;
  */
 final class ContactController
 {
-    public function show(string $uuid): Response
+    public function show(string $uuid, OptInResender $resender): Response
     {
         Gate::authorize('audience.manage');
 
@@ -71,6 +75,8 @@ final class ContactController
                 'confirmedAt' => $consent->confirmed_at?->toIso8601String(),
                 'revokedAt' => $consent->revoked_at?->toIso8601String(),
             ],
+            // v1.12: a megerősítő levél újraküldhető-e (friss, űrlapról kért, függő hozzájárulás).
+            'canResendConfirmation' => $resender->eligible($contact),
             'history' => $history->map(static fn (ConsentEvent $event): array => [
                 'uuid' => (string) $event->uuid,
                 'type' => (string) $event->type,
@@ -82,5 +88,30 @@ final class ContactController
                 'occurredAt' => $event->occurred_at?->toIso8601String(),
             ])->values()->all(),
         ]);
+    }
+
+    /** A megerősítő levél újraküldése egy kontaktnak — ugyanazzal a plafonnal, mint az űrlapé. */
+    public function resendConfirmation(string $uuid, OptInResender $resender, AuditLogger $audit): RedirectResponse
+    {
+        Gate::authorize('audience.manage');
+
+        $contact = Contact::query()->where('uuid', $uuid)->firstOrFail();
+        $result = $resender->resend($contact);
+
+        $audit->log('contact.confirmation_resent', $contact, context: ['result' => $result->value]);
+
+        return back()->with($result->delivered() ? 'success' : 'error', __('ventmail.optInResend.'.$result->value));
+    }
+
+    /** A levél nélkül maradt kérések újraküldése, kötegben. */
+    public function resendMissed(OptInResender $resender, AuditLogger $audit, WorkspaceContext $context): RedirectResponse
+    {
+        Gate::authorize('audience.manage');
+
+        $result = $resender->resendMissed();
+
+        $audit->log('audience.confirmations_resent', $context->workspace(), context: $result);
+
+        return back()->with($result['sent'] > 0 || $result['remaining'] === 0 ? 'success' : 'error', __('ventmail.optInResend.bulk', $result));
     }
 }

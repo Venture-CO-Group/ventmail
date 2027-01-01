@@ -287,4 +287,14 @@ return [
             'placeholder' => 'Ce n’est pas une véritable adresse postale — indiquez l’adresse réelle de l’entreprise.',
         ],
     ],
+    // v1.12 — a megerősítő levél újraküldése (`OptInMailResult`).
+    'optInResend' => [
+        'sent' => 'L’e-mail de confirmation est parti.',
+        'already_sent' => 'Cet e-mail vient déjà d’être envoyé ; aucun nouveau n’est parti.',
+        'capped' => 'Cette adresse a déjà reçu aujourd’hui le nombre autorisé d’e-mails de confirmation. Réessayez demain.',
+        'rejected' => 'Les contrôles d’envoi ont refusé l’e-mail. Vérifiez que le domaine de l’expéditeur de la liste est validé.',
+        'no_sender' => 'Aucun expéditeur n’est défini. Ajoutez une adresse d’expéditeur à la liste.',
+        'not_eligible' => 'Impossible d’envoyer un e-mail de confirmation à ce contact : aucune inscription par formulaire ces 30 derniers jours, décision déjà prise ou adresse bloquée.',
+        'bulk' => 'Envoyés : :sent. Non envoyés cette fois : :failed. En attente : :remaining.',
+    ],
 ];

@@ -711,7 +711,9 @@
                 "list_subscribed": "Liste abonniert",
                 "list_unsubscribed": "Liste abbestellt",
                 "bounced_out": "Wegen Bounce entfernt"
-            }
+            },
+            "resend": "Bestätigungs-E-Mail erneut senden",
+            "resendHint": "Diese Anmeldung ist noch nicht bestätigt. Pro Adresse sind höchstens 3 Bestätigungs-E-Mails am Tag möglich."
         },
         "select": "Auswahl",
         "tagsColumn": "Tags",
@@ -749,7 +751,9 @@
         },
         "searchPlaceholder": "E-Mail oder Name suchen",
         "importCsv": "CSV importieren",
-        "addContact": "Kontakt hinzufügen"
+        "addContact": "Kontakt hinzufügen",
+        "missedConfirmations": "Anmeldungen ohne Bestätigungs-E-Mail: {count}.",
+        "resendMissed": "Erneut senden"
     },
     "templates": {
         "title": "Vorlagen",

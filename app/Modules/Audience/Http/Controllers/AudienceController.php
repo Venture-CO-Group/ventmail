@@ -10,6 +10,7 @@ use App\Modules\Audience\Models\ContactList;
 use App\Modules\Audience\Models\ContactTag;
 use App\Modules\Audience\Models\Segment;
 use App\Modules\Audience\Services\AudienceInsights;
+use App\Modules\Audience\Services\OptInResender;
 use App\Modules\Audience\Services\SegmentEngine;
 use App\Modules\Consent\Models\Consent;
 use App\Modules\Tenancy\Services\WorkspaceContext;
@@ -45,7 +46,7 @@ final class AudienceController
     /** A kontakt-állapotok, amelyekre a lista szűrhető. */
     private const STATUSES = ['subscribed', 'pending', 'unsubscribed', 'cleaned'];
 
-    public function index(Request $request, SegmentEngine $segments): Response
+    public function index(Request $request, SegmentEngine $segments, OptInResender $resender): Response
     {
         Gate::authorize('audience.manage');
 
@@ -80,6 +81,8 @@ final class AudienceController
         return Inertia::render('Audience/Index', [
             'search' => $search,
             'status' => $status,
+            // v1.12: a megerősítő levél nélkül maradt, újraküldhető beiratkozások.
+            'missedConfirmations' => $resender->missedCount(),
             // v1.1 · D284: a listák és a szegmensek SZERVEROLDALON lapozva + kereshetően (a száz listás
             // tenant oldala nem lehet 10 000 px, és a böngésző nem kap meg minden sort).
             'lists' => Paged::names($request, ContactList::query()->withCount('contacts'), 'lists', fn (ContactList $list) => [
