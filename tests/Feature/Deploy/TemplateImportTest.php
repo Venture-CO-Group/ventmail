@@ -13,7 +13,7 @@ uses(RefreshDatabase::class);
 
 /*
  | A ventSSO auth-sablonjai (deploy-ovh 6.): verifikáció, jelszó-reset, magic link, 2FA-kód,
- | biztonsági értesítés, meghívó — HU és EN. A ventSSO driver `sso-<trigger>-<locale>`
+ | biztonsági értesítés, szervezeti és app-meghívó, kézzel felvett fiók — HU és EN. A ventSSO driver `sso-<trigger>-<locale>`
  | néven hivatkozik rájuk. Az import idempotens: változatlan törzsre nem ír új verziót,
  | változottra új AKTÍV verziót.
  */
@@ -29,12 +29,12 @@ function activeBody(string $name): ?string
         ->where('is_active', true)->value('body');
 }
 
-it('mind a hat trigger mindkét nyelven bekerül, a ventSSO által várt néven', function () {
+it('mind a nyolc trigger mindkét nyelven bekerül, a ventSSO által várt néven', function () {
     expect(Artisan::call('ventmail:templates:import', ['workspace' => 'venture', 'set' => 'ventsso']))->toBe(0);
 
     app(WorkspaceContext::class)->set($this->workspace);
 
-    foreach (['email_verification', 'password_reset', 'magic_link', 'email_otp', 'security_alert', 'invitation'] as $trigger) {
+    foreach (['email_verification', 'password_reset', 'magic_link', 'email_otp', 'security_alert', 'invitation', 'client_invitation', 'account_invitation'] as $trigger) {
         foreach (['hu', 'en'] as $locale) {
             expect(activeBody("sso-{$trigger}-{$locale}"))->not->toBeNull("hiányzik: sso-{$trigger}-{$locale}");
         }
@@ -46,6 +46,8 @@ it('mind a hat trigger mindkét nyelven bekerül, a ventSSO által várt néven'
     }
 
     expect(activeBody('sso-password_reset-hu'))->toContain('{{ url }}')
+        ->and(activeBody('sso-client_invitation-hu'))->toContain('{{ app_name')->toContain('{{ role')
+        ->and(activeBody('sso-account_invitation-en'))->toContain('{{ name')
         ->and(activeBody('sso-email_otp-en'))->toContain('{{ code }}')
         ->and(activeBody('sso-security_alert-en'))->toContain('unverified_account_reclaimed');
 });
@@ -56,7 +58,7 @@ it('idempotens: változatlan törzsre nem ír új verziót', function () {
 
     app(WorkspaceContext::class)->set($this->workspace);
 
-    expect(StoredTemplate::query()->count())->toBe(17); // 6 triggers × hu|en + security_alert × de|fr|it|es|ru
+    expect(StoredTemplate::query()->count())->toBe(21); // 8 triggers × hu|en + security_alert × de|fr|it|es|ru
     StoredTemplate::query()->get()->each(fn (StoredTemplate $t) => expect($t->versions()->count())->toBe(1));
 });
 

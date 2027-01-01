@@ -1,0 +1,17 @@
+Elkészült a fiókod
+
+Kedves {{ name || Felhasználó }}! Egy rendszergazda fiókot hozott létre neked a(z) {{ brand_name || Venture }} szolgáltatásban. Az első belépéshez állítsd be a jelszavad.
+
+Jelszó beállítása:
+{{ url }}
+
+A link egyszer használható, és korlátozott ideig érvényes. Ha lejárt, kérj új linket a rendszergazdától.
+
+A jelszavadat senki más nem látja, és soha nem kérjük el levélben.
+
+Ha nem számítottál erre a fiókra, hagyd figyelmen kívül ezt a levelet.
+
+-- 
+Ezt a levelet azért kaptad, mert ehhez az e-mail-címhez fiók készült a(z) {{ brand_name || Venture }} szolgáltatásban.
+Ez egy automatikus értesítés, kérjük, ne válaszolj rá.
+Venture co. group · ventSSO

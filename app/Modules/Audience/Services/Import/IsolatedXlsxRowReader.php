@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Log;
  *
  * ## Miért nem még egy plafon
  *
+ * (Az itt mért két konkrét út az openspout 5.3-é; a 4.33.3 már javította őket, a korlát a következőre is véd.)
  * Az openspout néhány útja a PHP `memory_limit`-jét FATAL-lal lépi túl (a `<row spans="1:N">`
  * `array_fill`-je egy 1 KB-os fájlból), vagy a libxml saját memóriájában — a `memory_limit`-en KÍVÜL
  * — épít DOM-ot (`expand()` egy óriási `<c>` / `<si>` részfán: mérve 1,9 GB maxrss). Egy fatal-t a

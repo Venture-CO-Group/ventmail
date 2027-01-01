@@ -116,26 +116,51 @@ it('D220 · a feldolgozás és a felmérés is az izolált olvasót használja',
     expect(app(ImportUploads::class)->reader($import))->toBeInstanceOf(IsolatedXlsxRowReader::class);
 });
 
-it('B1(r10) · a `<row spans>` array_fill-fatalja a GYEREKET öli meg — elegáns elutasítás, a szülő él tovább', function () {
+it('B1(r10) · a hazug `<row spans>` ártalmatlan: a javított olvasó (4.33.3) nem foglal rá memóriát', function () {
     $spans = isoBook('<worksheet><sheetData><row r="1" spans="1:30000000"><c r="A1" t="inlineStr"><is><t>email</t></is></c></row></sheetData></worksheet>');
 
-    expect(fn () => isoRows((new IsolatedXlsxRowReader($spans, null, sys_get_temp_dir(), 30))->rows()))
+    expect(isoRows((new IsolatedXlsxRowReader($spans, null, sys_get_temp_dir(), 30))->rows()))->toBe([1 => ['email']]);
+});
+
+it('D220 · a gyerek memória-fatalja elegáns elutasítás, a szülő él tovább', function () {
+    // Az olvasó ismert támadófájljai a 4.33.3 óta nem fogyasztanak — az ELSZIGETELÉST ezért szűk
+    // gyerek-memóriával bizonyítjuk: a fatal a gyereké, a hívó `resources` okot kap.
+    $memory = config('audience.import.xlsx_child_memory_mb');
+    config()->set('audience.import.xlsx_child_memory_mb', 16);
+    expect(isoRows((new IsolatedXlsxRowReader(isoLegit(), 'Kontaktok', sys_get_temp_dir(), 30))->rows()))->toHaveCount(5); // ellenpróba
+    $path = isoBook('<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is>'.implode('', array_map(static fn (int $i): string => '<r><t>'.dechex($i).'</t></r>', range(1, 300_000))).'</is></c></row></sheetData></worksheet>');
+
+    expect(fn () => isoRows((new IsolatedXlsxRowReader($path, null, sys_get_temp_dir(), 30))->rows()))
         ->toThrow(fn (ImportLimitExceeded $e) => expect($e->reason)->toBe('resources'));
 
     // A felmérés útja is: elutasítás, nem fatal.
-    expect(fn () => app(ImportFileInspector::class)->inspect($spans, 'xlsx'))
+    expect(fn () => app(ImportFileInspector::class)->inspect($path, 'xlsx'))
         ->toThrow(fn (ImportLimitExceeded $e) => expect($e->reason)->toBe('resources'));
 
-    // A szülő folyamat (a worker) él: ugyanabban a folyamatban a legitim fájl rendben beolvasható.
+    // A szülő folyamat (a worker) él: a szokásos kerettel a legitim fájl rendben beolvasható.
+    config()->set('audience.import.xlsx_child_memory_mb', $memory);
     expect(isoRows((new IsolatedXlsxRowReader(isoLegit(), 'Kontaktok', sys_get_temp_dir(), 30))->rows()))->toHaveCount(5);
 });
 
 it('B2(r10) · a hatalmas egyetlen cella (libxml expand(), a memory_limit-en kívül) elutasítva — Linuxon a címtér-limit, máshol az időkeret', function () {
-    // 2 M csomópontos egyetlen <is> — az openspout expand()-je a libxml saját memóriájában építi fel.
+    // 2 M csomópontos egyetlen <is>: a libxml saját memóriája nő. A 4.33.3 takarékosabb (192 MB-ban már
+    // elolvassa), ezért a címtér-limitet a lehető legszűkebb kerettel bizonyítjuk.
     $cell = isoBook('<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is>'.str_repeat('<r><t>x</t></r>', 700_000).'</is></c></row></sheetData></worksheet>');
 
     if (IsolatedXlsxRowReader::addressSpaceLimitSupported()) {
-        config()->set('audience.import.xlsx_child_address_space_mb', 192);
+        // A PHP indulási címtere gépenként más (bővítmények, libc): a LEGKISEBB keretet keressük, amelyben
+        // a legitim fájl még olvasható. Így a cella elutasítása biztosan a cella miatt van.
+        $fits = collect(range(64, 448, 16))->first(function (int $mb): bool {
+            config()->set('audience.import.xlsx_child_address_space_mb', $mb);
+
+            try {
+                return count(isoRows((new IsolatedXlsxRowReader(isoLegit(), 'Kontaktok', sys_get_temp_dir(), 30))->rows())) === 5;
+            } catch (ImportLimitExceeded) {
+                return false;
+            }
+        });
+
+        expect($fits)->not->toBeNull();
 
         expect(fn () => isoRows((new IsolatedXlsxRowReader($cell, null, sys_get_temp_dir(), 60))->rows()))
             ->toThrow(fn (ImportLimitExceeded $e) => expect($e->reason)->toBe('resources'));

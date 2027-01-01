@@ -3,6 +3,15 @@
 Formátum: [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/). Verziózás: a kiadás tagje `vMAJOR.MINOR.PATCH`.
 A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
+## [1.11.1] — 2027-01-01 (ventSSO-meghívók, függőség-frissítés)
+
+### Added
+- **Két új ventSSO-sablon (hu + en):** `sso-client_invitation` (meghívás egy alkalmazásba) és `sso-account_invitation` (rendszergazda által felvett fiók, első jelszó). A ventSSO v1.9 / v1.11 óta küldi ezeket a triggereket, sablon nélkül `UNKNOWN_TEMPLATE` volt a válasz. Import: `ops ventmail:templates:import venture ventsso` (a többi sablon változatlan).
+
+### Security
+- Függőségek új biztonsági figyelmeztetések miatt (a CI auditja a `main`-en is elbukna): `egulias/email-validator` 4.0.7 (CRLF → SMTP-parancsinjektálás), `league/commonmark` 2.13.2, `nette/utils` 4.1.7, `ws` 8.23.4 (fejlesztői).
+- `openspout/openspout` 5.3.0 → **4.33.3**: a négy XLSX/ODS DoS-hiba javítása PHP 8.3-mal csak a 4.x ágon van; a `composer.json` audit-kivétele ezzel megszűnt. Az izolált gyerekfolyamat és korlátai (D220) maradnak. Az ismételt `Relationship Id`-t tartalmazó XLSX mostantól formátum-hiba, mert az olvasó-verziók más munkalapot választanának.
+
 ## [1.11.0] — 2026-12-28 (ventWatch-levelek)
 
 ### Added
