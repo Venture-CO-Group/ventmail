@@ -155,6 +155,7 @@ final class CampaignLifecycle
             'from' => $from->value,
             // A JÓVÁHAGYOTT tartalom bizonyítéka (v1.12).
             'template_version_id' => $campaign->template_version_id,
+            'variant_template_versions' => $campaign->variants()->whereNotNull('template_version_id')->pluck('template_version_id', 'label')->all(),
         ]);
 
         return $campaign->fresh();

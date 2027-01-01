@@ -351,6 +351,13 @@ final class CampaignUiController
         return DB::transaction(function () use ($campaign, $validated, $templateId, $checklist, $lifecycle): RedirectResponse {
             $campaign = Campaign::query()->whereKey($campaign->getKey())->lockForUpdate()->firstOrFail();
 
+            // Ütemezettnél a mentés ÚJRAÜTEMEZ: a régi ÉS az új sablon zárja a mentés ELŐTT kell. A
+            // `template_id` átírása (FK) gyengébb zárat tenne az új sablonra, aminek a későbbi bővítése
+            // két egyidejű szerkesztésnél holtpont.
+            if ($campaign->status === 'scheduled') {
+                app(TemplateUsage::class)->lockForActivation([...$campaign->templateIds(), $templateId]);
+            }
+
             try {
                 $campaign->fill([
                     'name' => $validated['name'],

@@ -380,3 +380,31 @@ it('a hőtérkép a kiküldött, rögzített verziót mutatja', function () {
     expect($map['html'])->toContain('EREDETI')->not->toContain('ATIRT')
         ->and($map['versionNumber'])->toBe(1)->and($map['templateChanged'])->toBeTrue();
 });
+
+it('ütemezett kampány sablonváltásánál a zár a mentés ELŐTT jön, és az új sablon rögzül', function () {
+    pinMember('anna@pelda.hu');
+    $campaign = pinCampaign();
+    $at = now('Europe/Budapest')->addDays(2)->format('Y-m-d H:i');
+    $campaign->forceFill(['send_mode' => 'later', 'scheduled_local' => $at])->save();
+    $campaign = app(CampaignLifecycle::class)->schedule($campaign->fresh(), $at, 'Europe/Budapest');
+    $other = Template::create(['name' => 'Másik', 'marketing' => true, 'blocks' => pinBlocks('MASIK')]);
+
+    $sql = [];
+    DB::listen(function ($query) use (&$sql): void {
+        $sql[] = $query->sql;
+    });
+    $this->actingAs(StudioFixtures::user($this->workspace, 'editor'))->withSession(['workspace_uuid' => $this->workspace->uuid])
+        ->put("/campaigns/{$campaign->uuid}", [
+            'name' => $campaign->name, 'subject' => $campaign->subject, 'fromEmail' => $campaign->from_email,
+            'templateUuid' => (string) $other->uuid, 'targetLists' => [(string) $this->list->uuid],
+            'sendMode' => 'later', 'scheduledLocal' => $at, 'timezone' => 'Europe/Budapest',
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+
+    app(WorkspaceContext::class)->set($this->workspace);
+    $lock = collect($sql)->search(fn (string $q) => str_contains($q, 'from "templates"') && str_contains($q, 'for update'));
+    $save = collect($sql)->search(fn (string $q) => str_starts_with($q, 'update "campaigns"'));
+    $pinned = TemplateVersion::query()->findOrFail($campaign->fresh()->template_version_id);
+
+    expect($lock)->toBeInt()->toBeLessThan($save)
+        ->and((int) $pinned->template_id)->toBe((int) $other->getKey());
+});
