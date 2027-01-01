@@ -6,7 +6,21 @@
 ## Cél
 **Mailgun + Mailchimp egyidejű kiváltása.** Két pillér (Platform / Studio) egy közös motoron.
 
-## Aktuális milestone: **v1.1 csomag (kiadási tag `v1.2.0`) — Studio Mailchimp-szint, Platform Mailgun-szint**
+## Aktuális milestone: **v1.12 — zárási kör: a tömeges küldés kódoldala** *(2027-01-01, draft PR-ok, merge-re vár)*
+> Terv és döntések (D318–D334): `docs/plans/v1.12.md` · mi maradt: `HUMAN-QUEUE.md` eleje.
+> Küldési kapcsolóhoz, taghez, deployhoz ez a kör nem nyúlt.
+
+- [x] Függőség-frissítések (biztonsági figyelmeztetések) — #97
+- [x] 1. Workspace-beállítások: időzóna, postai cím — #95
+- [x] 2. ventTask-meghívó `recipient` — #96
+- [x] 3. Megerősítő levél újraküldése (DOI resend) — #98
+- [x] 4. Sablonverzió rögzítése ütemezéskor és közzétételkor — #99
+- [x] 5. Aktív / írásvédett sablon jelzése — #100
+- [x] 6. Kampány-interakció trigger: kattintás az alap — #101
+
+**Következő:** merge a fenti sorrendben, `v1.12.0` kiadás, majd a kézi lépések az első hírlevélig. A következő kódcsomag jelöltje az ARF-parser.
+
+## Korábbi milestone: **v1.1 csomag (kiadási tag `v1.2.0`) — Studio Mailchimp-szint, Platform Mailgun-szint**
 > Terv, döntések (D1–D300), állapot-napló: `docs/plans/v1.1.md` · változások: `CHANGELOG.md` ·
 > nyitott tételek: `HUMAN-QUEUE.md` · képernyőképek: `docs/screenshots/v1.1/`. Branch: `feat/v1.1`.
 > 2026-10-14: 8 modul + polírozás kész, minden review lezárva; Pest 2531 / vitest 113 / Playwright 89.

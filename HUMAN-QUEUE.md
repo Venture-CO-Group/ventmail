@@ -5,6 +5,59 @@
 > `docs/plans/v1.1.md` (D-számok), `venture-infra/docs/RUNBOOK-mail.md`, `docs/screenshots/v1.1/README.md`.
 > Jelölés: `[ ]` nyitott · `[x]` lezárt (forrással). A tételek egyszer szerepelnek; a hivatkozott Dxxx a döntés a `docs/plans/v1.1.md` 1b. szakaszában.
 
+## Hol tartunk — tömeges küldés, hírlevél (v1.12 zárási kör, 2027-01-01)
+
+> A kód készen áll az első hírlevélhez a lenti PR-ok merge-e és a kiadás után. Ami utána hátravan: kézi lépés és jogi döntés.
+> Minden küldési kapcsoló zárva van, ez a kör nem nyúlt hozzájuk.
+
+### Kódmunka
+| Tétel | Állapot | PR | Kell az első hírlevélhez? |
+|---|---|---|---|
+| Biztonsági függőség-frissítések (nélkülük a CI a `main`-en is piros) | kész, merge-re vár | #97 | igen |
+| Workspace-beállítások: időzóna, postai cím | kész, merge-re vár | #95 | **igen** (helyőrző címmel nem indul kampány) |
+| ventTask-meghívó: a cím megjelenítése (`recipient`) | kész, merge-re vár | #96 | nem |
+| Megerősítő levél újraküldése (DOI) | kész, merge-re vár | #98 | ajánlott |
+| Sablonverzió rögzítése ütemezéskor | kész, merge-re vár | #99 | igen |
+| Aktív / írásvédett sablon jelzése | kész, merge-re vár | #100 | nem |
+| Kampány-interakció trigger: kattintás az alap | kész, merge-re vár | #101 | nem |
+| ARF-parser (panasz → tiltólista) | nyitott, döntésre vár | – | az elsőhöz nem, a nagyobb lépcsőkhöz igen |
+| Spamhaus DQS-kulcs: a ZEN-zóna ma nem állítható env-ből (`config/deliverability.php`) | nyitott, kis munka | – | nem |
+| Tömeges journey-triggerek, origin-lista, süti-mentes tracking host | nyitott, döntésre vár | – | nem |
+
+**Merge-sorrend:** #97 → #95 → #96 → #98 → #99 → #100 → #101 → a dokumentációs PR. Mindegyik az előzőre épül.
+
+### Döntés (a tiéd)
+| Döntés | Javaslat | Kell az első hírlevélhez? |
+|---|---|---|
+| A meglévő lista jogalapja (GDPR, nem magyar címzettek) | jogásszal; addig csak a ventMailben megerősített feliratkozóknak menjen levél | **igen**, ha a régi listára mennél |
+| Ellenőrzött hozzájárulás importja `confirmed`-ként | maradjon `pending`, lásd a tételnél | csak a régi listához |
+| ARF-parser, journey-triggerek, origin-lista, tracking host, marketing API-scope | lásd a tételeknél | nem |
+| A „javaslat szerint megvalósítva” tételek (D318–D334) | maradjanak; a `docs/plans/v1.12.md` indokolja őket | nem |
+
+### Kézi lépés (a tiéd)
+| Lépés | Hol | Kell az első hírlevélhez? |
+|---|---|---|
+| Merge, majd tag és deploy (javasolt: `v1.12.0`); a migrációk a deploy részei | GitHub, `deploy/deploy.sh` | **igen** |
+| Valódi postai cím és időzóna beállítása, majd „Csere a valódi címre” | Beállítások → Workspace | **igen** |
+| Marketing feladó-domain: SPF, DKIM, DMARC, `psrp-mk` Return-Path | WARMUP-PLAN 1. pont | **igen** |
+| UCEPROTECT L2 újraellenőrzése az `51.38.111.172`-n | RUNBOOK-mail §9 | **igen** |
+| Google Postmaster, Microsoft SNDS + JMRP, Yahoo CFL | lent, P0 | **igen**, a warm-up megállási feltételei ezekből jönnek |
+| Marketing IP napi keretének megnyitása (ma 0) és a warm-up | WARMUP-PLAN 3. pont | **igen** |
+| `SENDING_LIVE`, allowlist, `SENDING_MARKETING_ENABLED` | RUNBOOK-mail §13 | **igen** |
+| A deploy előtt közzétett aktív journey-k szüneteltetése és folytatása | Journey-k | nem |
+| ventTask-meghívó sablonja és kapcsolója | lent, P2 | nem |
+| DMARC-szigorítás, Spamhaus DQS, mentési cél, riasztás | lent | nem, de a mentési cél és a riasztás sürgős |
+
+### Az első hírlevél útja
+1. Merge a fenti sorrendben, kiadás, deploy.
+2. Beállítások → Workspace: postai cím, időzóna, „Csere a valódi címre”.
+3. Feladó-domain hitelesítése; Postmaster, SNDS, JMRP, CFL regisztráció; UCEPROTECT újraellenőrzése.
+4. Próbakampány saját címekre: `SENDING_MARKETING_ENABLED=true`, miközben `SENDING_LIVE=false` marad. Így csak az allowlist címei kapnak levelet.
+   Ehhez a marketing IP napi kerete sem lehet 0: `ops ventmail:ip-pools:sync … --marketing-daily-limit=50`. A próbacímeknek is megerősített feliratkozás kell.
+   Nézd meg a feladót, a postai címet, az egykattintásos leiratkozást és az SPF/DKIM/DMARC eredményt.
+5. Warm-up indítása a WARMUP-PLAN lépcsői szerint, csak megerősített feliratkozókkal (első nap: 500 levél), majd `SENDING_LIVE=true` és `SEND_ALLOWLIST_ENFORCED=false`.
+6. Az első hetekben naponta Postmaster és SNDS. Panasz-adat ma nem érkezik automatikusan a ventMailbe, ezért a 0,1%-os megállási feltételt kézzel kell figyelni.
+
 ## P0 — az éles indulás előtt / közben
 
 ### Küldési éles üzem (deploy-ovh)
@@ -85,7 +138,9 @@
       `51.38.111.172`-n (2026-10-12: tartomány-listázás, tulajdonosi döntés: marad), jogalap-ellenőrzés.
 - [ ] **Spamhaus DQS** kulcs (ingyenes kvótán belül) a ventMail `deliverability:blocklists` jobjához:
       a konténerek az OVH resolverét látják, amit a Spamhaus elutasít (a box saját figyelője
-      loopback-unboundon megy, az helyes).
+      loopback-unboundon megy, az helyes). **Kódmunka is kell hozzá:** a `zen.spamhaus.org` fixen áll a
+      `config/deliverability.php`-ban, csak a domainlista zónája állítható (`DELIVERABILITY_DOMAIN_BLOCKLIST_ZONE`). A kulcs a
+      zóna nevében utazik, ezért titokként kezelendő, és naplóba nem kerülhet.
 - [x] **Kampány-megnyitás trigger / Apple MPP:** kész (v1.12 · 6. csomag). *Javaslat szerint megvalósítva, felülírható
       (D334):* az alap a kattintás, a megnyitás figyelmeztetéssel választható, mert a gépi megnyitás nem bizonyít
       érdeklődést. A meglévő megnyitás-triggerek változatlanul futnak; érdemes átnézni őket.
@@ -96,19 +151,26 @@
       nem bontja). Döntés kell: Yahoo CFL / Microsoft JMRP regisztráció (P0 fent) + ARF-parser az Inbound modulban
       (MIME-parser → `venture-security` review), vagy külső FBL-szolgáltatás. Addig a Jersey Magic és a többi
       integráció panasz-webhookot NEM kap.
+      **Javaslat:** saját ARF-parser az Inbound modulban, a nagyobb warm-up lépcsők előtt. A szabványos ARF egyszerű, a
+      külső szolgáltatás viszont címzett-adatot kapna. Az első, kis lépcsőkhöz a Postmaster és az SNDS kézi figyelése elég.
 - [ ] **Verified-consent import → `confirmed` consent?** Ma a kontakt `subscribed`, de a `consents` sor
       `pending` marad (D30, golden rule 4), így a 3. kapu marketingre zár megerősítésig. Ha legyen
       `confirmed`, tulajdonosi (jogi) döntés.
+      **Javaslat:** maradjon `pending`. Ha a jogász elfogadja a bizonyítékot, akkor is csak soronkénti időponttal, forrással
+      és szöveggel, külön jogosultsággal és auditálva; egyébként re-permission levél (WARMUP-PLAN 5. pont).
 - [ ] **Bekötetlen journey-triggerek:** `tag_added`, `tag_removed`, `field_changed` — a forrásnak ma nincs
       egykontaktos hívója (a címkézés tömeges `TagOperations`, a mezők importból jönnek). A vásznon
       „hamarosan", a validátor nem engedi publikálni (D152, D162). Döntés: tüzeljen-e tömeges műveletből
       (tömeges beléptetés!) vagy csak egykontaktos szerkesztési útról.
+      **Javaslat:** csak egykontaktos szerkesztésből és API-hívásból tüzeljen. Tömeges művelet és import csak külön
+      megerősítéssel, előre kiírt létszámmal léptessen be, mert egy félrekattintás több ezer levelet indítana.
 - [ ] **„Becslés nem elérhető" → consent-előellenőrzés kimarad (D119):** a checklist QueryBudget-túllépésnél
       nem blokkol (a PreSendGate dönt). Termékdöntés: elég-e, vagy blokkoljon / figyelmeztessen.
 - [ ] **ventTask-meghívó: az éles sablonverzió ellenőrzése** (v1.12 · 2. csomag; ventTask H87). A kód kész, a cím az
       1.6.1 óta a gomb fölött áll. **Kézi lépés:** (1) az éles boxon `ops ventmail:templates:import venture venttask`
       (idempotens: ha a sablon friss, nem ír új verziót); (2) próbameghívó magadnak: a cím külön, félkövér sorban látszik;
-      (3) ventTask `.env`: `VENTMAIL_INVITATION_ADDRESS_IN_INTRO=false`, majd `config:cache` és `horizon:terminate`.
+      (3) csak azután, hogy a ventTask azon verziója éles, amely a kapcsolót ismeri (ma csak ventTask-feature-ágakon,
+      pl. `feat/m8-invite-recipient`): ventTask `.env`: `VENTMAIL_INVITATION_ADDRESS_IN_INTRO=false`, majd `config:cache` és `horizon:terminate`.
       *Javaslat szerint megvalósítva, felülírható (D321):* a sor a valódi To-címet mutatja, nem a küldő `recipient`
       értékét, mert így nem hamisítható.
 - [x] **Megerősítő levél újraküldése (DOI resend):** kész (v1.12 · 3. csomag): Közönség → „Újraküldés” sáv, illetve a
@@ -130,11 +192,19 @@
       Mentés → „Csere a valódi címre” (a meglévő sablonok helyőrző címe).
       *Javaslat szerint megvalósítva, felülírható (D318, D319):* a postai cím értéke nem kerül az auditba, mert
       egyéni vállalkozónál lakcím lehet; a csere csak a helyőrző címet írja át, mert a kézzel beírt cím szándékos lehet.
+- [ ] **Beragadt `accepted` levél (ritka):** ha a Redis épp a commit után esik ki, a levél `accepted` marad, és nem megy ki.
+      **Javaslat:** percenkénti seprő, amely a 10 percnél régebbi `accepted` sorokat újra sorba teszi.
 - [ ] **Űrlaponkénti origin-lista (frame-ancestors):** a `/f` oldal `frame-ancestors *` (D92; a review N2-jét
       nem vettük be). Ha kell szűkítés: űrlaponkénti engedett origin-lista.
+      **Javaslat:** nem sürgős. Az űrlap nem bejelentkezett felület, a feliratkozást a megerősítő levél védi. Ha készül:
+      űrlaponkénti lista, üresen a mai viselkedés marad.
 - [ ] **`/w/` süti-mentes tracking host:** a webes változat (`/w/{token}`) ma az app hosztján él; külön,
       süti-mentes hoszt a tracking-nek.
+      **Javaslat:** a marketing warm-up után. A feladó-domainenkénti tracking-domain már megvan, erre lehet áttenni a
+      webes változatot is; az első hírlevélhez nem kell.
 - [ ] **`messages:send:marketing` scope szándékosan nem kiadható** (D170) — megerősítendő, hogy ez marad.
+      **Javaslat:** maradjon így. A hírlevél a Studióból megy, ahol a hozzájárulás, a jóváhagyás és a leiratkozás adott; a
+      scope akkor kell, ha egy családtag-app saját marketinglevelet akar API-ból küldeni.
 
 ## P2 — journey vászon (v1.1 · 6. modul)
 - [ ] **RUNBOOK-mail kiegészítése (venture-infra repó) — VISSZAÁLLÁS v1.1 előttire:** a régi kód a
