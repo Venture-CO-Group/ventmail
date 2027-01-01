@@ -711,7 +711,9 @@
                 "list_subscribed": "Abonné à une liste",
                 "list_unsubscribed": "Désabonné d’une liste",
                 "bounced_out": "Retiré après rebond"
-            }
+            },
+            "resend": "Renvoyer l’e-mail de confirmation",
+            "resendHint": "Cette inscription n’est pas encore confirmée. Une adresse peut recevoir au maximum 3 e-mails de confirmation par jour."
         },
         "select": "Sélection",
         "tagsColumn": "Étiquettes",
@@ -749,7 +751,9 @@
         },
         "searchPlaceholder": "Rechercher un e-mail ou un nom",
         "importCsv": "Importer un CSV",
-        "addContact": "Ajouter un contact"
+        "addContact": "Ajouter un contact",
+        "missedConfirmations": "Inscriptions sans e-mail de confirmation : {count}.",
+        "resendMissed": "Renvoyer"
     },
     "templates": {
         "title": "Modèles",

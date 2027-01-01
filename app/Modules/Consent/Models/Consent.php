@@ -37,7 +37,7 @@ final class Consent extends Model
 
     protected function casts(): array
     {
-        return ['confirmed_at' => 'datetime', 'revoked_at' => 'datetime', 'ledger_receipt_at' => 'datetime'];
+        return ['confirmed_at' => 'datetime', 'revoked_at' => 'datetime', 'ledger_receipt_at' => 'datetime', 'confirmation_missed_at' => 'datetime', 'confirmation_sent_at' => 'datetime'];
     }
 
     public function setEmailAttribute(?string $value): void

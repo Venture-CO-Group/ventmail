@@ -285,4 +285,14 @@ return [
             'placeholder' => 'No es una dirección postal real: indica la dirección real de la empresa.',
         ],
     ],
+    // v1.12 — a megerősítő levél újraküldése (`OptInMailResult`).
+    'optInResend' => [
+        'sent' => 'El correo de confirmación está en camino.',
+        'already_sent' => 'Este correo se acaba de enviar, así que no salió otro.',
+        'capped' => 'Ahora no se puede enviar un correo de confirmación a esta dirección. Inténtalo mañana.',
+        'rejected' => 'Los controles de envío rechazaron el correo. Comprueba que el dominio del remitente de la lista esté verificado.',
+        'no_sender' => 'No hay remitente definido. Añade una dirección de remitente a la lista.',
+        'not_eligible' => 'No se puede enviar un correo de confirmación a este contacto: no hay suscripción por formulario en los últimos 30 días, ya decidió o la dirección está bloqueada.',
+        'bulk' => 'Enviados: :sent. No enviados esta vez: :failed. Pendientes: :remaining.',
+    ],
 ];

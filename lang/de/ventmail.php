@@ -285,4 +285,14 @@ return [
             'placeholder' => 'Das ist keine echte Postanschrift — gib die tatsächliche Adresse des Unternehmens an.',
         ],
     ],
+    // v1.12 — a megerősítő levél újraküldése (`OptInMailResult`).
+    'optInResend' => [
+        'sent' => 'Die Bestätigungs-E-Mail ist unterwegs.',
+        'already_sent' => 'Diese E-Mail wurde gerade erst gesendet, daher ging keine neue hinaus.',
+        'capped' => 'An diese Adresse kann derzeit keine Bestätigungs-E-Mail gesendet werden. Versuche es morgen erneut.',
+        'rejected' => 'Die Versandprüfung hat die E-Mail abgelehnt. Prüfe, ob die Domain des Listenabsenders verifiziert ist.',
+        'no_sender' => 'Es ist kein Absender festgelegt. Gib eine Absenderadresse für die Liste an.',
+        'not_eligible' => 'Dieser Kontakt kann keine Bestätigungs-E-Mail erhalten: keine Formularanmeldung in den letzten 30 Tagen, bereits entschieden oder Adresse gesperrt.',
+        'bulk' => 'Gesendet: :sent. Diesmal nicht gesendet: :failed. Noch ausstehend: :remaining.',
+    ],
 ];

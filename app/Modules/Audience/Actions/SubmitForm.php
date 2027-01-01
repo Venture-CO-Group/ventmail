@@ -7,18 +7,15 @@ namespace App\Modules\Audience\Actions;
 use App\Modules\Audience\Data\FormSubmission;
 use App\Modules\Audience\Models\Contact;
 use App\Modules\Audience\Models\Form;
-use App\Modules\Audit\Services\KeyedHash;
-use App\Modules\Consent\Services\ConfirmationTokens;
+use App\Modules\Audience\Services\OptInMailer;
 use App\Modules\Consent\Services\ConsentRecorder;
 use App\Modules\Journey\Enums\TriggerType;
 use App\Modules\Journey\Services\JourneyTrigger;
-use App\Modules\Sending\Actions\SendMessage;
 use App\Modules\Sending\Contracts\AddressRiskScorer;
 use App\Modules\Sending\Services\DomainNormalizer;
 use App\Modules\Suppression\Models\Suppression;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * ŰRLAP-BEIRATKOZÁS (50., 54. kritérium) — a double opt-in első lépése.
@@ -51,15 +48,9 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 final class SubmitForm
 {
-    /** Egy címre EGY workspace-ből naponta legfeljebb ennyi megerősítő levél megy (minden űrlapján át). */
-    public const DOI_PER_WORKSPACE_ADDRESS_PER_DAY = 3;
-
-    /** Egy címre naponta legfeljebb ennyi megerősítő levél megy ÖSSZESEN (minden tenanton át). */
-    public const DOI_PER_ADDRESS_PER_DAY = 10;
-
     public function __construct(
         private readonly ConsentRecorder $consent,
-        private readonly ConfirmationTokens $tokens,
+        private readonly OptInMailer $mailer,
         private readonly AddressRiskScorer $risk,
         private readonly JourneyTrigger $journeys,
     ) {}
@@ -166,12 +157,17 @@ final class SubmitForm
                 // A BIZONYÍTÉKBA az kerül, amit a FELHASZNÁLÓ LÁTOTT — nem egy belső kód.
                 // Egy hatósági kérdésre a „consent=true" semmit nem ér; a szöveg mindent.
                 formText: $form->consent_text,
+                // MELYIK listára kérte: az újraküldés csak erre szólhat (D324) — a tagságok közt később
+                // import vagy journey által felvett lista is lehet, amit az érintett nem kért.
+                requestPayload: ['list' => $form->list?->uuid],
             );
 
             // NINCS egyszeres opt-in ág. A megerősítés KIZÁRÓLAG a levélben lévő linkből
             // történhet (golden rule 4) — a `ConsentRecorder::confirm()` ezen kívül
             // egyszeri használatra kötött és visszavont consentet nem támaszt fel.
-            $this->sendConfirmation($form, $contact, $email);
+            //
+            // A kulcs az űrlapból, a címből és az órából áll: a dupla beküldés nem küld két levelet.
+            $this->mailer->send($contact, $form->list, $consent, $form->uuid.'|'.$email.'|'.now()->format('YmdH'));
         });
 
         /*
@@ -193,108 +189,6 @@ final class SubmitForm
         ]);
 
         return true;
-    }
-
-    /**
-     * A MEGERŐSÍTŐ LEVÉL — TRANZAKCIÓS csatornán.
-     *
-     * Nem lehet marketing: a 3. kapu épp azt kérdezné, van-e consent — és ha lenne, nem
-     * kellene megerősítő levél. Ez a levél a consent MEGSZERZÉSÉRŐL szól, tehát a
-     * szolgáltatás működéséhez tartozik.
-     */
-    private function sendConfirmation(Form $form, Contact $contact, string $email): void
-    {
-        $list = $form->list;
-        $token = $this->tokens->issue(
-            (int) $contact->workspace_id,
-            $email,
-            'marketing',
-            $list?->uuid,
-        );
-
-        $url = rtrim((string) config('app.url'), '/').'/c/'.$token;
-
-        $from = $list?->from_email ?? config('mail.from.address');
-
-        if (! is_string($from) || $from === '') {
-            // Feladó nélkül nem tudunk küldeni. HANGOSAN naplózunk: a beiratkozás
-            // ilyenkor „elveszik", és ezt a tenantnak látnia kell a naplóban.
-            Log::warning('Nincs feladó a megerősítő levélhez.', ['form' => $form->uuid]);
-
-            return;
-        }
-
-        // CÍMENKÉNTI PLAFON a megerősítő LEVÉLRE (review S1 → SN1 → r3 S1/N2).
-        //
-        // CSAK A LEVÉL marad ki, a beiratkozás nem: a kontakt és a `pending` consent fent már
-        // létrejött. Korábban a plafon az egész beküldést eldobta — egy idegen cím napi három
-        // beküldésével bárki blokkolhatta az áldozat valódi feliratkozását MINDEN tenantnál.
-        //
-        // Két kulcs (a cím kulcsolt hash-ével, a cím maga nem kerül a kulcsba):
-        //  - (workspace, cím) — napi 3: egy tenant űrlapjai ennyit küldhetnek egy címre;
-        //  - cím — napi 10, minden tenanton át: a sok tenanton át szervezett bombázás plafonja.
-        //
-        // ATOMIKUS FOGLALÁS: előbb NÖVELÜNK, és a visszaadott értéket nézzük. A korábbi
-        // „ellenőrzés, küldés, növelés" sorrendben a párhuzamos beküldések (több IP-ről) mind
-        // ugyanazt a régi értéket látták, és együtt túlléphették a plafont. Ha nem ment ki levél
-        // (plafon, kapu-elutasítás, idempotens visszajátszás, kivétel), a foglalás visszacsökken.
-        //
-        // N3 (dokumentálva): a globális kulcs tenantokon átívelő, ezért a plafonon „elnyelt" levél
-        // gyenge időzítési / viselkedési jelet ad arról, hogy a címet máshol is beíratták. A
-        // kulcs HMAC (nincs benne cím), a válasz mindig ugyanaz — a maradék kockázatot vállaljuk.
-        $hash = KeyedHash::of('email', $email);
-        $workspaceKey = 'doi-mail:ws:'.(int) $contact->workspace_id.':'.$hash;
-        $globalKey = 'doi-mail:'.$hash;
-
-        $workspaceHits = RateLimiter::increment($workspaceKey, 86400);
-        $globalHits = RateLimiter::increment($globalKey, 86400);
-        // A FELSZABADÍTÁS csak élő (pozitív) számlálón csökkent (review N-b): a közben lejárt kulcs
-        // a `decrement`-tel -1-ről indulna újra, és a következő napi keretet csendben megnövelné.
-        $release = static function () use ($workspaceKey, $globalKey): void {
-            foreach ([$workspaceKey, $globalKey] as $key) {
-                if (RateLimiter::attempts($key) > 0) {
-                    RateLimiter::decrement($key, 86400);
-                }
-            }
-        };
-
-        if ($workspaceHits > self::DOI_PER_WORKSPACE_ADDRESS_PER_DAY || $globalHits > self::DOI_PER_ADDRESS_PER_DAY) {
-            $release();
-            Log::info('Megerősítő levél címenkénti plafonon — a beiratkozás pending, levél nélkül.', ['form' => $form->uuid]);
-
-            return;
-        }
-
-        try {
-            $result = app(SendMessage::class)([
-                'channel' => 'transactional',
-                'from_email' => $from,
-                'from_name' => $list?->from_name,
-                'to' => [$email],
-                'subject' => (string) config('consent.confirmation.subject'),
-                'text' => "Kérjük, erősítsd meg a feliratkozásod ezen a linken:\n\n".$url
-                    ."\n\nHa nem te kérted, egyszerűen hagyd figyelmen kívül ezt a levelet — "
-                    .'megerősítés nélkül nem küldünk semmit.',
-                'html' => '<p>Kérjük, erősítsd meg a feliratkozásod:</p>'
-                    .'<p><a href="'.e($url).'">Feliratkozás megerősítése</a></p>'
-                    .'<p>Ha nem te kérted, egyszerűen hagyd figyelmen kívül ezt a levelet — '
-                    .'megerősítés nélkül nem küldünk semmit.</p>',
-                // A megerősítő levél EGYSZER menjen ki beküldésenként: a kulcs a címből és az
-                // űrlapból származik, tehát a dupla beküldés nem küld két levelet.
-                'idempotency_key' => 'optin:'.hash('sha256', $form->uuid.'|'.$email.'|'.now()->format('YmdH')),
-            ]);
-        } catch (\Throwable $e) {
-            // Kivételnél sem ment ki levél: a foglalás felszabadul.
-            $release();
-
-            throw $e;
-        }
-
-        // A KAPU ÁLTAL ELUTASÍTOTT levél (pl. hitelesítetlen feladó-domain) és az idempotens
-        // VISSZAJÁTSZÁS (review N2: új levél nem keletkezett) nem fogyasztja a keretet.
-        if (! $result->decision->allowed || $result->replayed) {
-            $release();
-        }
     }
 
     private function isSuppressed(string $email): bool

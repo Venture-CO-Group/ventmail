@@ -336,6 +336,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by('ws-min:'.self::workspaceKey($request)),
         ]);
 
+        // v1.12: a megerősítő levél kézi újraküldése.
+        RateLimiter::for('confirmation-resend', fn (Request $request) => [
+            Limit::perMinute(20)->by('ws-min:'.self::workspaceKey($request)),
+            Limit::perHour(200)->by('ws-hour:'.self::workspaceKey($request)),
+        ]);
+
         RateLimiter::for('audience-bulk', fn (Request $request) => [
             Limit::perMinute(20)->by('ws-min:'.self::workspaceKey($request)),
             Limit::perHour(200)->by('ws-hour:'.self::workspaceKey($request)),

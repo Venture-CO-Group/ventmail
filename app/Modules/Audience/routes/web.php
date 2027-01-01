@@ -113,6 +113,11 @@ Route::middleware(['auth', 'workspace'])->group(function (): void {
     // A KONTAKT ADATLAPJA: mezők, listák, címkék, hozzájárulás-történet (import-forrással).
     Route::get('/audience/contacts/{uuid}', [ContactController::class, 'show'])
         ->where('uuid', '[0-9a-fA-F\-]{36}')->name('audience.contacts.show');
+    // v1.12: a megerősítő levél újraküldése — levelet indít, ezért fékezett (a címenkénti plafon a mailerben).
+    Route::post('/audience/contacts/resend-confirmations', [ContactController::class, 'resendMissed'])
+        ->middleware('throttle:confirmation-resend')->name('audience.contacts.resend-missed');
+    Route::post('/audience/contacts/{uuid}/resend-confirmation', [ContactController::class, 'resendConfirmation'])
+        ->where('uuid', '[0-9a-fA-F\-]{36}')->middleware('throttle:confirmation-resend')->name('audience.contacts.resend-confirmation');
 
     // IMPORT-VARÁZSLÓ (v1.1). Az állapot a szerveren él (`contact_imports`); minden lépés egy
     // POST + redirect, a háttérfeladat haladását a képernyő lekérdezi.

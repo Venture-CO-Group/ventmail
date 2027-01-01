@@ -285,4 +285,14 @@ return [
             'placeholder' => 'Non è un vero indirizzo postale — inserisci l’indirizzo effettivo dell’azienda.',
         ],
     ],
+    // v1.12 — a megerősítő levél újraküldése (`OptInMailResult`).
+    'optInResend' => [
+        'sent' => 'L’e-mail di conferma è partita.',
+        'already_sent' => 'Questa e-mail è appena stata inviata, quindi non ne è partita un’altra.',
+        'capped' => 'Al momento non è possibile inviare un’e-mail di conferma a questo indirizzo. Riprova domani.',
+        'rejected' => 'I controlli di invio hanno respinto l’e-mail. Verifica che il dominio del mittente della lista sia verificato.',
+        'no_sender' => 'Nessun mittente impostato. Aggiungi un indirizzo mittente alla lista.',
+        'not_eligible' => 'A questo contatto non si può inviare l’e-mail di conferma: nessuna iscrizione da modulo negli ultimi 30 giorni, decisione già presa o indirizzo bloccato.',
+        'bulk' => 'Inviate: :sent. Non inviate questa volta: :failed. In attesa: :remaining.',
+    ],
 ];

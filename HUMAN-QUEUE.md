@@ -110,9 +110,12 @@
       (3) ventTask `.env`: `VENTMAIL_INVITATION_ADDRESS_IN_INTRO=false`, majd `config:cache` és `horizon:terminate`.
       *Javaslat szerint megvalósítva, felülírható (D321):* a sor a valódi To-címet mutatja, nem a küldő `recipient`
       értékét, mert így nem hamisítható.
-- [ ] **Megerősítő levél újraküldése (DOI resend):** a DOI-plafon (D117/D123: cím-hash 3/nap, cím 10/nap)
-      miatt levél nélkül maradt pending kontaktoknak ma nincs újraküldés-út. Kell egy „megerősítő levél
-      újraküldése" művelet.
+- [x] **Megerősítő levél újraküldése (DOI resend):** kész (v1.12 · 3. csomag): Közönség → „Újraküldés” sáv, illetve a
+      kontakt adatlapja. *Javaslat szerint megvalósítva, felülírható (D322–D325):* kézi indítás, nincs automatikus
+      újraküldés, mert az egy idegen címmel indított bombázást másnap folytatná; 30 napnál régebbi kérésre nem megy
+      levél, mert a szándék elavult; importált címre sem, mert nincs saját kérése. A levél csak az űrlapon KÉRT
+      listára szól (D324). A deploy ELŐTT kimaradt kérések nem rögzítették a listát, ezért nem küldhetők újra: nekik új
+      beiratkozás kell.
 - [ ] **Sablon-pillanatkép / verzió-pin ütemezéskor:** az élő `template->html` olvasódik küldés közben; a
       D122/D144 zárak csak a módosítást védik. Döntés: pillanatkép vagy verzió-pin a kampányon/journey-n.
 - [ ] **Aktív sablon írásvédett jelzése a szerkesztőben:** a D143 sáv megvan; a jelzés a sablonlistában /

@@ -711,7 +711,9 @@
                 "list_subscribed": "Subscribed to a list",
                 "list_unsubscribed": "Unsubscribed from a list",
                 "bounced_out": "Removed after bouncing"
-            }
+            },
+            "resend": "Resend confirmation email",
+            "resendHint": "This signup is not confirmed yet. An address can get at most 3 confirmation emails a day."
         },
         "select": "Select",
         "tagsColumn": "Tags",
@@ -749,7 +751,9 @@
         },
         "searchPlaceholder": "Search email or name",
         "importCsv": "Import CSV",
-        "addContact": "Add contact"
+        "addContact": "Add contact",
+        "missedConfirmations": "Signups left without a confirmation email: {count}.",
+        "resendMissed": "Resend"
     },
     "templates": {
         "title": "Templates",

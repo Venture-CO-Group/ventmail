@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { VtBadge, VtButton, type VtColumn } from '@venture-co-group/ui';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import VmCard from '../../Components/Form/VmCard.vue';
 import VmTable from '../../Components/Form/VmTable.vue';
@@ -40,7 +40,15 @@ const props = defineProps<{
     tags: string[];
     consent: { status: string; legalBasis: string; source: string | null; confirmedAt: string | null; revokedAt: string | null } | null;
     history: HistoryEvent[];
+    canResendConfirmation: boolean;
 }>();
+
+const resending = ref(false);
+
+function resendConfirmation(): void {
+    resending.value = true;
+    router.post(`/audience/contacts/${props.contact.uuid}/resend-confirmation`, {}, { preserveScroll: true, onFinish: () => (resending.value = false) });
+}
 
 const { t } = useI18n({ useScope: 'global' });
 const code = useCodes();
@@ -114,6 +122,11 @@ const rows = computed<Row[]>(() =>
                 <dt>{{ t('audience.contact.history.source') }}</dt>
                 <dd>{{ consent.source ?? '—' }}</dd>
             </dl>
+
+            <div v-if="canResendConfirmation">
+                <p class="vm-contact-muted">{{ t('audience.contact.resendHint') }}</p>
+                <VtButton variant="secondary" :loading="resending" :disabled="resending" data-testid="contact-resend-confirmation" @click="resendConfirmation">{{ t('audience.contact.resend') }}</VtButton>
+            </div>
 
             <h3>{{ t('audience.contact.history.title') }}</h3>
             <p v-if="!rows.length" class="vm-contact-muted">{{ t('audience.contact.history.empty') }}</p>

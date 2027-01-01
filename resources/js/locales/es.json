@@ -711,7 +711,9 @@
                 "list_subscribed": "Suscrito a una lista",
                 "list_unsubscribed": "Baja de una lista",
                 "bounced_out": "Retirado tras rebote"
-            }
+            },
+            "resend": "Reenviar correo de confirmación",
+            "resendHint": "Esta suscripción aún no está confirmada. Una dirección puede recibir como máximo 3 correos de confirmación al día."
         },
         "select": "Selección",
         "tagsColumn": "Etiquetas",
@@ -749,7 +751,9 @@
         },
         "searchPlaceholder": "Buscar correo o nombre",
         "importCsv": "Importar CSV",
-        "addContact": "Añadir contacto"
+        "addContact": "Añadir contacto",
+        "missedConfirmations": "Suscripciones sin correo de confirmación: {count}.",
+        "resendMissed": "Reenviar"
     },
     "templates": {
         "title": "Plantillas",

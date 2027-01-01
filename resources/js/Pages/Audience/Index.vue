@@ -58,7 +58,16 @@ const props = defineProps<{
     tags: Array<{ uuid: string; name: string }>;
     fields: Array<{ uuid: string; key: string; label: string; type: string; preferenceVisible: boolean }>;
     contacts: { items: ContactRow[]; nextCursor: string | null };
+    missedConfirmations: number;
 }>();
+
+// v1.12: a megerősítő levél nélkül maradt beiratkozások újraküldése (a címenkénti napi plafon a szerveré).
+const resendingMissed = ref(false);
+
+function resendMissed(): void {
+    resendingMissed.value = true;
+    router.post('/audience/contacts/resend-confirmations', {}, { preserveScroll: true, onFinish: () => (resendingMissed.value = false) });
+}
 
 const { t, te } = useI18n();
 const code = useCodes();
@@ -436,6 +445,13 @@ function createList(): void {
                 </div>
             </div>
         </section>
+
+        <VtBanner v-if="missedConfirmations > 0" tone="warning" data-testid="audience-missed-confirmations">
+            <div class="vm-cluster">
+                <span role="status">{{ t('audience.missedConfirmations', { count: format.number(missedConfirmations) }) }}</span>
+                <VtButton variant="secondary" size="sm" :loading="resendingMissed" :disabled="resendingMissed" data-testid="audience-resend-missed" @click="resendMissed">{{ t('audience.resendMissed') }}</VtButton>
+            </div>
+        </VtBanner>
 
         <VtBanner v-if="unconfirmed" tone="warning" role="status" data-testid="audience-unconfirmed">
             {{ t('audience.unconfirmedWarning', { count: unconfirmed }) }}

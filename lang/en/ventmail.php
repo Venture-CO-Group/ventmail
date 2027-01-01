@@ -301,4 +301,14 @@ return [
             'placeholder' => 'This is not a real postal address — enter your company’s actual address.',
         ],
     ],
+    // v1.12 — a megerősítő levél újraküldése (`OptInMailResult`).
+    'optInResend' => [
+        'sent' => 'The confirmation email is on its way.',
+        'already_sent' => 'This email was already sent a moment ago, so no new one was sent.',
+        'capped' => 'A confirmation email cannot be sent to this address right now. Try again tomorrow.',
+        'rejected' => 'The sending checks rejected the email. Check that the domain of the list’s sender is verified.',
+        'no_sender' => 'No sender is set. Add a sender address to the list.',
+        'not_eligible' => 'This contact cannot be sent a confirmation email: there is no form signup in the last 30 days, they have already decided, or the address is suppressed.',
+        'bulk' => 'Sent: :sent. Not sent this time: :failed. Still waiting: :remaining.',
+    ],
 ];

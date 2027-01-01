@@ -285,4 +285,14 @@ return [
             'placeholder' => 'Ez nem valódi postai cím — add meg a cég tényleges címét.',
         ],
     ],
+    // v1.12 — a megerősítő levél újraküldése (`OptInMailResult`).
+    'optInResend' => [
+        'sent' => 'A megerősítő levél elindult.',
+        'already_sent' => 'Ez a levél az imént már elindult, újat nem küldtünk.',
+        'capped' => 'Erre a címre most nem küldhető megerősítő levél. Próbáld újra holnap.',
+        'rejected' => 'A levelet a küldési ellenőrzés elutasította. Nézd meg, hogy a lista feladójának domainje hitelesített-e.',
+        'no_sender' => 'Nincs beállított feladó. Add meg a lista feladó címét.',
+        'not_eligible' => 'Ennek a kontaktnak nem küldhető megerősítő levél: nincs 30 napnál frissebb űrlapos kérése, már döntött, vagy a címe tiltólistán van.',
+        'bulk' => 'Elküldve: :sent. Most nem ment ki: :failed. Még levélre vár: :remaining.',
+    ],
 ];

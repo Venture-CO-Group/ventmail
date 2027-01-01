@@ -711,7 +711,9 @@
                 "list_subscribed": "Listára feliratkozott",
                 "list_unsubscribed": "Listáról leiratkozott",
                 "bounced_out": "Visszapattanás miatt kivéve"
-            }
+            },
+            "resend": "Megerősítő levél újraküldése",
+            "resendHint": "Ez a beiratkozás még nincs megerősítve. Egy címre naponta legfeljebb 3 megerősítő levél mehet."
         },
         "select": "Kijelölés",
         "tagsColumn": "Címkék",
@@ -749,7 +751,9 @@
         },
         "searchPlaceholder": "Keresés e-mail vagy név szerint",
         "importCsv": "CSV importálása",
-        "addContact": "Kontakt felvétele"
+        "addContact": "Kontakt felvétele",
+        "missedConfirmations": "Megerősítő levél nélkül maradt beiratkozások: {count}.",
+        "resendMissed": "Újraküldés"
     },
     "templates": {
         "title": "Sablonok",
