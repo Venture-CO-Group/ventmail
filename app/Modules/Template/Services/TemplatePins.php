@@ -6,6 +6,7 @@ namespace App\Modules\Template\Services;
 
 use App\Modules\Template\Models\Template;
 use App\Modules\Template\Models\TemplateVersion;
+use Illuminate\Support\Facades\Log;
 
 /**
  * VERZIÓ-PIN (v1.12 · 4. csomag, D326–D329): a küldésre élesített tartalom rögzítése.
@@ -16,7 +17,7 @@ use App\Modules\Template\Models\TemplateVersion;
  */
 final class TemplatePins
 {
-    /** @var array<int, Template> verzió-id → lefordított tartalom (a verzió megváltoztathatatlan) */
+    /** @var array<string, Template> „verzió:sablon” → lefordított tartalom (a verzió megváltoztathatatlan) */
     private array $resolved = [];
 
     public function __construct(private readonly TemplateVersions $versions) {}
@@ -24,8 +25,9 @@ final class TemplatePins
     /** A sablon MOSTANI tartalmát hordozó verzió id-ja; ha nincs ilyen, elkészül. */
     public function pin(?int $templateId): ?int
     {
-        // FRISS sor, megosztott zárral: a hívó tranzakciójában a tartalom eddig a commitig nem változik.
-        $template = $templateId === null ? null : Template::query()->whereKey($templateId)->sharedLock()->first();
+        // FRISS sor, FOR UPDATE: a `snapshot()` is ezt kéri, és egy megosztott zár bővítése két egyidejű
+        // élesítésnél holtpont volna.
+        $template = $templateId === null ? null : Template::query()->whereKey($templateId)->lockForUpdate()->first();
 
         if ($template === null) {
             return null;
@@ -43,20 +45,35 @@ final class TemplatePins
     /**
      * A KIKÜLDENDŐ sablon. Pin nélkül (vagy változatlan tartalomnál) az élő sor; különben egy NEM
      * menthető másolat a rögzített verzió tartalmával, a blokkfából újrafordítva.
+     *
+     * `null`, ha a rögzített verzió nem oldható fel: a jóváhagyott tartalom helyett nem megy ki más.
+     *
+     * A hívás lekérdez és összehasonlít: a küldő köteg az eredményt megjegyzi (`SendCampaignChunk`).
      */
-    public function resolve(?int $versionId, Template $live): Template
+    public function resolve(?int $versionId, Template $live): ?Template
     {
         if ($versionId === null) {
             return $live;
         }
 
-        if (isset($this->resolved[$versionId])) {
-            return $this->resolved[$versionId];
+        $key = $versionId.':'.$live->getKey();
+
+        if (isset($this->resolved[$key])) {
+            return $this->resolved[$key];
         }
 
         $version = TemplateVersion::query()->whereKey($versionId)->where('template_id', $live->getKey())->first();
 
-        if ($version === null || self::sameContent($live, $version)) {
+        if ($version === null) {
+            Log::error('A rögzített sablonverzió nem található; a küldés nem esik vissza az élő sablonra.', [
+                'template' => (string) $live->uuid,
+                'version' => $versionId,
+            ]);
+
+            return null;
+        }
+
+        if (self::sameContent($live, $version)) {
             return $live;
         }
 
@@ -74,7 +91,7 @@ final class TemplatePins
         ]);
         $pinned->recompile();
 
-        return $this->resolved[$versionId] = $pinned;
+        return $this->resolved[$key] = $pinned;
     }
 
     /** Változott-e a sablon a rögzítés óta? Pin nélkül nincs mihez mérni: `false`. */
@@ -105,12 +122,12 @@ final class TemplatePins
 
     private static function canonical(Template|TemplateVersion $source): string
     {
-        return (string) json_encode(self::sorted([
+        return json_encode(self::sorted([
             'subject' => (string) $source->subject,
             'preheader' => (string) $source->preheader,
             'blocks' => (array) $source->blocks,
             'styles' => (array) $source->styles,
-        ]));
+        ]), JSON_THROW_ON_ERROR);
     }
 
     private static function sorted(mixed $value): mixed

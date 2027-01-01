@@ -740,7 +740,7 @@ it('SEC4-S1 · a publikálási kapu a MENTŐ tranzakcióján belül, a sablon-so
     }
 });
 
-it('SEC4-S1 · az indítás és az ütemezés a hivatkozott sablon-sorokat is zárolja (FOR SHARE)', function () {
+it('SEC4-S1 · az indítás és az ütemezés a hivatkozott sablon-sorokat is zárolja (FOR UPDATE)', function () {
     hardMember('a@pelda.hu');
     Queue::fake();
     $campaign = hardCampaign();
@@ -751,10 +751,10 @@ it('SEC4-S1 · az indítás és az ütemezés a hivatkozott sablon-sorokat is z�
 
     hardAs($this)->post('/campaigns/'.$campaign->uuid.'/transition', ['action' => 'send'])->assertSessionHas('success');
 
-    expect(collect($sql)->contains(fn (string $q) => str_contains($q, 'from "templates"') && str_contains($q, 'for share')))->toBeTrue();
+    expect(collect($sql)->contains(fn (string $q) => str_contains($q, 'from "templates"') && str_contains($q, 'for update')))->toBeTrue();
 });
 
-it('SEC4-S1 · a journey publikálása a send_email sablonokat zárolja (FOR SHARE)', function () {
+it('SEC4-S1 · a journey publikálása a send_email sablonokat zárolja (FOR UPDATE)', function () {
     $journey = Journey::create(['name' => 'Vászon', 'trigger_type' => TriggerType::FormSignup->value, 'trigger_config' => []]);
     $node = fn (string $id, string $type, array $config, int $y) => ['id' => $id, 'type' => $type, 'position' => ['x' => 0, 'y' => $y], 'label' => '', 'config' => $config];
     $edge = fn (string $source, string $target) => ['id' => "e-{$source}-{$target}", 'source' => $source, 'sourceHandle' => 'out', 'target' => $target];
@@ -779,7 +779,7 @@ it('SEC4-S1 · a journey publikálása a send_email sablonokat zárolja (FOR SHA
         // A gráf-formátum a modul 6 dolga; a zárnak a validálás ELŐTT kell megtörténnie.
     }
 
-    expect(collect($sql)->contains(fn (string $q) => str_contains($q, 'from "templates"') && str_contains($q, 'for share')))->toBeTrue();
+    expect(collect($sql)->contains(fn (string $q) => str_contains($q, 'from "templates"') && str_contains($q, 'for update')))->toBeTrue();
 });
 
 it('SEC4-S2 · köteg-generáció CAS: ha közben másik köteg íródott a kampányra, a saját köteg törlődik', function () {

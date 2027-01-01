@@ -58,7 +58,7 @@ final class JourneyPublisher
 
             $graph = JourneyGraph::fromArray(is_array($locked->graph) ? $locked->graph : null);
 
-            // A `send_email` lépések SABLONJAINAK megosztott zárja (review SEC4-S1), a validálás ELŐTT:
+            // A `send_email` lépések SABLONJAINAK zárja (review SEC4-S1), a validálás ELŐTT:
             // a szerkesztő mentése (FOR UPDATE) ezalatt vár, és a commit után már az aktív
             // journey-t látja — publikálási jog nélkül nem írhatja át a kiküldendő tartalmat.
             app(TemplateUsage::class)->lockForActivationByUuid(array_values(array_map(
@@ -192,11 +192,14 @@ final class JourneyPublisher
 
     /**
      * A még rögzítetlen `send_email` lépések a sablonjuk MOSTANI tartalmához kötve. A `null` verzió a
-     * v1.1 előtti, verzió nélküli lánc.
+     * v1.1 előtti, verzió nélküli lánc: annak nincs új verziója, ezért az újraaktiválás felülír.
      */
-    public function pinSteps(Journey $journey, ?JourneyVersion $version): void
+    public function pinSteps(Journey $journey, ?JourneyVersion $version, bool $overwrite = false): void
     {
-        foreach ($this->sendSteps($journey, $version === null ? null : (int) $version->getKey())->whereNull('template_version_id')->get() as $step) {
+        $steps = $this->sendSteps($journey, $version === null ? null : (int) $version->getKey())
+            ->when(! $overwrite, static fn (Builder $query) => $query->whereNull('template_version_id'));
+
+        foreach ($steps->get() as $step) {
             $uuid = (string) ($step->config['template'] ?? '');
             $id = Str::isUuid($uuid) ? Template::query()->library()->where('uuid', $uuid)->value('id') : null;
 

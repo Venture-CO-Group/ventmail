@@ -89,7 +89,7 @@ return [
         'pause' => 'Campagna in pausa.',
         'resume' => 'Campagna ripresa.',
         'variantAdded' => 'Variante creata.',
-        'variantLocked' => 'Nessuna nuova variante durante l’invio: la ripartizione è stata decisa all’avvio.',
+        'variantLocked' => 'Le varianti si possono aggiungere o rimuovere solo in bozza. Riporta prima in bozza la campagna pianificata.',
         'variantRemoved' => 'Variante eliminata.',
         'variantMissing' => 'Variante inesistente — ricarica la pagina.',
     ],

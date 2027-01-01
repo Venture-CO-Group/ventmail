@@ -18,6 +18,9 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 ### Fixed
 - **Sorba tett levél csak commit után indul** (`DeliverMessage`): a tranzakcióból küldött levelet (pl. az űrlap megerősítő levele) a worker a commit előtt felvehette, nem találta, és a levél `accepted` állapotban ragadt.
 
+- **A/B-változat ütemezett kampányon:** közzétételi jog nélkül is hozzáadható vagy törölhető volt, így a jóváhagyott tartalom megváltozhatott. Változat mostantól csak vázlatban módosítható.
+- **Kampány-hőtérkép:** a ténylegesen kiküldött sablonverziót mutatja, nem az indításkori legutolsót.
+
 ### Security
 - Függőségek új biztonsági figyelmeztetések miatt (a CI auditja a `main`-en is elbukna): `egulias/email-validator` 4.0.7 (CRLF → SMTP-parancsinjektálás), `league/commonmark` 2.13.2, `nette/utils` 4.1.7, `ws` 8.23.4 (fejlesztői).
 - `openspout/openspout` 5.3.0 → **4.33.3**: a négy XLSX/ODS DoS-hiba javítása PHP 8.3-mal csak a 4.x ágon van; a `composer.json` audit-kivétele ezzel megszűnt. Az izolált gyerekfolyamat és korlátai (D220) maradnak. Az ismételt `Relationship Id`-t tartalmazó XLSX mostantól formátum-hiba, mert az olvasó-verziók más munkalapot választanának.

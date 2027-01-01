@@ -100,7 +100,7 @@ return [
         'pause' => 'Campaign paused.',
         'resume' => 'Campaign resumed.',
         'variantAdded' => 'Variant created.',
-        'variantLocked' => 'No new variant while sending: the split was decided when sending started.',
+        'variantLocked' => 'Variants can only be added or removed in a draft. Move a scheduled campaign back to draft first.',
         'variantRemoved' => 'Variant deleted.',
         'variantMissing' => 'No such variant — reload the page.',
     ],

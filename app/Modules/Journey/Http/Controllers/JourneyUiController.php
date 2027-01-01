@@ -119,7 +119,7 @@ final class JourneyUiController
 
         /*
          | A RÉGI LÁNC aktiválása SOR-ZÁR alatt (review m5-r5 N4): a journey sora zárolt, a lépések
-         | és a validálás a zár ALATT olvasódnak, és a sablonok megosztott zárja is ugyanebben a
+         | és a validálás a zár ALATT olvasódnak, és a sablonok zárja is ugyanebben a
          | tranzakcióban jön — egy közben futó szerkesztés nem csúszhat a validálás és az
          | aktiválás közé.
          */
@@ -141,14 +141,14 @@ final class JourneyUiController
                 return $e->getMessage();
             }
 
-            // A `send_email` lépések sablonjainak megosztott zárja (review SEC4-S1).
+            // A `send_email` lépések sablonjainak zárja (review SEC4-S1).
             app(TemplateUsage::class)->lockForActivationByUuid($locked->steps
                 ->where('type', 'send_email')
                 ->map(static fn ($step): string => (string) (((array) $step->config)['template'] ?? ''))
                 ->values()->all());
 
             $locked->forceFill(['status' => 'active'])->save();
-            app(JourneyPublisher::class)->pinSteps($locked, null);
+            app(JourneyPublisher::class)->pinSteps($locked, null, overwrite: true);
 
             $audit->log('journey.activated', $locked, context: ['legacy_chain' => true]);
 

@@ -73,20 +73,20 @@ function lockprobeBlocked(int $templateId, string $mode): bool
     }
 }
 
-it('az élesítés (FOR SHARE) alatt a szerkesztő mentése (FOR UPDATE) NEM szerezhet zárat — és utána igen', function () {
+it('az élesítés alatt a szerkesztő mentése (FOR UPDATE) NEM szerezhet zárat — és utána igen', function () {
     DB::beginTransaction();
     app(TemplateUsage::class)->lockForActivation([$this->templateId]);
 
     expect(lockprobeBlocked($this->templateId, 'update'))->toBeTrue()
-        // Két élesítés (FOR SHARE) nem zárja ki egymást.
-        ->and(lockprobeBlocked($this->templateId, 'share'))->toBeFalse();
+        // Két élesítés is SORBAN fut (v1.12): a verzió-rögzítés megosztott zárból bővítve holtpont volna.
+        ->and(lockprobeBlocked($this->templateId, 'share'))->toBeTrue();
 
     DB::rollBack();
 
     expect(lockprobeBlocked($this->templateId, 'update'))->toBeFalse();
 });
 
-it('a szerkesztő mentése (FOR UPDATE) alatt az élesítés (FOR SHARE) NEM szerezhet zárat', function () {
+it('a szerkesztő mentése (FOR UPDATE) alatt az élesítés NEM szerezhet zárat', function () {
     DB::beginTransaction();
     DB::table('templates')->where('id', $this->templateId)->lockForUpdate()->first();
 

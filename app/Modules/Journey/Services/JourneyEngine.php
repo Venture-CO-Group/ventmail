@@ -907,6 +907,12 @@ final class JourneyEngine
         // A KÖZZÉTÉTELKOR rögzített verzió megy ki, nem az azóta átírt sablon (v1.12).
         $template = app(TemplatePins::class)->resolve($step->template_version_id, $template);
 
+        if ($template === null) {
+            $this->finish($run, 'failed', 'template_missing');
+
+            return false;
+        }
+
         try {
             /*
              | v1.1 (S8) — a merge-tagek és a feltételes blokkok ADATA, ugyanazzal a szabállyal,

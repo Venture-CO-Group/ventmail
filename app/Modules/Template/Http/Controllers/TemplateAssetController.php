@@ -74,7 +74,7 @@ final class TemplateAssetController
                 ->merge(TemplateVersion::query()->where($refers)->pluck('template_id'))
                 ->unique()->sort()->values()->all();
 
-            // A sablon-sorok zárja (FOR UPDATE, id-sorrendben): az élesítés (FOR SHARE) addig vár, és a
+            // A sablon-sorok zárja (FOR UPDATE, id-sorrendben): az élesítés (ugyanez a zár) addig vár, és a
             // `writeDenial()` a zár alatt látott aktív használatot nézi.
             $templates = $ids === [] ? collect() : Template::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
 

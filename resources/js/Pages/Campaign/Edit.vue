@@ -669,13 +669,14 @@ const sectionTitle = (key: string): string => t(`checklist.section.${key}`);
                                     <span>{{ variant.weight }}%</span>
                                     <span :data-testid="`variant-stats-${variant.label}`">{{ variant.sent }} / {{ variant.opened }} / {{ variant.clicked }}</span>
                                     <span v-if="variant.winner" :data-testid="`winner-${variant.uuid}`">{{ t('campaigns.winner') }}</span>
-                                    <VtButton v-if="!readonly" variant="ghost" size="sm" :data-testid="`variant-remove-${variant.label}`" @click="removeVariant(variant.uuid)">
+                                    <VtButton v-if="campaign.status === 'draft' && !readonly" variant="ghost" size="sm" :data-testid="`variant-remove-${variant.label}`" @click="removeVariant(variant.uuid)">
                                         {{ t('campaigns.removeVariant') }}
                                     </VtButton>
                                 </li>
                             </ul>
 
-                            <VmFormSection v-if="!readonly">
+                            <p v-if="!readonly && campaign.status !== 'draft'" class="vm-cl-hint" role="note" data-testid="variant-draft-only">{{ t('campaigns.variantDraftOnly') }}</p>
+                            <VmFormSection v-if="campaign.status === 'draft' && !readonly">
                                 <VmFormRow>
                                     <VtField :label="t('campaigns.variantLabel')">
                                         <VtInput v-model="variantForm.label" data-testid="variant-label" placeholder="B" />

@@ -86,7 +86,7 @@ return [
         'pause' => 'Campagne mise en pause.',
         'resume' => 'Campagne reprise.',
         'variantAdded' => 'Variante créée.',
-        'variantLocked' => 'Pas de nouvelle variante pendant l\'envoi : la répartition a été décidée au début de l\'envoi.',
+        'variantLocked' => 'Les variantes ne peuvent être ajoutées ou supprimées que dans un brouillon. Repassez d\'abord la campagne planifiée en brouillon.',
         'variantRemoved' => 'Variante supprimée.',
         'variantMissing' => 'Cette variante n\'existe pas — rechargez la page.',
     ],

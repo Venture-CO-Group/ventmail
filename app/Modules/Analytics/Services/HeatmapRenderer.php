@@ -53,7 +53,13 @@ final class HeatmapRenderer
             return ['html' => null, 'templateChanged' => false, 'versionNumber' => null];
         }
 
-        $version = $campaign->started_at === null ? null : TemplateVersion::query()
+        // A RÖGZÍTETT verzió ment ki (v1.12); a régi kampányoknál (nincs pin) az indításkori a becslés.
+        $version = $campaign->template_version_id === null ? null : TemplateVersion::query()
+            ->whereKey($campaign->template_version_id)
+            ->where('template_id', $template->getKey())
+            ->first();
+
+        $version ??= $campaign->started_at === null ? null : TemplateVersion::query()
             ->where('template_id', $template->getKey())
             ->where('created_at', '<=', $campaign->started_at)
             ->orderByDesc('created_at')
