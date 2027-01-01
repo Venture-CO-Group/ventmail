@@ -8,7 +8,9 @@
 ## Hol tartunk — tömeges küldés, hírlevél (v1.12 zárási kör, 2027-01-01)
 
 > A kód az 1.12.0 kiadással készen áll az első hírlevélhez. Ami hátravan: kézi lépés és jogi döntés.
-> Minden küldési kapcsoló zárva van, ez a kör nem nyúlt hozzájuk.
+> Az éles box állapota (2027-01-01, kiolvasva): `SENDING_LIVE=true`, `SEND_ALLOWLIST_ENFORCED=false`,
+> `SENDING_MARKETING_ENABLED=false`. A tranzakciós küldés tehát él, **a hírlevelet egyedül a marketing-kapcsoló zárja**.
+> Ez a kör nem nyúlt a kapcsolókhoz.
 
 ### Kódmunka
 | Tétel | Állapot | PR | Kell az első hírlevélhez? |
@@ -40,7 +42,7 @@
 | UCEPROTECT L2 újraellenőrzése az `51.38.111.172`-n | RUNBOOK-mail §9 | **igen** |
 | Google Postmaster, Microsoft SNDS + JMRP, Yahoo CFL | lent, P0 | **igen**, a warm-up megállási feltételei ezekből jönnek |
 | Marketing IP napi keretének megnyitása (ma 0) és a warm-up | WARMUP-PLAN 3. pont | **igen** |
-| `SENDING_LIVE`, allowlist, `SENDING_MARKETING_ENABLED` | RUNBOOK-mail §13 | **igen** |
+| `SENDING_MARKETING_ENABLED=true` (a `SENDING_LIVE` már él, az allowlist ki van kapcsolva) | RUNBOOK-mail §13 | **igen** |
 | A deploy előtt közzétett aktív journey-k szüneteltetése és folytatása | Journey-k | nem |
 | ventTask-meghívó sablonja és kapcsolója | lent, P2 | nem |
 | DMARC-szigorítás, Spamhaus DQS, mentési cél, riasztás | lent | nem, de a mentési cél és a riasztás sürgős |
@@ -49,10 +51,12 @@
 1. Az 1.12.0 deployja (állapot: az éles box `.deployed-tag` fájlja).
 2. Beállítások → Workspace: postai cím, időzóna, „Csere a valódi címre”.
 3. Feladó-domain hitelesítése; Postmaster, SNDS, JMRP, CFL regisztráció; UCEPROTECT újraellenőrzése.
-4. Próbakampány saját címekre: `SENDING_MARKETING_ENABLED=true`, miközben `SENDING_LIVE=false` marad. Így csak az allowlist címei kapnak levelet.
-   Ehhez a marketing IP napi kerete sem lehet 0: `ops ventmail:ip-pools:sync … --marketing-daily-limit=50`. A próbacímeknek is megerősített feliratkozás kell.
-   Nézd meg a feladót, a postai címet, az egykattintásos leiratkozást és az SPF/DKIM/DMARC eredményt.
-5. Warm-up indítása a WARMUP-PLAN lépcsői szerint, csak megerősített feliratkozókkal (első nap: 500 levél), majd `SENDING_LIVE=true` és `SEND_ALLOWLIST_ENFORCED=false`.
+4. Próbakampány saját címekre. **Figyelem:** az allowlist nem véd, a `SENDING_MARKETING_ENABLED=true` után minden kampány és
+   journey valóban kimegy. Előtte nézd át az ütemezett kampányokat és az aktív journey-ket, és szüneteltesd, ami nem mehet ki.
+   A marketing IP kerete legyen kicsi (`ops ventmail:ip-pools:sync … --marketing-daily-limit=50`), a kampány pedig egy külön
+   listára menjen, amelyen csak a saját, megerősített címeid vannak. Nézd meg a feladót, a postai címet, az egykattintásos
+   leiratkozást és az SPF/DKIM/DMARC eredményt.
+5. Warm-up indítása a WARMUP-PLAN lépcsői szerint, csak megerősített feliratkozókkal (első nap: 500 levél).
 6. Az első hetekben naponta Postmaster és SNDS. Panasz-adat ma nem érkezik automatikusan a ventMailbe, ezért a 0,1%-os megállási feltételt kézzel kell figyelni.
 
 ## P0 — az éles indulás előtt / közben
