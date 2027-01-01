@@ -79,29 +79,19 @@ final class XlsxStructure
     }
 
     /**
-     * A munkalap fájlja az `r:id`-hoz — az openspout CIKLUS-szemantikájával: a nem `/xl/`-es cél
-     * előtagot kap és a keresés megáll; a `/xl/`-es cél felvételre kerül, de a keresés folytatódik
-     * (egy későbbi azonos `Id` felülírja).
+     * A munkalap fájlja az `r:id`-hoz. Az `Id` egyedi: az ismétlést a `relationshipsFrom()` elutasítja.
      *
      * @param  list<array{id: string, type: string, target: string, external: bool}>  $relationships
      */
     public static function sheetTarget(array $relationships, string $rid): ?string
     {
-        $path = null;
-
         foreach ($relationships as $relationship) {
-            if ($relationship['id'] !== $rid) {
-                continue;
-            }
-
-            $path = self::sheetPathFor($relationship['target']);
-
-            if (! str_starts_with($relationship['target'], '/xl/')) {
-                break;
+            if ($relationship['id'] === $rid) {
+                return self::sheetPathFor($relationship['target']);
             }
         }
 
-        return $path;
+        return null;
     }
 
     /**
@@ -138,8 +128,9 @@ final class XlsxStructure
     public static function relationshipsFrom(string $xml): array
     {
         $found = [];
+        $seen = [];
 
-        self::walk($xml, function (XMLReader $reader) use (&$found): bool {
+        self::walk($xml, function (XMLReader $reader) use (&$found, &$seen): bool {
             if ($reader->nodeType === XMLReader::ELEMENT && $reader->localName === 'Relationship') {
                 // A Target NÉLKÜLI hivatkozás formátum-hiba (review r9 S2): az openspout `null`-t tárolna, és
                 // a típusos feloldás a `??` miatt a MÁSIK (szigorú) célra esne — csak egy `assert()` védene,
@@ -148,8 +139,17 @@ final class XlsxStructure
                     throw new ImportLimitExceeded('format');
                 }
 
+                $id = (string) $reader->getAttribute('Id');
+
+                // Az `Id` az OPC szerint egyedi. Ismétlésnél olvasó-verzió kérdése, melyik cél nyer (az
+                // openspout 5.3 az utolsót, a 4.33.3 az elsőt vette) — az őr és az olvasó mást látna.
+                if (isset($seen[$id])) {
+                    throw new ImportLimitExceeded('format');
+                }
+
+                $seen[$id] = true;
                 $found[] = [
-                    'id' => (string) $reader->getAttribute('Id'),
+                    'id' => $id,
                     'type' => (string) $reader->getAttribute('Type'),
                     'target' => (string) $reader->getAttribute('Target'),
                     'external' => strcasecmp((string) $reader->getAttribute('TargetMode'), 'External') === 0,

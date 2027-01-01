@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Audience\Services\Import\ImportFileInspector;
 use App\Modules\Audience\Services\Import\ImportLimitExceeded;
+use App\Modules\Audience\Services\Import\XlsxRowReader;
 use App\Modules\Audience\Services\Import\XlsxStructure;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
@@ -134,6 +135,34 @@ it('N1(r7) · a munkalapok neve és fájlja az openspouttal azonos módon (x: el
 
     expect($profile['sheets'])->toBe(['Előtagos'])
         ->and($profile['sheet'])->toBe('Előtagos');
+});
+
+it('ismételt Relationship Id formátum-hiba: nem múlhat az olvasó verzióján, melyik munkalapot olvassuk', function (string $first, string $second) {
+    // Az openspout 5.3 az utolsó, a 4.33.3 az első `/xl/…` célt vette: az őr és az olvasó mást láthatott.
+    r7Rejects(r7Zip(r7Book(
+        '<Relationships><Relationship Id="rId1" Target="'.$first.'"/><Relationship Id="rId1" Target="'.$second.'"/></Relationships>',
+        ['xl/worksheets/sheet2.xml' => '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>masik</t></is></c></row></sheetData></worksheet>'],
+    )));
+})->with([
+    'két abszolút cél' => ['/xl/worksheets/sheet1.xml', '/xl/worksheets/sheet2.xml'],
+    'abszolút, majd relatív' => ['/xl/worksheets/sheet1.xml', 'worksheets/sheet2.xml'],
+    'relatív, majd abszolút' => ['worksheets/sheet1.xml', '/xl/worksheets/sheet2.xml'],
+]);
+
+it('openspout-paritás: több munkalapnál az őr által feloldott fájl az, amit a valódi olvasó is olvas', function () {
+    $sheet = static fn (string $v): string => '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>'.$v.'</t></is></c></row></sheetData></worksheet>';
+    $rels = '<Relationships><Relationship Id="rId2" Target="/xl/worksheets/b.xml"/><Relationship Id="rId1" Target="worksheets/a.xml"/></Relationships>';
+    $path = r7Zip(r7Book($rels, [
+        'xl/workbook.xml' => '<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="A" sheetId="1" r:id="rId1"/><sheet name="B" sheetId="2" r:id="rId2"/></sheets></workbook>',
+        'xl/worksheets/a.xml' => $sheet('xl/worksheets/a.xml'),
+        'xl/worksheets/b.xml' => $sheet('xl/worksheets/b.xml'),
+    ]));
+
+    foreach (['A' => 'rId1', 'B' => 'rId2'] as $name => $rid) {
+        $read = iterator_to_array((new XlsxRowReader($path, $name))->rows());
+
+        expect($read)->toBe([1 => [XlsxStructure::sheetTarget(XlsxStructure::relationshipsFrom($rels), $rid)]]);
+    }
 });
 
 it('N2(r7) · a valós Excel-szerű fájl (téma, nyomtatóbeállítás, Power Pivot modell, miniatűr) átmegy és felmérhető', function () {

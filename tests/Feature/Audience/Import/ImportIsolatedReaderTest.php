@@ -127,6 +127,7 @@ it('D220 · a gyerek memória-fatalja elegáns elutasítás, a szülő él tová
     // gyerek-memóriával bizonyítjuk: a fatal a gyereké, a hívó `resources` okot kap.
     $memory = config('audience.import.xlsx_child_memory_mb');
     config()->set('audience.import.xlsx_child_memory_mb', 16);
+    expect(isoRows((new IsolatedXlsxRowReader(isoLegit(), 'Kontaktok', sys_get_temp_dir(), 30))->rows()))->toHaveCount(5); // ellenpróba
     $path = isoBook('<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is>'.implode('', array_map(static fn (int $i): string => '<r><t>'.dechex($i).'</t></r>', range(1, 300_000))).'</is></c></row></sheetData></worksheet>');
 
     expect(fn () => isoRows((new IsolatedXlsxRowReader($path, null, sys_get_temp_dir(), 30))->rows()))
@@ -148,6 +149,9 @@ it('B2(r10) · a hatalmas egyetlen cella (libxml expand(), a memory_limit-en kí
 
     if (IsolatedXlsxRowReader::addressSpaceLimitSupported()) {
         config()->set('audience.import.xlsx_child_address_space_mb', 112);
+
+        // Ellenpróba: ennyi címtérben a gyerek elindul és a legitim fájlt elolvassa — a hiba a cella miatt van.
+        expect(isoRows((new IsolatedXlsxRowReader(isoLegit(), 'Kontaktok', sys_get_temp_dir(), 30))->rows()))->toHaveCount(5);
 
         expect(fn () => isoRows((new IsolatedXlsxRowReader($cell, null, sys_get_temp_dir(), 60))->rows()))
             ->toThrow(fn (ImportLimitExceeded $e) => expect($e->reason)->toBe('resources'));
