@@ -432,9 +432,11 @@ it('S4(r6) · a valódi bináris részek (nyomtatóbeállítás, kép) átmennek
 
 /* ---------------------------------------------------------------- r10 (D220): izolált olvasó a valódi job-úton */
 
-it('D220 · a `<row spans>` fájl a felmérő JOBBAN elegánsan elutasul (resources) — nincs 500, fájl és temp takarítva', function () {
+it('D220 · a gyerek memóriáját kimerítő fájl a felmérő JOBBAN elegánsan elutasul (resources) — nincs 500, fájl és temp takarítva', function () {
+    // A `<row spans>` a 4.33.3 óta ártalmatlan: a kimerítés szűk gyerek-memóriával biztos.
+    config()->set('audience.import.xlsx_child_memory_mb', 16);
     $path = r5Zip(array_merge(r5Base([]), [
-        'xl/worksheets/sheet1.xml' => '<worksheet><sheetData><row r="1" spans="1:30000000"><c r="A1" t="inlineStr"><is><t>email</t></is></c></row></sheetData></worksheet>',
+        'xl/worksheets/sheet1.xml' => '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is>'.implode('', array_map(static fn (int $i): string => '<r><t>'.dechex($i).'</t></r>', range(1, 300_000))).'</is></c></row></sheetData></worksheet>',
     ]));
 
     $this->actingAs($this->user)->withSession(['workspace_uuid' => $this->ws->uuid])

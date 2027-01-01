@@ -208,13 +208,9 @@
 - [ ] **Suppression-lista export** (M7-ből kimaradt), a webhook-napló késleltetés-jelzése régi sorokon.
 
 ## P2 — üzemeltetés / CI / tesztinfra
-- [ ] **PHP 8.4 + `openspout/openspout` ≥ 5.16.1 (PKSA-fzw3-cjhk-3239, XLSX/ODS DoS, magas):** a javított openspout
-      PHP 8.4-et kér, a platform (`config.platform.php`, Dockerfile `PHP_IMAGE`, CI, éles) 8.3. Addig a
-      `composer.json` `config.audit.ignore` CSAK ezt az azonosítót engedi el (v1.7.0, security review ventMail #84),
-      D220 indoklással: izolált gyerekfolyamat (memory_limit 256M, `ulimit -v`/`-t`, falióra-kill), ODS elutasítva,
-      `audience.manage` jog kell. A `ulimit -v` az Alpine prod-image-ben ÉRVÉNYESÜL (2026-12-25 mérve a
-      `php:8.3.36-fpm-alpine3.24`-ön: 200 MB foglalás 128 MB címtérben `mmap() failed: Out of memory`; a Dockerfile
-      ugyanezt build-kapuként ellenőrzi). Az átállás után az ignore-bejegyzés törlendő.
+- [x] **`openspout/openspout` XLSX/ODS DoS (4 figyelmeztetés):** javítva a 4.33.3-mal (2027-01-01): a 4.x ág PHP 8.3-mal is
+      kap javítást, ezért az 5.3.0-ról visszaléptünk, és a `composer.json` audit-kivétele törölve. *Javaslat szerint
+      megvalósítva, felülírható:* PHP 8.4-re váltás helyett, mert az éles image-et is érintené, és a javítás nem várhat rá.
 - [ ] **Postal-retenció a GDPR-megőrzési jegyzetben:** a ventMail a kirenderelt törzset nem tárolja (a `t:variables`
       a küldés után törlődik), de a Postal (tx pool) a kiküldött levelet — a ventPay kártyafrissítő tokenjével együtt —
       a saját megőrzési idejéig tartja. A Postal retenciós beállítását a megőrzési jegyzetben rögzíteni kell.
