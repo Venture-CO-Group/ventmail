@@ -271,4 +271,17 @@ return [
             'processing' => 'Das Bild konnte nicht verarbeitet werden — versuche eine andere Datei.',
         ],
     ],
+    // v1.12 — workspace-beállítások (időzóna, postai cím).
+    'workspaceSettings' => [
+        'saved' => 'Einstellungen gespeichert.',
+        'applied' => 'Platzhalteradresse in :count Vorlagen ersetzt.',
+        'addressMissing' => 'Speichere zuerst die Postanschrift.',
+        'validation' => [
+            'timezone' => 'Wähle eine gültige Zeitzone.',
+            'length' => 'Die Adresse muss :min–:max Zeichen lang sein.',
+            'lines' => 'Die Adresse darf höchstens :max Zeilen haben.',
+            'characters' => 'Die Adresse darf keine Steuerzeichen oder Merge-Tags enthalten.',
+            'placeholder' => 'Das ist keine echte Postanschrift — gib die tatsächliche Adresse des Unternehmens an.',
+        ],
+    ],
 ];

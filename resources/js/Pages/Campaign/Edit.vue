@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { VtBanner, VtButton, VtEmptyState, VtField, VtInput, VtRadio, VtSelect } from '@venture-co-group/ui';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -360,6 +360,10 @@ function removeVariant(uuid: string): void {
 /* ---------- küldés ---------- */
 
 const check = (key: Check['key']): Check => props.checklist.checks.find((item) => item.key === key) as Check;
+// v1.12: a postai címet az állíthatja be, akinek `workspace.manage` joga van — másnak nincs link.
+const page = usePage<{ abilities: string[] }>();
+const canManageWorkspace = computed(() => (page.props.abilities ?? []).includes('workspace.manage'));
+
 const canSend = computed(() => props.checklist.ready && !dirty.value && props.campaign.editable);
 const sendLabel = computed(() => (form.value.sendMode === 'later' ? t('checklist.scheduleAction') : t('checklist.sendNow')));
 
@@ -610,7 +614,10 @@ const sectionTitle = (key: string): string => t(`checklist.section.${key}`);
                             </template>
 
                             <ul v-if="(item.missing as string[]).length && item.template" class="vm-cl-missing" data-testid="content-missing">
-                                <li v-for="missing in item.missing as string[]" :key="missing">{{ t(`checklist.missing.${missing}`) }}</li>
+                                <li v-for="missing in item.missing as string[]" :key="missing">
+                                    {{ t(`checklist.missing.${missing}`) }}
+                                    <Link v-if="missing === 'postal_address' && canManageWorkspace" href="/settings/workspace" data-testid="content-set-address">{{ t('checklist.setAddress') }}</Link>
+                                </li>
                             </ul>
                         </template>
 

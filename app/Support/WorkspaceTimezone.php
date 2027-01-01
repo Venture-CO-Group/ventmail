@@ -11,8 +11,8 @@ use App\Modules\Tenancy\Models\Workspace;
  * A WORKSPACE IDŐZÓNÁJA (v1.1 · 5. modul) — a kampány-ütemezés és a dashboard napi bontása.
  *
  * Forrás-sorrend: a workspace beállítása (`settings.timezone`) → a bejelentkezett felhasználó
- * profil-időzónája → UTC. A workspace-szintű beállító felület még nincs (HUMAN-QUEUE: a
- * workspace-beállítások oldala); addig a felhasználó saját időzónája a jó közelítés, és a
+ * profil-időzónája → UTC. A workspace zónája a `/settings/workspace` oldalon állítható; ha
+ * nincs beállítva, a felhasználó saját időzónája a jó közelítés. A
  * kampány a választott zónát RÖGZÍTI (`campaigns.timezone`), tehát egy későbbi változás nem
  * csúsztatja el a már ütemezett küldést.
  *

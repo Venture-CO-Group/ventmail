@@ -59,14 +59,16 @@
             "domainStats": "Envoyés, délivrés, rebonds, plaintes, ouvertures, clics par domaine",
             "infrastructure": "Pools IP, réputation, listes de blocage, limites de débit",
             "docs": "Référence API avec exemples de code, payloads webhook, sandbox",
-            "branding": "Logo, couleur et pied de page des rapports"
+            "branding": "Logo, couleur et pied de page des rapports",
+            "workspaceSettings": "Fuseau horaire et adresse postale"
         },
         "profile": "Paramètres du profil",
         "segments": "Segments",
         "domainStats": "Statistiques d'envoi",
         "infrastructure": "Infrastructure d'envoi",
         "docs": "Documentation développeur",
-        "branding": "Image de marque"
+        "branding": "Image de marque",
+        "workspaceSettings": "Espace de travail"
     },
     "shell": {
         "workspace": "Espace de travail",
@@ -2078,7 +2080,8 @@
             "libraryEmpty": "La bibliothèque de modèles est encore vide — créez le contenu ici.",
             "draftOnly": "La source du contenu ne peut être modifiée que pour une campagne en brouillon. Déprogrammez d’abord une campagne programmée."
         },
-        "ownContent": "Contenu propre"
+        "ownContent": "Contenu propre",
+        "setAddress": "Définir l’adresse postale"
     },
     "journeyCanvas": {
         "top": {
@@ -2841,5 +2844,20 @@
         "branding": {
             "lead": "Logo, couleurs et pied de page pour les rapports et les pages hébergées."
         }
+    },
+    "workspaceSettings": {
+        "title": "Paramètres de l’espace de travail",
+        "lead": "Informations communes de l’espace {name}, utilisées par les campagnes et les modèles.",
+        "save": "Enregistrer",
+        "saveFailed": "Échec de l’enregistrement — vérifiez les champs.",
+        "addressMissing": "Aucune adresse postale n’est définie. Tant qu’elle manque, les nouveaux modèles reçoivent une adresse fictive et les campagnes ne peuvent pas démarrer.",
+        "timezone": "Fuseau horaire",
+        "timezoneNone": "Non défini (fuseau de chaque utilisateur)",
+        "timezoneHint": "Utilisé pour planifier les nouvelles campagnes et pour le détail quotidien de la vue d’ensemble. Les campagnes déjà planifiées conservent leur horaire.",
+        "address": "Adresse postale",
+        "addressHint": "Figure dans le pied de page obligatoire des e-mails marketing. Indiquez l’adresse réelle de l’entreprise, 5 lignes au maximum.",
+        "applyTitle": "Adresse fictive dans les modèles existants",
+        "applyText": "{count} modèles contiennent encore l’adresse fictive dans leur pied de page. Le remplacement crée une nouvelle version du modèle ; les adresses saisies à la main ne changent pas.",
+        "apply": "Remplacer par l’adresse réelle"
     }
 }

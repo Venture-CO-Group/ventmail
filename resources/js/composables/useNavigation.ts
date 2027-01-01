@@ -109,6 +109,8 @@ export function useNavigation(): {
          | branding. A profil a fiókmenüből érhető el (mindenkinek, nincs hozzá képesség).
          */
         const settings = build([
+            // v1.12: időzóna és postai cím (a postai cím a kampányindítás feltétele).
+            { href: '/settings/workspace', testid: 'nav-workspace-settings', key: 'workspaceSettings', icon: 'sliders', show: can('workspace.manage') },
             { href: '/billing', testid: 'nav-billing', key: 'billing', icon: 'credit-card', show: can('billing.manage') },
             { href: '/inbound', testid: 'nav-inbound', key: 'inbound', icon: 'inbox', show: can('domain.manage') },
             {

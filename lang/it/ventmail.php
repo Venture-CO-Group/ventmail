@@ -271,4 +271,17 @@ return [
             'processing' => 'Non è stato possibile elaborare l’immagine — prova un altro file.',
         ],
     ],
+    // v1.12 — workspace-beállítások (időzóna, postai cím).
+    'workspaceSettings' => [
+        'saved' => 'Impostazioni salvate.',
+        'applied' => 'Indirizzo segnaposto sostituito in :count modelli.',
+        'addressMissing' => 'Salva prima l’indirizzo postale.',
+        'validation' => [
+            'timezone' => 'Scegli un fuso orario valido.',
+            'length' => 'L’indirizzo deve avere da :min a :max caratteri.',
+            'lines' => 'L’indirizzo può avere al massimo :max righe.',
+            'characters' => 'L’indirizzo non può contenere caratteri di controllo o merge tag.',
+            'placeholder' => 'Non è un vero indirizzo postale — inserisci l’indirizzo effettivo dell’azienda.',
+        ],
+    ],
 ];

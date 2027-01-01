@@ -3,6 +3,11 @@
 Formátum: [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/). Verziózás: a kiadás tagje `vMAJOR.MINOR.PATCH`.
 A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
+## [Unreleased]
+
+### Added
+- **Workspace-beállítások oldal** (`/settings/workspace`, Beállítások → Workspace; `workspace.manage`): időzóna és postai cím felületről. A postai címet a szerver ellenőrzi (10–300 karakter, legfeljebb 5 sor, a katalógus helyőrző címe, vezérlőkarakter és merge-tag elutasítva); a mentés auditált (`workspace.settings_updated`), a cím értéke nélkül. A helyőrző címmel már elkészült sablonok lábléce egy kattintással a valódi címre cserélhető (új sablonverzió, a kézzel beírt címek maradnak) — ezzel a D64 miatti kampányindítás-blokk feloldható. A kampány-checklist a hiányzó postai címnél ide linkel. Migráció nincs.
+
 ## [1.11.0] — 2026-12-28 (ventWatch-levelek)
 
 ### Added

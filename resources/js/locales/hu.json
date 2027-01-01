@@ -59,14 +59,16 @@
             "domainStats": "Küldött, kézbesített, bounce, panasz, nyitás, kattintás domainenként",
             "infrastructure": "IP-poolok, reputáció, feketelisták, rate limitek",
             "docs": "API-referencia kódmintákkal, webhook-payloadok, sandbox",
-            "branding": "Riport-logó, szín, lábléc"
+            "branding": "Riport-logó, szín, lábléc",
+            "workspaceSettings": "Időzóna és postai cím"
         },
         "profile": "Profilbeállítások",
         "segments": "Szegmensek",
         "domainStats": "Küldési statisztika",
         "infrastructure": "Küldési infrastruktúra",
         "docs": "Fejlesztői dokumentáció",
-        "branding": "Branding"
+        "branding": "Branding",
+        "workspaceSettings": "Workspace"
     },
     "shell": {
         "workspace": "Workspace",
@@ -2078,7 +2080,8 @@
             "libraryEmpty": "A sablonkönyvtár még üres — készítsd el a tartalmat itt helyben.",
             "draftOnly": "A tartalom forrása csak vázlat kampánynál módosítható. Ütemezett kampányt előbb vegyél vissza vázlatba."
         },
-        "ownContent": "Saját tartalom"
+        "ownContent": "Saját tartalom",
+        "setAddress": "Postai cím beállítása"
     },
     "journeyCanvas": {
         "top": {
@@ -2841,5 +2844,20 @@
         "branding": {
             "lead": "Logó, színek és lábléc a riportokhoz és a hosztolt oldalakhoz."
         }
+    },
+    "workspaceSettings": {
+        "title": "Workspace-beállítások",
+        "lead": "A(z) {name} workspace közös adatai: ezeket a kampányok és a sablonok használják.",
+        "save": "Mentés",
+        "saveFailed": "A mentés nem sikerült — ellenőrizd a mezőket.",
+        "addressMissing": "Nincs megadva postai cím. Amíg hiányzik, az új sablonok helyőrző címet kapnak, és a kampányok nem indíthatók.",
+        "timezone": "Időzóna",
+        "timezoneNone": "Nincs megadva (a felhasználó saját időzónája)",
+        "timezoneHint": "Az új kampányok ütemezése és az áttekintés napi bontása ezt használja. A már ütemezett kampányok időpontja nem változik.",
+        "address": "Postai cím",
+        "addressHint": "A marketing levelek kötelező láblécébe kerül. A cég valódi címe legyen, legfeljebb 5 sorban.",
+        "applyTitle": "Helyőrző cím a meglévő sablonokban",
+        "applyText": "{count} sablon láblécében még a helyőrző cím áll. A csere új sablonverziót készít; a kézzel beírt címekhez nem nyúl.",
+        "apply": "Csere a valódi címre"
     }
 }

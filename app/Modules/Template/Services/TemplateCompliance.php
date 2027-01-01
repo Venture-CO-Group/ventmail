@@ -123,12 +123,49 @@ final class TemplateCompliance
         $normalize = static fn (string $value): string => mb_strtolower((string) preg_replace('/\s+/u', ' ', trim($value)));
         $needle = $normalize($address);
 
-        foreach ((array) config('app.supported_locales', ['en']) as $locale) {
-            if ($needle === $normalize((string) __('editor.defaults.footerAddress', [], (string) $locale))) {
+        foreach (self::placeholderAddresses() as $placeholder) {
+            if ($needle === $normalize($placeholder)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /** @return list<string> a katalógus helyőrző címei minden támogatott nyelven */
+    public static function placeholderAddresses(): array
+    {
+        return array_values(array_unique(array_map(
+            static fn ($locale): string => trim((string) __('editor.defaults.footerAddress', [], (string) $locale)),
+            (array) config('app.supported_locales', ['en']),
+        )));
+    }
+
+    /**
+     * A HELYŐRZŐ című láblécek címének cseréje; minden más blokk és cím érintetlen.
+     *
+     * @param  array<int, mixed>  $blocks
+     * @return array<int, mixed>
+     */
+    public function replacePlaceholderAddress(array $blocks, string $address): array
+    {
+        foreach ($blocks as $index => $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            if (($block['type'] ?? null) === 'footer' && is_string($block['attrs']['address'] ?? null)
+                && self::isPlaceholderAddress($block['attrs']['address'])) {
+                $block['attrs']['address'] = $address;
+            }
+
+            if (is_array($block['children'] ?? null)) {
+                $block['children'] = $this->replacePlaceholderAddress($block['children'], $address);
+            }
+
+            $blocks[$index] = $block;
+        }
+
+        return $blocks;
     }
 }

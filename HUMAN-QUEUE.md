@@ -111,8 +111,11 @@
       D122/D144 zárak csak a módosítást védik. Döntés: pillanatkép vagy verzió-pin a kampányon/journey-n.
 - [ ] **Aktív sablon írásvédett jelzése a szerkesztőben:** a D143 sáv megvan; a jelzés a sablonlistában /
       kampányon még nincs.
-- [ ] **Workspace-beállítás oldal:** időzóna (`settings.timezone`) és postai cím (`settings.postal_address`)
-      ma UI-ból nem állítható; a D64 helyőrző postai cím miatt a kampányindítás blokkol, amíg nincs valós cím.
+- [x] **Workspace-beállítás oldal:** kész (v1.12 · 1. csomag): `/settings/workspace`, időzóna és postai cím.
+      **Kézi lépés a deploy után (owner vagy admin):** Beállítások → Workspace → valódi postai cím + időzóna →
+      Mentés → „Csere a valódi címre” (a meglévő sablonok helyőrző címe).
+      *Javaslat szerint megvalósítva, felülírható (D318, D319):* a postai cím értéke nem kerül az auditba, mert
+      egyéni vállalkozónál lakcím lehet; a csere csak a helyőrző címet írja át, mert a kézzel beírt cím szándékos lehet.
 - [ ] **Űrlaponkénti origin-lista (frame-ancestors):** a `/f` oldal `frame-ancestors *` (D92; a review N2-jét
       nem vettük be). Ha kell szűkítés: űrlaponkénti engedett origin-lista.
 - [ ] **`/w/` süti-mentes tracking host:** a webes változat (`/w/{token}`) ma az app hosztján él; külön,
