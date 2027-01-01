@@ -86,8 +86,9 @@
 - [ ] **Spamhaus DQS** kulcs (ingyenes kvótán belül) a ventMail `deliverability:blocklists` jobjához:
       a konténerek az OVH resolverét látják, amit a Spamhaus elutasít (a box saját figyelője
       loopback-unboundon megy, az helyes).
-- [ ] **Kampány-megnyitás trigger / Apple MPP:** az Apple MPP / képproxy gépi megnyitásai is beléptetnek
-      a journey-be — maradjon-e a megnyitás triggerként, vagy csak a kattintás.
+- [x] **Kampány-megnyitás trigger / Apple MPP:** kész (v1.12 · 6. csomag). *Javaslat szerint megvalósítva, felülírható
+      (D334):* az alap a kattintás, a megnyitás figyelmeztetéssel választható, mert a gépi megnyitás nem bizonyít
+      érdeklődést. A meglévő megnyitás-triggerek változatlanul futnak; érdemes átnézni őket.
 
 ## P2 — termékdöntések (tulajdonos)
 - [ ] **Panasz-visszacsatolás (FBL / ARF) feldolgozása:** a `complained` esemény a `/v1` szerződésben és a

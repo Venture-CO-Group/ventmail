@@ -2325,7 +2325,8 @@
             "duplicate": "Duplizieren",
             "delete": "Löschen",
             "dateMode": "Wiederholung",
-            "endpointLocked": "Nur Nutzer mit Webhook-Verwaltungsrecht können einen Endpunkt wählen."
+            "endpointLocked": "Nur Nutzer mit Webhook-Verwaltungsrecht können einen Endpunkt wählen.",
+            "openWarning": "Öffnungen sind kein verlässliches Signal: Apple Mail (MPP) und manche Bild-Proxys laden Bilder automatisch. So können auch Personen eintreten, die die E-Mail nie gelesen haben. Nutze nach Möglichkeit Klicks."
         },
         "dateModes": {
             "anniversary": "Jährlich (Jahrestag)",

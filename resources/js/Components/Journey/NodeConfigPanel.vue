@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VtButton, VtField, VtInput, VtSelect } from '@venture-co-group/ui';
+import { VtBanner, VtButton, VtField, VtInput, VtSelect } from '@venture-co-group/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import VmIcon from '../Shell/VmIcon.vue';
@@ -191,15 +191,17 @@ function issueText(issue: Issue): string {
         <template v-if="node.type === 'campaign_interaction'">
             <VtField :label="t('journeyCanvas.config.interaction')">
                 <VtSelect
-                    :model-value="String(config.interaction ?? 'open')"
+                    :model-value="String(config.interaction ?? '')"
                     :options="[
-                        { value: 'open', label: t('journeyCanvas.config.interactionOpen') },
                         { value: 'click', label: t('journeyCanvas.config.interactionClick') },
+                        { value: 'open', label: t('journeyCanvas.config.interactionOpen') },
                     ]"
+                    :placeholder="t('journeyCanvas.config.choose')"
                     data-testid="cfg-interaction"
                     @update:model-value="set('interaction', String($event))"
                 />
             </VtField>
+            <VtBanner v-if="config.interaction === 'open'" tone="warning" role="status" data-testid="cfg-open-warning">{{ t('journeyCanvas.config.openWarning') }}</VtBanner>
             <VtField :label="t('journeyCanvas.config.campaign')" :hint="t('journeyCanvas.config.anyHint')">
                 <VtSelect :model-value="String(config.campaign ?? '')" :options="[{ value: '', label: t('journeyCanvas.config.any') }, ...options.campaigns]" data-testid="cfg-campaign" @update:model-value="set('campaign', String($event))" />
             </VtField>

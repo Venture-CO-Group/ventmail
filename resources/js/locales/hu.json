@@ -2325,7 +2325,8 @@
             "duplicate": "Duplikálás",
             "delete": "Törlés",
             "dateMode": "Ismétlődés",
-            "endpointLocked": "Végpontot csak webhook-kezelési joggal lehet választani."
+            "endpointLocked": "Végpontot csak webhook-kezelési joggal lehet választani.",
+            "openWarning": "A megnyitás nem megbízható jel: az Apple Mail (MPP) és egyes képproxyk olvasás nélkül, gépileg is letöltik a képeket, így olyanok is beléphetnek, akik nem nyitották meg a levelet. Ha teheted, válaszd a kattintást."
         },
         "dateModes": {
             "anniversary": "Évente (évforduló)",

@@ -17,6 +17,8 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 - **Verzió-pin:** az ütemezett kampány (az A/B-változatokkal) az ütemezéskori, a közzétett journey a közzétételkori sablonverziót küldi, nem az élő sablont. A kampányoldal jelzi, ha a sablont azóta átírták; az új tartalomhoz újra kell ütemezni, journey-nél újra közzétenni. A rögzített verziót a 100-as verziókorlát nem törli. A deploy előtt már futó kampány és journey a korábbi módon megy tovább. Migráció: `template_version_id` a `campaigns`, `campaign_variants`, `journey_steps` táblán (expand-only).
 
+- **Kampány-interakció trigger:** új journey-nél az alapértelmezés a kattintás. A megnyitás választható marad, figyelmeztetéssel: az Apple Mail (MPP) gépi megnyitásai is beléptethetnek. A meglévő journey-k nem változnak.
+
 ### Fixed
 - **Sorba tett levél csak commit után indul** (`DeliverMessage`): a tranzakcióból küldött levelet (pl. az űrlap megerősítő levele) a worker a commit előtt felvehette, nem találta, és a levél `accepted` állapotban ragadt.
 

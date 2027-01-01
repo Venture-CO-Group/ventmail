@@ -86,6 +86,7 @@ describe('alap-konfiguráció', () => {
         expect(defaultConfig('condition')).toEqual({ type: 'opened_email', within_hours: 168 });
         expect(defaultConfig('split')).toMatchObject({ branches: [{ key: 'b1' }] });
         expect(defaultConfig('send_email')).toEqual({});
+        expect(defaultConfig('campaign_interaction')).toEqual({ interaction: 'click' });
 
         const first = defaultConfig('ab_split');
         (first.variants as Array<{ weight: number }>)[0].weight = 1;
@@ -122,6 +123,10 @@ describe('időtartam és összefoglaló', () => {
         expect(summarize('list_subscribe', { list: 'gone' }, options, t)).toBe('');
         expect(summarize('form_signup', {}, options, t)).toBe('journeyCanvas.config.any');
         expect(summarize('split', { branches: [{ key: 'b1' }] }, options, t)).toBe('journeyCanvas.summary.branches{"n":2}');
+        expect(summarize('campaign_interaction', { interaction: 'click' }, options, t)).toBe('journeyCanvas.config.interactionClick');
+        expect(summarize('campaign_interaction', { interaction: 'open' }, options, t)).toBe('journeyCanvas.config.interactionOpen');
+        // A hiányzó érték NEM látszhat megnyitásnak: azt a szerver elutasítja.
+        expect(summarize('campaign_interaction', {}, options, t)).toBe('');
         expect(summarize('ab_split', defaultConfig('ab_split'), options, t)).toBe('A 50% · B 50%');
     });
 });

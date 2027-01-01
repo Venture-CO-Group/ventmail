@@ -2325,7 +2325,8 @@
             "duplicate": "Dupliquer",
             "delete": "Supprimer",
             "dateMode": "Répétition",
-            "endpointLocked": "Seuls les utilisateurs gérant les webhooks peuvent choisir un point de terminaison."
+            "endpointLocked": "Seuls les utilisateurs gérant les webhooks peuvent choisir un point de terminaison.",
+            "openWarning": "L’ouverture n’est pas un signal fiable : Apple Mail (MPP) et certains proxys d’images chargent les images automatiquement. Des personnes n’ayant jamais lu l’e-mail peuvent donc entrer dans le parcours. Préférez le clic si possible."
         },
         "dateModes": {
             "anniversary": "Chaque année (anniversaire)",

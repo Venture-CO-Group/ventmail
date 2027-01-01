@@ -175,7 +175,7 @@ export function defaultConfig(type: string): Config {
         case 'list_membership':
             return { operation: 'add' };
         case 'campaign_interaction':
-            return { interaction: 'open' };
+            return { interaction: 'click' };
         case 'date_anniversary':
             return { offset_days: 0 };
         default:
@@ -244,7 +244,9 @@ export function summarize(type: string, config: Config, options: Options, t: Tra
         case 'api_event':
             return String(config.event ?? '');
         case 'campaign_interaction':
-            return t(`journeyCanvas.config.${config.interaction === 'click' ? 'interactionClick' : 'interactionOpen'}`);
+            if (config.interaction === 'click') return t('journeyCanvas.config.interactionClick');
+
+            return config.interaction === 'open' ? t('journeyCanvas.config.interactionOpen') : '';
         case 'segment_entered':
             return labelOf(options.segments, config.segment);
         case 'send_email':
