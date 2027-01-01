@@ -125,13 +125,18 @@
 - [ ] **Figma-eltérések (design-jelentés):** a GlowLine helye, a táblázatfejléc magassága (35 vs 40),
       a Billing kvóta-sáv `app/mail` színnel (a 2. szabály szerint csak AppIcon / GlowLine).
 
-## P1 — a ventSSO-levelek átkapcsolása (sorrend kötött — RUNBOOK-mail §13)
-1. [ ] warm-up indul (docs/WARMUP-PLAN.md §8, tranzakciós IP)
-2. [ ] `SENDING_LIVE=true`
-3. [ ] az allowlist ki (`SEND_ALLOWLIST_ENFORCED=false`)
-4. [ ] a ventSSO driver-flag be (`VENTMAIL_DRIVER=ventmail` a trust boxon) — a `ventsso`
-       API-kulcs (`messages:send`, `templates:read`) már a trust box `.env`-jében van
-5. [ ] jelszó-reset teszt a tulajdonos saját fiókjára
+## P1 — családi bekötés: nyitott maradékok (élesítve 2026-10-16, v1.4.0; terv: `docs/plans/family-onboarding.md`)
+A #50-es PR-ból átemelve 2027-01-01-jén. Az átkapcsolás megtörtént (`SENDING_LIVE=true`, allowlist ki, marketing zárva).
+A lenti tételek állapota 2026-10-16-i, a többi appban **azóta nem ellenőriztük**: ami közben elkészült, húzd ki.
+- [ ] Jelszó-reset / magic link teszt a tulajdonos saját fiókjára (ventSSO, valódi folyamat).
+- [ ] **Vemoa saját domain:** a `mail.vemoa.app` domain már fel van véve a ventMailben; ellenőrizendő, hogy a Vemoa
+      kulcsa, webhookja és feladója (`VENTMAIL_FROM_DOMAIN=mail.vemoa.app`, FD17) is átköltözött-e.
+- [ ] **ventSec template-mód** kiadása a ventSec saját kiadásával; addig a riasztás sima szövegként megy.
+- [ ] A `clamav` tartalék kivezetése (a szkenner élesben `ventsec`).
+- [ ] Vemoa: `wipe_notification_variables` egyszeri futtatása (régi sorok tokenes linkjei) — tulajdonosi jóváhagyással.
+- [ ] DPO-kérdés: a Vemoa `review_request` tranzakciós vagy marketing (tranzakciós + opt-out volt).
+- [ ] Meghívó-visszaélés elleni korlát az appokban (szervezetnév hossza / URL-tiltás, rate-limit).
+- [ ] Teszt: az `unsubscribed` esemény 500 utáni újrapróbálása (FO18 re-review SHOULD).
 
 ## P2 — kézbesíthetőség
 - [ ] **DMARC `p=none` → `quarantine`** ütemezése: 2–4 hét tiszta rua-jelentés után
@@ -354,6 +359,10 @@
 ## P3 — v1-ből kimaradt képességek
 - [ ] SMTP submission 587/465 élesítése (TLS `smtp.ventmail.app`, ufw + DNS, rate-limit).
 - [ ] Inbound MX (a 25-öt ma a Postal kapja — külön IP vagy port-szétválasztás kell).
+      **Biztonsági blokkoló az `INBOUND_ENABLED=true` előtt:** az SPF/DKIM/DMARC-eredményt csak egy
+      `Authentication-Results` fejlécből olvassuk, amelyet a láncban senki nem ír és nem is távolít el, ezért a küldő
+      `dmarc=pass`-t hamisíthat. Élesben most nem támadható (`INBOUND_ENABLED=false`). Részletek, DNS, a ventTask
+      e-mail → feladat szerződése és az élesítés sorrendje: `docs/handoff/ventmail-inbound.md` (ventTask H40).
 - [ ] Ügyféldomaines tracking és MTA-STS: on-demand TLS az edge-en + `TRUSTED_HOSTS` bővítés.
 - [ ] Ügyféldomainek szinkronja a Postalba (saját Return-Path `psrp-tx/mk.<domain>` ügyfeleknek;
       ma a `use_for_any` domain hitelesít, a Return-Path `rp-tx.ventmail.app`).
