@@ -2874,9 +2874,10 @@
         "locked": "Read-only",
         "active": "In use",
         "usedBy": "Used by: {names}",
-        "usedByMore": "Used by: {names} and {count} more",
+        "usedByMore": "Used by: {names} (+{count})",
         "noDelete": "An active campaign or journey uses it, so it cannot be deleted.",
         "lockedHint": "While an active campaign or journey uses this template, only people with publishing rights can change its content. Make a copy if you want to edit it.",
-        "editHint": "An active campaign or journey uses this template ({names}). Your changes do not affect sends that are already live: reschedule the campaign or republish the journey to use the new content."
+        "editHint": "An active campaign or journey uses this template ({names}). Your changes do not affect sends that are already live. To use the new content, reschedule a scheduled campaign or republish the journey; a campaign that is already sending keeps its version.",
+        "editHintLive": "An active campaign or journey uses this template ({names}), and at least one went live before template versions were fixed. Your changes affect it immediately: the next recipient gets the new content."
     }
 }

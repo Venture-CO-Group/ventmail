@@ -2874,9 +2874,10 @@
         "locked": "Lecture seule",
         "active": "En cours d’utilisation",
         "usedBy": "Utilisé par : {names}",
-        "usedByMore": "Utilisé par : {names} et {count} de plus",
+        "usedByMore": "Utilisé par : {names} (+{count})",
         "noDelete": "Une campagne ou un parcours actif l’utilise : suppression impossible.",
         "lockedHint": "Tant qu’une campagne ou un parcours actif utilise ce modèle, seules les personnes autorisées à publier peuvent en modifier le contenu. Faites une copie pour le modifier.",
-        "editHint": "Une campagne ou un parcours actif utilise ce modèle ({names}). Vos modifications n’affectent pas les envois déjà lancés : replanifiez la campagne ou republiez le parcours pour utiliser le nouveau contenu."
+        "editHint": "Une campagne ou un parcours actif utilise ce modèle ({names}). Vos modifications n’affectent pas les envois déjà lancés. Pour utiliser le nouveau contenu, replanifiez une campagne planifiée ou republiez le parcours ; une campagne en cours d’envoi garde sa version.",
+        "editHintLive": "Une campagne ou un parcours actif utilise ce modèle ({names}), et au moins un envoi a été lancé avant le figeage des versions. Vos modifications s’y appliquent immédiatement : le prochain destinataire recevra le nouveau contenu."
     }
 }
