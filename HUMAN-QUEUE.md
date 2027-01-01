@@ -192,6 +192,9 @@
       Mentés → „Csere a valódi címre” (a meglévő sablonok helyőrző címe).
       *Javaslat szerint megvalósítva, felülírható (D318, D319):* a postai cím értéke nem kerül az auditba, mert
       egyéni vállalkozónál lakcím lehet; a csere csak a helyőrző címet írja át, mert a kézzel beírt cím szándékos lehet.
+- [ ] **„Megnyitotta" feltétel és várakozás a journey-ben:** a `condition` lépés alapja `opened_email`, és a `wait` is
+      várhat megnyitásra; ezeket az Apple MPP ugyanúgy torzítja, mint a triggert, ma figyelmeztetés nélkül.
+      **Javaslat:** itt is a kattintás legyen az alap, a megnyitás figyelmeztetéssel maradjon.
 - [ ] **Beragadt `accepted` levél (ritka):** ha a Redis épp a commit után esik ki, a levél `accepted` marad, és nem megy ki.
       **Javaslat:** percenkénti seprő, amely a 10 percnél régebbi `accepted` sorokat újra sorba teszi.
 - [ ] **Űrlaponkénti origin-lista (frame-ancestors):** a `/f` oldal `frame-ancestors *` (D92; a review N2-jét
