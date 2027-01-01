@@ -150,7 +150,8 @@ it('B2(r10) · a hatalmas egyetlen cella (libxml expand(), a memory_limit-en kí
     if (IsolatedXlsxRowReader::addressSpaceLimitSupported()) {
         // A PHP indulási címtere gépenként más (bővítmények, libc): a LEGKISEBB keretet keressük, amelyben
         // a legitim fájl még olvasható. Így a cella elutasítása biztosan a cella miatt van.
-        $fits = collect(range(64, 448, 16))->first(function (int $mb): bool {
+        // Két lépésben (16, majd 4 MB), hogy a ráhagyás egyetlen gépen se legyen 4 MB-nál nagyobb.
+        $reads = function (int $mb): bool {
             config()->set('audience.import.xlsx_child_address_space_mb', $mb);
 
             try {
@@ -158,9 +159,12 @@ it('B2(r10) · a hatalmas egyetlen cella (libxml expand(), a memory_limit-en kí
             } catch (ImportLimitExceeded) {
                 return false;
             }
-        });
+        };
+        $coarse = collect(range(64, 448, 16))->first($reads);
+        expect($coarse)->not->toBeNull();
 
-        expect($fits)->not->toBeNull();
+        $fits = collect([$coarse - 12, $coarse - 8, $coarse - 4])->first($reads) ?? $coarse;
+        config()->set('audience.import.xlsx_child_address_space_mb', $fits);
 
         expect(fn () => isoRows((new IsolatedXlsxRowReader($cell, null, sys_get_temp_dir(), 60))->rows()))
             ->toThrow(fn (ImportLimitExceeded $e) => expect($e->reason)->toBe('resources'));
