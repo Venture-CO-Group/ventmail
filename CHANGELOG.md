@@ -3,7 +3,7 @@
 Formátum: [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/). Verziózás: a kiadás tagje `vMAJOR.MINOR.PATCH`.
 A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
-## [Unreleased]
+## [1.11.1] — 2027-01-01 (ventSSO-meghívók, függőség-frissítés)
 
 ### Added
 - **Két új ventSSO-sablon (hu + en):** `sso-client_invitation` (meghívás egy alkalmazásba) és `sso-account_invitation` (rendszergazda által felvett fiók, első jelszó). A ventSSO v1.9 / v1.11 óta küldi ezeket a triggereket, sablon nélkül `UNKNOWN_TEMPLATE` volt a válasz. Import: `ops ventmail:templates:import venture ventsso` (a többi sablon változatlan).
