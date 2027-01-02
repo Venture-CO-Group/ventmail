@@ -5,6 +5,12 @@ A részletes döntési nyomvonal: `docs/plans/v1.1.md` (D1–D300).
 
 ## [Unreleased]
 
+### Fixed
+- **OpenAPI:** az `ErrorCode` felsorolja az `IDEMPOTENCY_KEY_RESERVED` kódot, a `GET /v1/templates` pedig a lapozást (`limit`, `cursor`, `next_cursor`). A szerver működése nem változott.
+
+### Changed
+- A nem használt `@venture/sdk` npm-függőség kikerült; a drift-teszt a venture-sdk rögzített kiadását (`v0.5.0`) olvassa.
+
 ## [1.12.0] — 2027-01-01 (a tömeges küldés kódoldala)
 
 ### Added

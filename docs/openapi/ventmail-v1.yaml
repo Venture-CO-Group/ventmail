@@ -296,6 +296,9 @@ paths:
     get:
       tags: [templates]
       summary: Tárolt sablonok listája
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 200 }, description: 'a 200 fölötti érték 200-nak számít' }
+        - { name: cursor, in: query, schema: { type: string }, description: 'az előző válasz `next_cursor` értéke' }
       responses:
         '200':
           description: A sablonok és verzióik
@@ -307,6 +310,7 @@ paths:
                   items:
                     type: array
                     items: { $ref: '#/components/schemas/Template' }
+                  next_cursor: { type: [string, 'null'], description: '`null` az utolsó oldalon' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
@@ -1761,6 +1765,8 @@ components:
         - IDEMPOTENCY_KEY_REQUIRED
         - IDEMPOTENCY_KEY_TOO_LONG
         - IDEMPOTENCY_KEY_REUSED
+        # Belső használatra fenntartott előtag (400).
+        - IDEMPOTENCY_KEY_RESERVED
         - INVALID_CHANNEL
         - CHANNEL_NOT_ALLOWED
         - UNSUPPORTED_ATTACHMENT
