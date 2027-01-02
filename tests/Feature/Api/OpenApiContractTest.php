@@ -214,6 +214,12 @@ it('minden kontrollerből kimenő hibakód dokumentált', function () {
         $used = array_merge($used, $matches[1] ?? []);
     }
 
+    // A middleware nem az ApiError-on át válaszol, hanem nyers JSON-nal: `'error' => ['code' => '…'`.
+    foreach (File::allFiles(app_path('Modules/Api/Http/Middleware')) as $file) {
+        preg_match_all("/'error' => \['code' => '([A-Z_]+)'/", (string) file_get_contents($file->getPathname()), $matches);
+        $used = array_merge($used, $matches[1] ?? []);
+    }
+
     $undocumented = array_values(array_unique(array_diff($used, $documented)));
 
     expect($used)->not->toBeEmpty('nem találtunk egyetlen ApiError-kódot sem — a minta elromlott');
